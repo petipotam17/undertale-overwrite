@@ -524,36 +524,88 @@ def build():
         prev_id = order_prev(ids, i, rid)
         next_id = order_next(ids, i, rid)
         grid = void_grid(rid)
-        # exits first (so their rects are known before blockers are cut around them)
         exits = []  # (side, rect, to, spawn, label)
-        for side, nid in (("left", prev_id), ("right", next_id)):
-            if nid == "":
-                continue
-            if side == "left":
-                rect = (24, 300, 28, 64)
-                sp = SPAWN_OVERRIDE.get((rid, nid), (570, 330))
-                lab = LBL[pal][0]
-            else:
-                rect = (588, 300, 28, 64)
-                sp = SPAWN_OVERRIDE.get((rid, nid), (70, 330))
-                lab = LBL[pal][1]
-            # if the exit sits in a black margin (interiors), slide it to a walkable row
-            cx, cy = rect[0] + 6, rect[1] + rect[3] // 2
-            if interior and not walkable_at(grid, cx, cy, 0):
-                nw = nearest_walkable(grid, cx, cy, xlim=(cx, cx), ylim=(160, 440))
-                ny = nw[1] - rect[3] // 2
-                rect = (rect[0], max(140, min(452 - rect[3], ny)), rect[2], rect[3])
-            exits.append((side, rect, nid, sp, lab))
-        spawn = (70, 330)
-        if interior:
-            spawn = nearest_walkable(grid, 70, 330)
-        skip = [(spawn[0] - 10, spawn[1] - 10, 20, 20)] + [(e[1][0], e[1][1], e[1][2], e[1][3]) for e in exits]
+        strips = []
         blockers = []
-        if not interior:
+        if interior:
+            # Interior capture: the room is the non-black area. Walk band = horizontal lane
+            # between the left and right exits, near the bottom of the room.
+            col_ok = [sum(1 for r in range(ROWS) if not grid[r][c]) >= ROWS * 0.12 for c in range(COLS)]
+            row_ok = [sum(1 for c in range(COLS) if not grid[r][c]) >= COLS * 0.12 for r in range(ROWS)]
+            cs = [c for c in range(COLS) if col_ok[c]] or [1, 30]
+            rs = [r for r in range(ROWS) if row_ok[r]] or [4, 22]
+            bx0, bx1 = cs[0] * CELL, (cs[-1] + 1) * CELL
+            by0, by1 = rs[0] * CELL, (rs[-1] + 1) * CELL
+            # Pick the widest fully walkable 3-row band of the room, lowest on ties.
+            r0a, r0b = max(by0 // CELL, (by0 + by1) // 2 // CELL), by1 // CELL - 3
+            best = (-1, r0a, 1, max(1, (bx1 - bx0) // CELL - 1))
+            for r0 in range(r0a, max(r0a + 1, r0b + 1)):
+                run = 0
+                start = 0
+                for c in range(bx0 // CELL, bx1 // CELL):
+                    ok = not grid[r0][c] and not grid[r0 + 1][c] and not grid[r0 + 2][c]
+                    if ok:
+                        if run == 0:
+                            start = c
+                        run += 1
+                        p = (0, r0, start, run)
+                        if run > best[3] or (run == best[3] and r0 > best[1]):
+                            best = p
+                    else:
+                        run = 0
+            _, r0, c0, clen = best
+            ey = r0 * CELL
+            lx, rx = c0 * CELL, (c0 + clen) * CELL
+            spawn = (min(bx0 + 60, lx + 60), ey + 34)
+            for side, nid in (("left", prev_id), ("right", next_id)):
+                if nid == "":
+                    continue
+                if side == "left":
+                    rect = (lx, ey, 28, 64)
+                    sp = SPAWN_OVERRIDE.get((rid, nid), (570, 330))
+                    lab = LBL[pal][0]
+                else:
+                    rect = (rx - 28, ey, 28, 64)
+                    sp = SPAWN_OVERRIDE.get((rid, nid), (70, 330))
+                    lab = LBL[pal][1]
+                exits.append((side, rect, nid, sp, lab))
+            strips = [(lx - 10, ey - 6, rx - lx + 20, 76), (spawn[0] - 30, spawn[1] - 25, 60, 50)]
+            skip = [(spawn[0] - 10, spawn[1] - 10, 20, 20)] + [(e[1][0], e[1][1], e[1][2], e[1][3]) for e in exits]
+            for st in strips:
+                skip_cells = st
+                for r in range(ROWS):
+                    for c in range(COLS):
+                        if _hit((c * CELL, r * CELL, CELL, CELL), skip_cells):
+                            grid[r][c] = False
+            base = [(0, 0, 640, by0), (0, by1, 640, max(0, 480 - by1)),
+                    (0, by0, bx0, by1 - by0), (bx1, by0, max(0, 640 - bx1), by1 - by0)]
+            for q in base:
+                if q[2] > 0 and q[3] > 0:
+                    blockers.append("Rect2(%d, %d, %d, %d)" % q)
+            for rect in void_rects(grid, skip):
+                blockers.append("Rect2(%d, %d, %d, %d)" % rect)
+        else:
+            for side, nid in (("left", prev_id), ("right", next_id)):
+                if nid == "":
+                    continue
+                if side == "left":
+                    rect = (24, 300, 28, 64)
+                    sp = SPAWN_OVERRIDE.get((rid, nid), (570, 330))
+                    lab = LBL[pal][0]
+                else:
+                    rect = (588, 300, 28, 64)
+                    sp = SPAWN_OVERRIDE.get((rid, nid), (70, 330))
+                    lab = LBL[pal][1]
+                exits.append((side, rect, nid, sp, lab))
+            spawn = (70, 330)
+            skip = [(spawn[0] - 10, spawn[1] - 10, 20, 20)] + [(e[1][0], e[1][1], e[1][2], e[1][3]) for e in exits]
             blockers = list(BLOCKERS)
-        for rect in void_rects(grid, skip):
-            blockers.append("Rect2(%d, %d, %d, %d)" % rect)
+            for rect in void_rects(grid, skip):
+                blockers.append("Rect2(%d, %d, %d, %d)" % rect)
         for _, rect2 in EXTRA_BLOCKERS.get(rid, []):
+            nums = [int(v) for v in rect2.replace("Rect2(", "").replace(")", "").split(",")]
+            if any(_hit((nums[0], nums[1], nums[2], nums[3]), st, 0) for st in strips):
+                continue
             blockers.append(rect2)
         if not blockers:
             blockers = list(BLOCKERS)

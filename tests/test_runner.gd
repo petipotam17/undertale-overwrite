@@ -167,7 +167,32 @@ func _test_game_state() -> void:
 	check(GameState.format_time() == "2:05", "format_time m:ss")
 
 
+class _FakeDialogBox extends Node:
+	var running := 0
+	var max_running := 0
+	var log: Array = []
+	func play(lines: Array, _opts: Dictionary = {}) -> void:
+		running += 1
+		max_running = maxi(max_running, running)
+		log.append(str(lines[0]))
+		await get_tree().create_timer(0.12).timeout
+		running -= 1
+
+
 func _test_dialog() -> void:
+	# Two dialog requests at the same time: the second must wait for the first (no overlap).
+	var fake := _FakeDialogBox.new()
+	add_child(fake)
+	Dialog.box = fake
+	Dialog.say(["first"])
+	Dialog.say(["second"])
+	await get_tree().create_timer(0.6).timeout
+	check(fake.max_running == 1, "two dialog requests never overlap")
+	check(fake.log == ["first", "second"], "second dialog plays after the first ends")
+	check(not Dialog.active, "dialog inactive after queued dialog ends")
+	fake.queue_free()
+	await get_tree().process_frame
+	Dialog.box = null
 	var a := Dialog.corrupt_text("hello world", 1.0)
 	var b := Dialog.corrupt_text("hello world", 1.0)
 	check(a != "hello world" and a == b, "corrupt_text is deterministic and changes text")

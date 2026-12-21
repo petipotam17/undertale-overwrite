@@ -127,7 +127,7 @@ dans `room_renderer.gd` ; uniforms `bg_tex`, `corrupt`, `sat`, `t`, `seed`. La c
 baisse et quand le joueur approche de Frisk (pression de Frisk), avec pulsations `Glitch.pulse`.
 Fallback procédural conservé si une texture manque.
 
-## Décors : 66 rooms (passe 4)
+## Décors : 79 rooms (passe 5)
 
 Chaque room a une capture réelle du wiki Undertale dans `assets/backgrounds/raw/` (69 PNG au
 total : 15 d'origine + 55 téléchargées via l'API MediaWiki d'undertale.wiki + 2 fonds de pièce
@@ -138,7 +138,51 @@ room complets en 320×240 (×4 nearest) : `Mansion_bg_livingroom.png` (maison de
 `ruins_toriel_home.png`) et `Mansion_bg_asgore_livingroom.png` (salon de New Home →
 `newhome_living.png`).
 
-Parcours complet (66 rooms, `data/world_rooms.gd` généré par `tools/build_world_rooms.py`,
+**Passe 5** : 13 rooms ajoutées (79 au total) et 5 captures wiki supplémentaires + 1 fond de
+pièce composé, tous dans `raw/` (83 PNG) → 81 décors finaux :
+
+- **Snowdin Town** (`snowdin`, historique) porte le nom d'origine ; la ville elle-même (maisons,
+  sapin, boutique et auberge) est le décor de `Snowdin_Town_location.png`. Il n'existe pas de
+  capture wiki séparée pour la boutique ou l'auberge en intérieur : elles restent en décor.
+- **Maison des frères** (`snowdin_brothers_ext` = `Papyrus_Sans_House_location.png`, puis
+  `snowdin_brothers_int`, `snowdin_brothers_kitchen`, `snowdin_papyrus_room`, `snowdin_sans_room`
+  (frame extraite du `.gif`), `snowdin_workshop`). Papyrus (extérieur) et Sans (chambre, atelier)
+  sont des PNJ à sprite d'origine.
+- **Labo d'Alphys** (`hotland_lab` = `Lab_location.png`, intérieur du labo ; l'extérieur est dans
+  la même capture, pas de décor séparé dans le wiki).
+- **Waterfall** : pas de capture wiki dédiée « marsh » ; les 3 lieux demandés sont les rooms
+  réassignées `waterfall_hallway` → **Waterfall - The Marsh** (roseaux + eau sombre,
+  `Waterfall_location_Hallway.png`), `waterfall_music_box` → **Waterfall - The Statue** (statue,
+  boîte à musique, parapluie, `Waterfall_location_music_box.png`) et `waterfall` → **Waterfall -
+  Crystals** (`Waterfall_location_crystal.png`).
+- **Maison de Toriel** : `ruins_toriel_home` (salon, historique) + `ruins_toriel_hall` (escalier /
+  salle, `Toriel_Home_location.png`), `ruins_toriel_kitchen` (cuisine : aucun PNG wiki dédié ;
+  composée depuis le fond de pièce `Assets/Overworld/Locations/01 - Ruins/Toriel_s House/
+  Backgrounds/bg_kitchen.png` 196×163 → ×2 = 392×326 centré sur un canevas noir 640×480, aucun
+  dessin à la main), `ruins_toriel_room` (`Toriel_Home_location_toriel_room.png`). L'extérieur
+  de la maison de Toriel est `ruins_entry` (**Ruins - Home**, `Ruins_location_Home.png`).
+- **New Home** : `newhome_foyer` (`Asgore_Home_location_foyer.png`), `newhome_hallway`
+  (`Asgore_Home_location_hallway.png`, recadrée (480,0,640,480)), `newhome_asgore_room`
+  (`Asgore_Home_location_asgore_room.png`), en plus du salon (`newhome_living`, fond `Assets/`) et
+  des rooms existantes.
+
+Les noms d'origine et l'ordre de jeu sont dans [`docs/WORLD.md`](WORLD.md) (table générée par
+`tools/build_world_rooms.py` : nom, id, chapitre, décor, source).
+
+**Lisibilité** : `tools/process_backgrounds.py` applique `lift_dark()` aux captures dont la
+luminance moyenne est < 55 (gamma jusqu'à luminance cible 68, contraste ×1.08, saturation ×1.10)
+avant agrandissement : les salles-puzzles CORE (`core_entrance`, `core_sages_path`), Hotland
+shooting (`hotland_shoot1_left`, `hotland_shoot2_north`) et `newhome_the_end` sont maintenant
+lisibles sans changer de style.
+
+**Bloqueurs par room** : `tools/build_world_rooms.py` analyse chaque décor 1280×960 sur une grille
+de 20 px (32×24) : les cellules noires (vide hors décor) deviennent des bloqueurs réels. Rooms
+extérieures = 4 murs + vide ; rooms intérieures = cadre du décor + vide, avec une bande de
+marche dégagée entre les sorties gauche/droite (spawn et sorties recalés dessus). Le mobilier
+(`EXTRA_BLOCKERS` : comptoirs, tables, lits, bureau du labo, statue, etc.) bloque aussi, sauf s'il
+empiète sur la bande de passage. Aucun décor n'est dessiné à la main.
+
+Parcours complet (79 rooms, `data/world_rooms.gd` généré par `tools/build_world_rooms.py`,
 fusionné avec les 7 rooms historiques de `data/rooms.gd`) :
 
 - **Ruines (10)** : `ruins_entry` (historique) → `ruins_entrance` → `ruins_leaf_pile` →
@@ -263,6 +307,16 @@ Capture de comparaison (Nova à côté de Flowey, Toriel et Papyrus, zoom ×3 ne
   Bouclage : la coupe tombe sur la frontière de mesure (8 ou 16 mesures), le dernier échantillon
   correspond au début de la boucle suivante ; `Audio.gd` force `loop = true` sur les
   `AudioStreamOggVorbis` et relance aussi le morceau sur `finished`.
+
+  **Analyse sans oreille (passe 5)** : `tools/analyze_music.py` (ffmpeg + numpy) mesure crête et
+  clipping sur les vrais échantillons stéréo, RMS global et par 6 sections, saut de boucle,
+  écart fin−début, centroïde spectral, part > 8 / > 14 kHz et < 120 Hz, écart L−R et tempo
+  (`docs/MUSIC_ANALYSIS.md`). `tools/fix_music.py` a corrigé ce qui était objectivement faux :
+  gain vers crête −1,5 dBFS pour `hotland`, `boss_mirror`, `boss_interface`, `boss_save` (ils
+  écrêtaient), lowpass 13 kHz sur `snowdin`, crossfade de boucle (0,12 s / 1,0 s) sur `corridor`,
+  `ending`, `gameover`. Résultat final : 0 clipping, crêtes −0,57 à −4,4 dBFS, RMS −14,0 à
+  −25,5 dBFS, sections à ±1,6 dB, L−R ≤ 2,3 dB. Reste à écouter à l'oreille : justesse musicale,
+  timbre, mix (voir `README.md`).
 
   Plugins testés dans cette installation : audibles = `sf2player` (avec soundfont), `malletsstk`,
   `organic`, `tripleoscillator`, `Nescaline`, `LB302`, `kicker`, `papu`, `sid`, `sfxr`, `monstro`,

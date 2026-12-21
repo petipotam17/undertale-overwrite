@@ -702,24 +702,27 @@ func _run_tour() -> void:
 	# Pass 4: the full route, one capture per new room (authentic capture background).
 	start_overworld("ruins_entrance", Vector2(70, 330))
 	await _wait(0.6)
+	var last_ch := -1
 	for rid in WorldRooms.ORDER:
 		if Rooms.ROOMS.has(rid):
 			continue
 		var r := Rooms.get_room(rid)
 		var owr: Node = current
 		owr.enter_room(rid, r.spawn + Vector2(60, 0))
-		await _wait(0.45)
+		# A chapter banner shows for ~2 s when the chapter changes: let it fade.
+		await _wait(2.7 if r.chapter != last_ch else 0.45)
+		last_ch = r.chapter
 		await _shot("4_room_" + rid)
 	# Grid comparison captures: Nova next to Flowey and next to Toriel (original sprites).
 	var owc: Node = current
 	owc.enter_room("ruins_entrance", Vector2(340, 356))
-	await _wait(0.5)
+	await _wait(2.7)
 	await _shot("38_compare_nova_flowey")
 	owc.enter_room("throne", Vector2(240, 330))
-	await _wait(0.5)
+	await _wait(2.7)
 	await _shot("39_compare_nova_toriel")
 	owc.enter_room("snowdin_sentry", Vector2(360, 356))
-	await _wait(0.5)
+	await _wait(2.7)
 	await _shot("40_compare_nova_papyrus")
 
 	# Ending screen.
@@ -1096,7 +1099,16 @@ func _run_walktest() -> void:
 	var t0 := Time.get_ticks_msec()
 	var ok := true
 	var visited := 0
-	for ri in Rooms.ROOM_ORDER.size() - 1:
+	var start_idx := 0
+	var args := OS.get_cmdline_user_args()
+	var from_i := args.find("--walktest-from")
+	if from_i >= 0 and from_i + 1 < args.size():
+		var fi := Rooms.ROOM_ORDER.find(args[from_i + 1])
+		if fi > 0:
+			start_idx = fi
+			start_overworld(Rooms.ROOM_ORDER[fi], Rooms.get_room(Rooms.ROOM_ORDER[fi]).spawn)
+			await _wait(0.5)
+	for ri in range(start_idx, Rooms.ROOM_ORDER.size() - 1):
 		var cur_id: String = Rooms.ROOM_ORDER[ri]
 		var nxt: String = Rooms.ROOM_ORDER[ri + 1]
 		var ow: Node = current

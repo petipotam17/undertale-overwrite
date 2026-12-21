@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Objective music fixes (pass 5), driven by tools/analyze_music.py findings.
+
+For each assets/audio/<name>.ogg (stereo 44.1 kHz, decoded with ffmpeg):
+- clipping / overshoot tracks (hotland, boss_mirror, boss_interface, boss_save):
+  scale down so the true peak sits at -1.5 dBFS (no clipping, no limiter colour).
+- snowdin: gentle low-pass at 13 kHz to remove the harsh >14 kHz energy.
+- every track: seamless loop made by an overlap crossfade at the file level
+  (short 0.12 s; 1.0 s for the three tracks whose tail is much quieter than the
+  head: corridor, ending, gameover). The new file is L-N samples long; its end
+  flows into its start because the first N samples morph from the old tail into
+  the old head.
+Re-encodes with libvorbis -q:a 6 (about 128 kbps, same as before).
+No listening involved; see docs/MUSIC_ANALYSIS.md after a new analysis run.
+"""
+import os
+import subprocess
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AUDIO = os.path.join(ROOT, "assets", "audio")
+TMP = "/tmp/ut_music_fix"
+SR = 44100
+TRACKS = ["title", "ruins", "snowdin", "waterfall", "hotland", "corridor",
+          "boss_mirror", "boss_interface", "boss_save", "ending", "gameover"]
+PEAK_FIX = {"hotland", "boss_mirror", "boss_interface", "boss_save"}
+LOWPASS = {"snowdin": 13000}
+LONG_XFADE = {"corridor", "ending", "gameover"}
+
+
+def decode(name):
+    cmd = ["ffmpeg", "-v", "error", "-i", os.path.join(AUDIO, name + ".ogg"),
+           "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).astype(np.float64).reshape(-1, 2)
+
+
+def encode(x, name):
+    import soundfile as sf
+    os.makedirs(TMP, exist_ok=True)
+    out = os.path.join(TMP, name + ".ogg")
+    sf.write(out, np.clip(x, -1.0, 1.0).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+    return out
+
+
+def lowpass(x, freq):
+    # simple zero-phase FFT brick-ish low-pass with cosine roll-off (12.5..13.5 kHz)
+    n = len(x)
+    spec = np.fft.rfft(x, axis=0)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    lo, hi = freq * 0.96, freq * 1.04
+    g = np.ones_like(f)
+    g[f >= hi] = 0.0
+    mid = (f >= lo) & (f < hi)
+    g[mid] = 0.5 * (1 + np.cos(np.pi * (f[mid] - lo) / (hi - lo)))
+    return np.fft.irfft(spec * g[:, None], n=n, axis=0)
+
+
+def loop_xfade(x, n_x):
+    n_x = min(n_x, len(x) // 4)
+    tail = x[-n_x:]
+    head = x[:n_x]
+    w = np.linspace(0.0, 1.0, n_x)[:, None]
+    # equal-power crossfade
+    a = np.cos(w * np.pi / 2)
+    b = np.sin(w * np.pi / 2)
+    xf = tail * a + head * b
+    body = x[:-n_x]
+    y = body.copy()
+    y[:n_x] = xf
+    return y
+
+
+def main():
+    for name in TRACKS:
+        x = decode(name)
+        info = []
+        if name in PEAK_FIX:
+            peak = float(np.max(np.abs(x)))
+            if peak > 0.85:
+                gain = (10 ** (-1.5 / 20.0)) / peak
+                x = x * gain
+                info.append("gain x%.3f" % gain)
+        if name in LOWPASS:
+            x = lowpass(x, LOWPASS[name])
+            info.append("lowpass %d Hz" % LOWPASS[name])
+        n_x = int((1.0 if name in LONG_XFADE else 0.12) * SR)
+        before = len(x)
+        x = loop_xfade(x, n_x)
+        peak = float(np.max(np.abs(x)))
+        if peak > 0.86:  # safety after crossfade
+            x = x * ((10 ** (-1.5 / 20.0)) / peak)
+            info.append("post gain")
+        out = encode(x, name)
+        dst = os.path.join(AUDIO, name + ".ogg")
+        import shutil
+        shutil.copyfile(out, dst)
+        print("%-14s %d -> %d samples (xfade %.2fs) %s peak %.2f dBFS" % (
+            name, before, len(x), n_x / SR, ", ".join(info), 20 * np.log10(np.max(np.abs(x)))))
+
+
+if __name__ == "__main__":
+    main()

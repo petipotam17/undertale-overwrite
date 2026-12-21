@@ -35,8 +35,8 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 
 | Option | Effet |
 | --- | --- |
-| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (121 PNG : écrans clés + une capture par nouvelle room + 3 captures de comparaison de grille), puis fermeture. |
-| `--walktest` | Traversée à pied des 66 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. |
+| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (134 PNG : écrans clés + une capture par room du monde + 3 captures de comparaison de grille), puis fermeture. |
+| `--walktest` | Traversée à pied des 79 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. `--walktest-from <id>` teste un tronçon à partir d'une room. |
 | `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
 | `--start-at battle` | Démarre directement sur le combat contre Froggit (Ruines). |
 | `--start-at boss` | Démarre directement sur le boss Frisk, phase 1. |
@@ -176,7 +176,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1506 passed, 0 failed** (suite headless, ~2 min 30). Elle couvre : `SaveConflict`
+Dernier résultat : **1729 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -196,7 +196,11 @@ dialogues Flowey/Toriel, fonds `core`/`throne` et fragments `glitch_tile`/`save_
 passe 4 : 66 rooms dans `ROOM_ORDER` (chaque room existe, a un fond réel, des bloqueurs, un spawn
 dans le sol, un chapitre, sort vers la suivante et revient vers la précédente ; 59 nouvelles rooms
 et 7 historiques), tous les PNJ overworld sur un sprite d'origine (`spr_*`, variante survivant
-recolorée, ou `overworld/chars/*`), 6 ennemis survivants pointés sur leur variante.
+recolorée, ou `overworld/chars/*`), 6 ennemis survivants pointés sur leur variante ; et passe 5 :
+79 rooms (13 nouvelles, noms et ordre d'origine dans `docs/WORLD.md`), bloqueurs par room
+(vide noir + mobilier), spawns dans une bande de marche, sorties cohérentes, décos sombres
+éclaircis, non-chevauchement des dialogues (`Dialog.say` à tickets + `_FakeDialogBox`), 11 `.ogg`
+retraités.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -205,9 +209,10 @@ les appuis.
 
 ## Captures d'écran
 
-121 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
-fenêtre de mort) ; la passe 4 ajoute `4_room_<id>` pour les 59 nouvelles rooms (une capture par
-room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
+134 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
+fenêtre de mort) ; `4_room_<id>` couvre les 72 rooms du monde (passe 5 : 13 de plus, dont Snowdin
+Town, la maison des frères, le labo, `Waterfall - The Marsh/Statue/Crystals`, les pièces de la
+maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 `40_compare_nova_papyrus` et la planche zoomée `41_pixel_grid_compare.png` :
 
 `01_title` · `01b_options_menu` · `02_ruins_opening_dialog` · `03_ruins_room` ·
@@ -235,6 +240,10 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
   signaux et des scènes, décisions de conception.
 - [`docs/ASSETS.md`](docs/ASSETS.md) — origine des assets, dimensions, découpe de la spritesheet de
   Frisk, placeholders, audio synthétisé.
+- [`docs/WORLD.md`](docs/WORLD.md) — plan du parcours : les 79 rooms dans l'ordre du jeu d'origine
+  (nom, id, chapitre, fichier de décor, capture source), généré par `tools/build_world_rooms.py`.
+- [`docs/MUSIC_ANALYSIS.md`](docs/MUSIC_ANALYSIS.md) — mesures objectives des 11 musiques
+  (crête, clipping, RMS global et par section, boucle, spectre, tempo), avant/après corrections.
 - `tools/cut_frisk_sheet.py` — découpe reproductible de la spritesheet de Frisk.
 - `tools/process_backgrounds.py` — retraitement des captures `raw/` en décors 1280×960 (dont `core`,
   `throne` recadré et `ending_hall` teinté pour l'épilogue).
@@ -244,6 +253,11 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
   et rendu LMMS.
 - `tools/extract_nova.py` — recadrage 84×84 -> 64×64 des frames Pixellab de Nova.
 - `tools/generate_audio.py` — synthèse des WAV (SFX ; anciennes musiques de secours).
+- `tools/analyze_music.py` / `tools/fix_music.py` — analyse objective et corrections des `.ogg`.
+- `tools/build_world_rooms.py` — génère `data/world_rooms.gd` (décos, bloqueurs, sorties, spawns)
+  et `docs/WORLD.md`.
+- `tools/process_backgrounds.py` — captures `raw/` → décors 1280×960, dont `lift_dark()` pour
+  les captures sombres.
 
 ## Décisions notables
 
@@ -270,9 +284,14 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 
 ## Limites connues / ce qui reste
 
-- Musiques : rendues et mesurées (durée, crête, RMS, silence tête/queue, bouclage sur frontière de
-  mesure, instrumentation par thème documentée), mais **pas écoutées à l'oreille** : la justesse
-  musicale de la v2 reste à valider par Octave.
+- Musiques : rendues et mesurées sans oreille en passe 5 (`tools/analyze_music.py`,
+  `docs/MUSIC_ANALYSIS.md` : crête/clipping sur vrais échantillons stéréo, RMS global et par
+  section, boucle, spectre, tempo) et corrigées (`tools/fix_music.py` : plus aucun clipping,
+  crêtes −0,57 à −4,4 dBFS, boucles lissées). **Toujours pas écoutées à l'oreille** : restent à
+  valider par Octave la justesse musicale, le timbre, l'équilibre du mix, la qualité du crossfade
+  de boucle (`corridor`, `ending`, `gameover`), le transitoire de tête de `snowdin` (mesure de
+  saut de boucle 33×, dû au premier coup) et les 5,2 % d'énergie > 14 kHz de `boss_interface`
+  (jugés acceptables mais non écoutés).
 - Passe de jeu (`--playtest`) : faite en fenêtre réelle avec entrées simulées (`InputEventAction`)
   et attaques actives — titre → Ruines (marche réelle jusqu'à Froggit) → 6 combats (CHECK pour
   provoquer une vraie attaque, OVERWRITE, SPARE) → boss 3 phases → écran de fin, 250 s au total
@@ -280,20 +299,34 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
   le couloir ne sont donc pas traversés à pied intégralement). Le bot d'esquive n'a pris aucun
   dégât dans les 6 combats et 15 PV sur 20 dans la phase 3 du boss (5 coups à 3).
 - Les énigmes ne sont pas rejouées à la main dans `--playtest` (couvertes par les tests et la
-  tournée) ; le plein écran réel et le rendu sonore ne sont pas vérifiables en headless.
-- Rooms : le parcours reprend les grandes salles et sous-zones couvertes par les captures du wiki
-  (66 rooms au total), pas chaque couloir mineur du jeu d'origine (les maisons de Toriel et les
-  frères, les marais/statues détaillés et le labo ne sont pas des rooms séparées) ; les bloqueurs
-  des nouvelles rooms sont génériques (murs + bande haute/basse) et les rencontres viennent des
-  PNJ/combats des rooms historiques. Plusieurs salles-puzzles (CORE, Hotland shooting) sont des
-  captures très sombres d'origine.
+  tournée) ; le plein écran réel et le rendu sonore ne sont pas vérifiables en headless. Le menu
+  OPTIONS (4 lignes, volumes musique/SFX bornés 0..1, bascule plein écran, fermeture par BACK) est
+  vérifié par les tests et capturé (`01b_options_menu.png`) ; le mode plein écran réel n'est pas
+  testé visuellement. Depuis la passe 5, `Dialog.say()` attend la fin du dialogue en cours avant
+  d'afficher le suivant (`while active: await process_frame`), ce qui empêche tout chevauchement
+  de dialogues (test unitaire dédié avec `_FakeDialogBox`).
+- Rooms : 79 rooms dans l'ordre et avec les noms d'origine (`docs/WORLD.md`), dont en passe 5 la
+  maison des frères (extérieur + 5 pièces), le labo d'Alphys, les pièces de la maison de Toriel et
+  de New Home, et les lieux de Waterfall. Limites documentées : pas de capture wiki séparée pour
+  l'intérieur de la boutique / de l'auberge de Snowdin (elles restent dans le décor de Snowdin
+  Town), ni pour l'extérieur du labo (dans `Lab_location.png`), ni pour un « marsh » distinct (la
+  room `waterfall_hallway` renommée « Waterfall - The Marsh » montre roseaux et eau sombre) ; la
+  cuisine de Toriel est composée depuis le fond de pièce `bg_kitchen.png` du dossier `Assets/`
+  (agrandi ×2 sur canevas noir, aucun dessin à la main). Les rencontres viennent des PNJ/combats
+  des rooms historiques. Les bloqueurs sont désormais générés par room depuis le décor (vide noir
+  + mobilier), avec une bande de marche dégagée entre les sorties ; les captures sombres (CORE,
+  Hotland shooting, `newhome_the_end`) sont éclaircies par `lift_dark()`.
 - `--walktest` et `--playtest` démarrent avec les 4 énigmes déjà résolues (flags posés) pour se
   concentrer sur la traversée et les combats ; les énigmes restent couvertes par les tests et la
   tournée.
 - Avertissement de sortie restant : « ObjectDB instances leaked at exit ». Identifié avec
   `--verbose` : 5 `GDScriptFunctionState` (coroutines en attente d'un timer/tween au moment de la
   fermeture) ; bénin, les « resources still in use » ont été supprimés par `UiKit.clear_cache()`
-  + arrêt de la musique.
+  + arrêt de la musique. Non supprimé en passe 5 : ces coroutines appartiennent aux `await` de
+  `_run_tour` / de la fenêtre de mort / des tweens d'UI au moment où l'arbre de scène quitte ;
+  les annuler proprement demanderait de traquer chaque `await` et chaque `create_tween()` au
+  `NOTIFICATION_WM_CLOSE_REQUEST`, sans gain de jeu et avec un risque de régression à la
+  fermeture — laissé tel quel et expliqué.
 - La fenêtre de mort (35/36) est capturée dans la tournée (via `debug_hurt(99)`).
 - Le rendu de la fenêtre peut geler sous macOS si elle est masquée (App Nap) ; utiliser
   `--write-movie` pour la tournée de captures.
