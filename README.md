@@ -36,6 +36,7 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 | Option | Effet |
 | --- | --- |
 | `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (134 PNG : écrans clés + une capture par room du monde + 3 captures de comparaison de grille), puis fermeture. |
+| `--varianttest` | Variantes de jeu en headless avec vraies entrées (~2,5 min) : mort → GAME OVER → LOAD (PV restaurés), RESET, tuer/épargner Migosp, Loox, Moldsmal, Whimsun, Vegetoid, rater puis réussir les 4 énigmes, pickups, SAVE, Sans (Snowdin et Hotland), quitter/recharger une sauvegarde en pleine partie. Journal `[var]`, code 0 si les 34 contrôles passent. |
 | `--speedrun` | Boucle de jeu complète en headless avec vraies entrées : titre → nouvelle partie → sauvegarde → options → Toriel → combat tué (EXP/LV) → 4 énigmes → 79 rooms à pied → boss 3 phases → fin → résumé → titre. Journal `[speed]`, code 0 si tout passe (~8 min). |
 | `--walktest` | Traversée à pied des 79 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. `--walktest-from <id>` teste un tronçon à partir d'une room. |
 | `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
@@ -177,7 +178,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1760 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1800 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -205,7 +206,16 @@ retraités ; et passe 6 : XP/LV (LV 2 à 10 EXP, +4 PV max par LV, EXP sauvegard
 LV/HP/EXP en overworld, ombre du joueur, lumières + chevrons aux sorties, noms des PNJ dans
 l'invite, 0,9 s de temps de réaction et 1,15 s d'invincibilité en combat, texte d'ouverture qui
 nomme Nova et Frisk, audit de tous les dialogues (aucun débordement), `--speedrun`, musiques
-rééquilibrées (snowdin/hotland −2,5 dB + lowpass hotland, gameover +2 dB), analyse de clé/tempo/mesures.
+rééquilibrées (snowdin/hotland −2,5 dB + lowpass hotland, gameover +2 dB), analyse de clé/tempo/mesures ;
+et passe 7 : sauvegarde disque écrite/relue/écrasée/supprimée, chargement qui restaure room/PV/EXP/LV/
+drapeaux/aidés/objets, CONTINUE et LOAD après mort sans soin gratuit, titre avec la vraie sauvegarde
+(`your save: …`) et `frisk_save (story, corrupted)`, second discours pour 26 PNJ (dont Sans Hotland et
+Flowey du CORE), aucun PNJ muet, aucun texte hors boîte, aucun couple d'interactables à moins de
+34 px dans les 79 rooms, 6 pickups uniques (tarte de Toriel, nouilles de Snowdin, nouilles de
+Hotland déplacées), audit d'équilibrage (6 survivants : PV 30-70, ATK 2-4, coup ≤ 20 % des PV de
+départ, 6-10 s ; 80 EXP → LV 4 / 32 PV ; boss 240 PV, paliers 160/80, critique max 29 → 3 bons coups
+par phase ; objets de soin 7 à pleine santé), libellés SEALED/sortie bornés à l'écran, musiques sans
+problème mesuré.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -245,6 +255,8 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   signaux et des scènes, décisions de conception.
 - [`docs/ASSETS.md`](docs/ASSETS.md) — origine des assets, dimensions, découpe de la spritesheet de
   Frisk, placeholders, audio synthétisé.
+- [`docs/STORY.md`](docs/STORY.md) — scénario complet : actes I à V, ce que Nova apprend, sort des
+  survivants, PNJ présents/absents, les deux fins (ERASE et RESET), incohérences corrigées.
 - [`docs/WORLD.md`](docs/WORLD.md) — plan du parcours : les 79 rooms dans l'ordre du jeu d'origine
   (nom, id, chapitre, fichier de décor, capture source), généré par `tools/build_world_rooms.py`.
 - [`docs/MUSIC_ANALYSIS.md`](docs/MUSIC_ANALYSIS.md) — mesures objectives des 11 musiques
@@ -259,7 +271,7 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 - `tools/extract_nova.py` — recadrage 84×84 -> 64×64 des frames Pixellab de Nova.
 - `tools/generate_audio.py` — synthèse des WAV (SFX ; anciennes musiques de secours).
 - `tools/analyze_music.py` / `tools/fix_music.py` — analyse objective (crête, RMS, boucle, spectre,
-  tempo par moitié, clé estimée, durée en mesures) et corrections des `.ogg` (`--rebalance` passe 6).
+  tempo par moitié, clé estimée, durée en mesures) et corrections des `.ogg` (`--rebalance` passe 6, `--pass7` passe 7).
 - `tools/check_sprites.py` — audit de la grille de pixels et des échelles de tous les sprites
   (115 textures contrôlées, 0 problème).
 - `tools/build_world_rooms.py` — génère `data/world_rooms.gd` (décos, bloqueurs, sorties, spawns)
@@ -292,18 +304,20 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 
 ## Limites connues / ce qui reste
 
-- Musiques : rendues et mesurées sans oreille en passe 5 et 6 (`tools/analyze_music.py`,
+- Musiques : rendues et mesurées sans oreille en passe 5, 6 et 7 (`tools/analyze_music.py`,
   `docs/MUSIC_ANALYSIS.md` : crête/clipping sur vrais échantillons stéréo, RMS global et par
   section, boucle, spectre, tempo global et par moitié, clé estimée, durée en mesures) et
   corrigées (`tools/fix_music.py` : plus aucun clipping, boucles lissées ; passe 6 : snowdin
   −2,5 dB, hotland −2,5 dB + lowpass 13 kHz, gameover +2,0 dB → thèmes de zone entre −24 et
   −19 dBFS, boss −17 à −14 dBFS ; clés estimées cohérentes : Dmin/Amin/Cmaj/Emin/Cmin/Dmaj/Fmaj ;
-  8 morceaux sur 11 tombent sur 16,00 ou 8,00 mesures). **Toujours pas écoutées à l'oreille** :
-  restent à valider par Octave la justesse musicale, le timbre, l'équilibre perçu du mix, la
-  qualité du crossfade de boucle (`corridor`, `ending`, `gameover`), le transitoire de tête de
-  `snowdin` (saut de boucle 32×, dû au premier coup) et les 5,2 % d'énergie > 14 kHz de
-  `boss_interface` (jugés acceptables mais non écoutés) ; la clé estimée et les tempos restent
-  indicatifs.
+  8 morceaux sur 11 tombent sur 16,00 ou 8,00 mesures ; passe 7 : `snowdin` reconstruit depuis le
+  rendu LMMS d'origine avec crossfade 0,5 s et −4 dB → saut de boucle 0,84× (au lieu de 32×), RMS
+  −21,1 dBFS ; `boss_interface` lowpass 13 kHz → 0,00 % > 14 kHz (au lieu de 5,2 %) ; plus aucun
+  problème signalé par `tools/analyze_music.py`). **Toujours pas écoutées à l'oreille** : restent à
+  valider par Octave la justesse musicale, le timbre, l'équilibre perçu du mix, le rendu réel des
+  boucles (snowdin 0,5 s, corridor/ending/gameover 1,0 s) et les 4,2 % / 5,0 % d'énergie > 14 kHz
+  qui subsistent dans `boss_mirror` et `boss_save` (non signalés par les seuils, non écoutés) ; la
+  clé estimée et les tempos restent indicatifs.
 - Passe de jeu (`--playtest`) : faite en fenêtre réelle avec entrées simulées (`InputEventAction`)
   et attaques actives — titre → Ruines (marche réelle jusqu'à Froggit) → 6 combats (CHECK pour
   provoquer une vraie attaque, OVERWRITE, SPARE) → boss 3 phases → écran de fin, 250 s au total

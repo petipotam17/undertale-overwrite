@@ -104,9 +104,9 @@ func _draw() -> void:
 	UiKit.draw_text_center(self, Vector2(320, 330), "an UNDERTALE fangame  ·  after the neutral ending", 13, UiKit.GREY)
 
 	# Menu.
-	var base_y := 368.0
+	var base_y := 358.0
 	for i in menu_items.size():
-		var y := base_y + i * 28.0
+		var y := base_y + i * 26.0
 		var col := UiKit.YELLOW if i == selected else UiKit.WHITE
 		var jx := 0.0
 		if i == selected and SaveConflict.get_corruption() > 0.3:
@@ -117,8 +117,15 @@ func _draw() -> void:
 			UiKit.draw_heart(self, Vector2(320 - w * 0.5 - 22, y - 7), UiKit.RED, 2)
 
 	UiKit.draw_text_center(self, Vector2(320, 458), "Z / ENTER: confirm    ARROWS / ZQSD (AZERTY) / WASD: move    X: back", 11, UiKit.DIM)
+	# Top-left: the real player save (written on disk), then Frisk's corrupted
+	# file which is narrative decor and is labelled as such.
+	var real_line := SaveConflict.player_save_summary()
+	if real_line != "":
+		UiKit.draw_text(self, Vector2(14, 18), "your save: %s" % real_line, 12, Color(0.75, 0.92, 1.0, 0.9))
+	else:
+		UiKit.draw_text(self, Vector2(14, 18), "your save: none yet", 12, Color(0.6, 0.65, 0.7, 0.8))
 	if SaveConflict.frisk_erased:
-		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: ERASED", 12, UiKit.CYAN)
+		UiKit.draw_text(self, Vector2(14, 34), "frisk_save (story): ERASED", 12, UiKit.CYAN)
 	else:
 		var flick := 0.55 + 0.25 * absf(sin(time * 3.0))
-		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: %s" % SaveConflict.frisk_stats_line(), 12, Color(1.0, 0.35, 0.35, flick))
+		UiKit.draw_text(self, Vector2(14, 34), "frisk_save (story, corrupted): %s" % SaveConflict.frisk_stats_line(), 12, Color(1.0, 0.35, 0.35, flick))

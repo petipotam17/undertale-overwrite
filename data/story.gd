@@ -87,3 +87,111 @@ const BOSS_VICTORY_LINES := [
 	{"text": "[FRISK] i did everything. i was determined. what is one more save...", "effect": "none"},
 	{"text": "His soul settles. The SAVE file stops fighting.", "effect": "none"},
 ]
+
+## Pass 7: what each NPC says when talked to again (no NPC repeats the same
+## speech). Keyed by npc id; the first line of `dialog` is never shown twice.
+const NPC_AGAIN := {
+	"sans": [
+		{"text": "Sans: \"take care of yourself, kid. ...or don't.\"", "effect": "none", "speaker": "SANS", "portrait": "sans_blink"},
+		{"text": "Sans: \"i'm not your brother. but i'm keeping the lights on anyway.\"", "effect": "none", "speaker": "SANS", "portrait": "sans_neutral"},
+	],
+	"flowey_core": [
+		{"text": "Flowey: \"back again? the panels remember every name.\"", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+		{"text": "Flowey: \"the old lady is up there. she never learns.\"", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+		{"text": "\"go on. i want to see how this one ends.\"", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+	],
+	"flowey_first": [
+		{"text": "Flowey: \"you're walking the whole story again.\"", "effect": "none"},
+		{"text": "Flowey: \"they all remember the knife. even the ones who hid.\"", "effect": "none"},
+		{"text": "\"go on, then. second chances do not wait.\"", "effect": "none"},
+	],
+	"toriel_home": [
+		{"text": "Toriel: \"You came back. The fire is still lit.\"", "effect": "none"},
+		{"text": "\"Quiet is not the same as safe, my child.\"", "effect": "none"},
+	],
+	"toriel_kitchen": [
+		{"text": "Toriel: \"Still hungry? Take something from the counter.\"", "effect": "none"},
+		{"text": "\"I keep the oven warm for a guest who never comes down.\"", "effect": "none"},
+	],
+	"toriel_room": [
+		{"text": "Toriel: \"Rest, if you need to. The bed is made.\"", "effect": "none"},
+		{"text": "\"You have the same eyes as the last child.\"", "effect": "none"},
+		{"text": "\"I did not stop them either. I am sorry.\"", "effect": "none"},
+	],
+	"toriel_throne": [
+		{"text": "Toriel: \"This was his hall. I kept the flowers alive.\"", "effect": "none"},
+		{"text": "\"When the corridor ends, he will be waiting.\"", "effect": "none"},
+		{"text": "\"Choose with open eyes. A closed one started this.\"", "effect": "none"},
+	],
+	"sans_forest": [
+		{"text": "sans: \"back already? snow is not warmer, pal.\"", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"papyrus still thinks a human can be a friend.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+	],
+	"papyrus_sentry": [
+		{"text": "Papyrus: \"A HUMAN! STILL HERE! I HAVE NOT CAPTURED YOU!\"", "effect": "none"},
+		{"text": "\"GOOD THINGS TAKE GREAT EFFORT! SO SANS TELLS ME!\"", "effect": "none"},
+	],
+	"papyrus_door": [
+		{"text": "Papyrus: \"MY HOUSE IS CLEAN! THE SPAGHETTI IS HERE!\"", "effect": "none"},
+		{"text": "\"A HUMAN WHO DOES NOT FIGHT IS VERY STRANGE!\"", "effect": "none"},
+	],
+	"papyrus_home": [
+		{"text": "Papyrus: \"ONE DAY WE SHOULD MAKE SPAGHETTI TOGETHER.\"", "effect": "none"},
+		{"text": "\"SANS SAYS YOU CANNOT SAVE EVERYONE. HE SAYS A LOT.\"", "effect": "none"},
+	],
+	"sans_kitchen": [
+		{"text": "sans: \"i'm not much of a cook. neither is he.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"don't tell him i said that. it's a secret.\"", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"},
+	],
+	"sans_room": [
+		{"text": "sans: \"my room. the sock goes on the floor.\"", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"it's a system. don't judge me, kid.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+	],
+	"sans_telescope": [
+		{"text": "sans: \"you can see the whole Underground from here.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"mostly it looks tired. stars, though.\"", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"he never stopped to look. maybe that's it.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+	],
+	"sans_box": [
+		{"text": "sans: \"a box. it's closed. i'm a busy skeleton.\"", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"},
+		{"text": "sans: \"go on. he's down the hall. I'll keep the lights on.\"", "portrait": "sans_neutral", "speaker": "SANS", "effect": "none"},
+	],
+	"statue": [
+		{"text": "The statue hums a tune you almost remember.", "effect": "none"},
+		{"text": "A ribbon hangs on it. The name \"Shyren\" is carved below.", "effect": "none"},
+	],
+	"lab_entry": [
+		{"text": "The lab is dark. Five names glow on the screens.", "effect": "none"},
+		{"text": "Each name is crossed out. A note says: \"I'm sorry.\"", "effect": "none"},
+	],
+	"dummy_throne": [
+		{"text": "The training dummy does not move.", "effect": "none"},
+		{"text": "Someone practiced here for a fight that mattered.", "effect": "none"},
+	],
+	"frisk_will": [
+		{"text": "Frisk's will: \"...you keep stopping to listen.\"", "effect": "glitch"},
+		{"text": "Frisk's will: \"he never did. saving them is a start.\"", "effect": "none"},
+	],
+	"froggit_ruins": [
+		{"text": "Froggit is calmer now. It hops aside to let you pass.", "effect": "none"},
+	],
+	"migosp_snowdin": [
+		{"text": "Migosp smiles shyly. \"not him. you're not him.\"", "effect": "none"},
+	],
+	"loox_waterfall": [
+		{"text": "Loox: \"you did not cut me. i did not expect that.\"", "effect": "none"},
+	],
+	"vegetoid_hotland": [
+		{"text": "Vegetoid's roots sway happily. \"not dinner. good.\"", "effect": "none"},
+	],
+	"moldsmal_core": [
+		{"text": "Moldsmal hums against the pipe. \"warm. good.\"", "effect": "none"},
+	],
+	"whimsun_throne": [
+		{"text": "Whimsun: \"the flowers are soft. i can land here.\"", "effect": "none"},
+	],
+	"scarf": [
+		{"text": "The red scarf is warm. It does not feel empty.", "effect": "none"},
+		{"text": "It smells of snow and old courage.", "effect": "none"},
+	],
+}

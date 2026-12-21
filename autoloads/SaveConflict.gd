@@ -171,6 +171,17 @@ func load_player_into_state() -> bool:
 	return true
 
 
+## Real player save on disk, shown on the title screen.
+func player_save_summary() -> String:
+	if not has_player_save():
+		return ""
+	var d := _read_json(PLAYER_SAVE_PATH)
+	if d.is_empty():
+		return ""
+	var secs := int(float(d.get("play_time", 0.0)))
+	return "LV %d  EXP %d  %d:%02d" % [int(d.get("lv", 1)), int(d.get("xp", 0)), secs / 60, secs % 60]
+
+
 func frisk_stats_line() -> String:
 	return "LV %d — %s" % [int(frisk_save.get("lv", 15)), str(frisk_save.get("time", "0:42:18"))]
 

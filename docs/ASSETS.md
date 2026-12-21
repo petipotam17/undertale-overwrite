@@ -290,12 +290,12 @@ Capture de comparaison (Nova à côté de Flowey, Toriel et Papyrus, zoom ×3 ne
   | --- | --- | --- | --- | --- |
   | `title` | piano lead + glock contre-chant, nappe chœur + cordes, piano arpège, basse sf2, accents tubulaires | 46,71 s | −4,38 / −23,97 dB | 1 / 0 ms |
   | `ruins` | piano lead + piano arpège, cordes + chœur, basse ronde sf2, glock contre-chant, accents cuivres | 39,06 s | −3,67 / −21,83 dB | 1 / 0 ms |
-  | `snowdin` | glock lead + xylo contre-chant, piano arpège, cordes, chœur, basse sf2, batterie légère | 31,35 s | −4,71 / −19,50 dB | 0 / 0 ms |
+  | `snowdin` | glock lead + xylo contre-chant, piano arpège, cordes, chœur, basse sf2, batterie légère | 30,97 s | −6,80 / −21,13 dB | 0 / 0 ms |
   | `waterfall` | glock lead + cloches tubulaires, chœur + cordes, arpège glock, basse sf2, piano doux | 41,62 s | −4,06 / −22,78 dB | 1 / 0 ms |
   | `hotland` | scie lead + carré contre-chant, arpège carré, basse LB302 drive, stab cuivres, nappe chœur, batterie | 28,97 s | −4,11 / −20,65 dB | 0 / 0 ms |
   | `corridor` | cloche tubulaire lead + glock réponses, chœur + cordes, basse sf2, nappes cuivres, kick cardiaque/rim | 39,85 s | −4,20 / −21,97 dB | 0 / 0 ms |
   | `boss_mirror` (phase 1, 150 bpm) | scie lead + carré contre-chant, arpège carré, basse acid LB302, nappe cordes, coups cuivres, batterie drive | 25,48 s | −0,57 / −16,87 dB | 0 / 0 ms |
-  | `boss_interface` (phase 2, 164 bpm) | idem + arpège glock, chœur + cordes, stabs cuivres toutes les 2 mesures, charley/shaker plus denses | 23,29 s | −0,84 / −15,31 dB | 0 / 0 ms |
+  | `boss_interface` (phase 2, 164 bpm) | idem + arpège glock, chœur + cordes, stabs cuivres toutes les 2 mesures, charley/shaker plus denses | 23,29 s | −0,94 / −15,97 dB | 0 / 0 ms |
   | `boss_save` (phase 3, 178 bpm) | scie + contre-chant + cloches glock + accents tubulaires, cordes + chœur + cuivres, basse 16es, batterie complète | 21,45 s | −0,73 / −14,02 dB | 0 / 0 ms |
   | `ending` | piano lead + halo glock/chœur, harpe (piano), cordes, basse sf2 | 42,64 s | −4,31 / −22,98 dB | 1 / 0 ms |
   | `gameover` | chœur + cordes sombres, cloche tubulaire lead, écho glock, basse lente | 29,00 s | −1,24 / −23,93 dB | 0 / 0 ms |
@@ -308,7 +308,7 @@ Capture de comparaison (Nova à côté de Flowey, Toriel et Papyrus, zoom ×3 ne
   correspond au début de la boucle suivante ; `Audio.gd` force `loop = true` sur les
   `AudioStreamOggVorbis` et relance aussi le morceau sur `finished`.
 
-  **Analyse sans oreille (passe 5, étendue passe 6)** : `tools/analyze_music.py` (ffmpeg + numpy) mesure crête et
+  **Analyse sans oreille (passe 5, étendue passes 6 et 7)** : `tools/analyze_music.py` (ffmpeg + numpy) mesure crête et
   clipping sur les vrais échantillons stéréo, RMS global et par 6 sections, saut de boucle,
   écart fin−début, centroïde spectral, part > 8 / > 14 kHz et < 120 Hz, écart L−R et tempo
   (`docs/MUSIC_ANALYSIS.md`). `tools/fix_music.py` a corrigé ce qui était objectivement faux :
@@ -320,8 +320,13 @@ Capture de comparaison (Nova à côté de Flowey, Toriel et Papyrus, zoom ×3 ne
   (snowdin −2,5 dB, hotland −2,5 dB + lowpass 13 kHz, gameover +2,0 dB) pour que les thèmes de
   zone tiennent dans −24..−19 dBFS pendant que le boss reste plus fort (−17..−14 dBFS). Les
   durées tombent sur 16,00 ou 8,00 mesures pour 8 morceaux sur 11 (corridor, ending, gameover :
-  tempo estimé un peu bas, écart < 0,5 mesure). Reste à écouter à l'oreille : justesse musicale,
-  timbre, mix (voir `README.md`).
+  tempo estimé un peu bas, écart < 0,5 mesure). Passe 7 : `tools/fix_music.py --pass7` reconstruit
+  `snowdin` depuis le rendu LMMS d'origine (commit `90ee194`) avec lowpass 13 kHz, −4 dB et crossfade
+  de boucle 0,5 s (le précédent 0,12 s laissait un transitoire de batterie en tête : saut de boucle
+  33×) → 30,97 s, saut 0,84×, RMS −21,13 dBFS ; lowpass 13 kHz sur `boss_interface` → 0,00 % > 14 kHz
+  (contre 5,2 %). `tools/analyze_music.py` ne signale plus aucun problème ; restent 4,2 %
+  (`boss_mirror`) et 5,0 % (`boss_save`) d'énergie > 14 kHz, sous les seuils, à écouter. Reste à
+  écouter à l'oreille : justesse musicale, timbre, mix, rendu des boucles (voir `README.md`).
 
   Plugins testés dans cette installation : audibles = `sf2player` (avec soundfont), `malletsstk`,
   `organic`, `tripleoscillator`, `Nescaline`, `LB302`, `kicker`, `papu`, `sid`, `sfxr`, `monstro`,

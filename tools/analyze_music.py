@@ -143,7 +143,7 @@ def analyze(name):
 
 def main():
     res = [analyze(n) for n in NAMES]
-    lines = ["# Analyse objective des musiques (passe 5, étendue passe 6)", "",
+    lines = ["# Analyse objective des musiques (passe 5, étendue passes 6 et 7)", "",
              "Généré par `tools/analyze_music.py` (décodage ffmpeg, mesures numpy). Aucune écoute réelle :",
              "ces chiffres ne remplacent pas une écoute à l'oreille.", "",
              "| Morceau | Durée | Crête dBFS | Clipping | RMS dBFS | 6 sections (dBFS) | Écart sections | Siq. boucle x | Fin−début 1 s (dB) | Fin/début silencieux | Centroïde Hz | >8 kHz | >14 kHz | <120 Hz | L−R dB | Tempo est. |",

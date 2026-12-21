@@ -120,9 +120,54 @@ def rebalance():
         print("%-10s %+.1f dB -> peak %.2f dBFS" % (name, g, 20 * np.log10(np.max(np.abs(x)))))
 
 
+def pass7():
+    # Pass 7: two targeted fixes, without touching the other nine tracks.
+    # - snowdin: rebuilt from the pre-pass5 LMMS render (commit 90ee194) with a
+    #   0.12 s loop crossfade instead of the 1 s one; the first 10 ms used to
+    #   contain a drum transient from 1 s before the end (seam 32x). Also -4 dB.
+    # - boss_interface: 13 kHz low-pass to remove the 5.2% energy above 14 kHz.
+    #   The FFT low-pass is circular on the whole file, so the loop stays continuous.
+    import shutil
+    import subprocess
+    import soundfile as sf
+    os.makedirs(TMP, exist_ok=True)
+    try:
+        raw = subprocess.check_output(["git", "show", "90ee194:assets/audio/snowdin.ogg"], cwd=ROOT)
+        src_path = os.path.join(TMP, "snowdin_src.ogg")
+        with open(src_path, "wb") as f:
+            f.write(raw)
+        x, sr0 = sf.read(src_path, always_2d=True)
+        assert sr0 == SR
+    except Exception as e:
+        print("snowdin: git source unavailable (%s), using current file" % e)
+        x = decode("snowdin")
+    x = lowpass(x, 13000)
+    x = x * (10 ** (-4.0 / 20.0))
+    n_x = int(0.5 * SR)
+    x = loop_xfade(x, n_x)
+    peak = float(np.max(np.abs(x)))
+    if peak > 0.86:
+        x = x * ((10 ** (-1.5 / 20.0)) / peak)
+    out = os.path.join(TMP, "snowdin_p7.ogg")
+    sf.write(out, np.clip(x, -1.0, 1.0).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+    shutil.copyfile(out, os.path.join(AUDIO, "snowdin.ogg"))
+    print("snowdin rebuilt: %.2fs peak %.2f dBFS rms %.2f dBFS" % (len(x) / SR, 20 * np.log10(np.max(np.abs(x))), 20 * np.log10(np.sqrt(np.mean(x * x)))))
+    x = decode("boss_interface")
+    x = lowpass(x, 13000)
+    peak = float(np.max(np.abs(x)))
+    if peak > 0.86:
+        x = x * ((10 ** (-1.5 / 20.0)) / peak)
+    out = os.path.join(TMP, "boss_interface_p7.ogg")
+    sf.write(out, np.clip(x, -1.0, 1.0).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+    shutil.copyfile(out, os.path.join(AUDIO, "boss_interface.ogg"))
+    print("boss_interface lowpass: peak %.2f dBFS" % (20 * np.log10(np.max(np.abs(x)))))
+
+
 if __name__ == "__main__":
     import sys
     if "--rebalance" in sys.argv:
         rebalance()
+    elif "--pass7" in sys.argv:
+        pass7()
     else:
         main()

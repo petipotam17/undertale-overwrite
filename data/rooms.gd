@@ -240,7 +240,7 @@ const ROOMS := {
 				"ghost": {"pos": Vector2(454, 196), "slash": true}, "hint": ""},
 		],
 		"npcs": [
-			{"id": "frisk_will", "name": "Flickering Shape", "pos": Vector2(570, 252), "texture": "", "size": [40, 60], "drawn": "frisk_will",
+			{"id": "frisk_will", "name": "Flickering Shape", "pos": Vector2(570, 100), "texture": "", "size": [40, 60], "drawn": "frisk_will",
 				"dialog": [
 					{"text": "A red shape flickers where nobody stands. Frisk's will is still anchored here.", "effect": "glitch"},
 					{"text": "He keeps the timeline shut so that nobody can RESET what he did.", "effect": "glitch"},
@@ -437,11 +437,22 @@ const ROOMS := {
 
 
 static func get_room(id: String) -> Dictionary:
+	var r: Dictionary = {}
 	if ROOMS.has(id):
-		return ROOMS[id].duplicate(true)
-	if WorldRooms.ROOMS.has(id):
-		return WorldRooms.ROOMS[id].duplicate(true)
-	return {}
+		r = ROOMS[id].duplicate(true)
+	elif WorldRooms.ROOMS.has(id):
+		r = WorldRooms.ROOMS[id].duplicate(true)
+	else:
+		return {}
+	# Pass 7: story pickups and one moved item, merged from Extras.
+	if not r.has("items"):
+		r["items"] = []
+	for it in r["items"]:
+		if Extras.ITEM_POS.has(str(it.get("id", ""))):
+			it["pos"] = Extras.ITEM_POS[str(it.get("id", ""))]
+	for ex_it in Extras.ITEMS.get(id, []):
+		r["items"].append((ex_it as Dictionary).duplicate(true))
+	return r
 
 
 static func room_exists(id: String) -> bool:

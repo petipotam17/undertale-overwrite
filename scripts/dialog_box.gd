@@ -86,6 +86,7 @@ func play(lines: Array, opts: Dictionary = {}) -> void:
 	active = true
 	visible = true
 	_load_line()
+	Dialog.history.append(_lines[0])
 	Dialog.box = self
 	while not _done:
 		await get_tree().process_frame
@@ -123,6 +124,9 @@ func _process(delta: float) -> void:
 				_done = true
 			else:
 				_load_line()
+				Dialog.history.append(_lines[_line_index])
+				if Dialog.history.size() > 4000:
+					Dialog.history = Dialog.history.slice(2000)
 	queue_redraw()
 
 

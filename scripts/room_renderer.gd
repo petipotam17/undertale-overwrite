@@ -192,10 +192,14 @@ func _draw() -> void:
 				]), Color(glow.r, glow.g, glow.b, 0.5 + 0.5 * pulse))
 			draw_rect(Rect2(cx - 14, er.position.y + 4, 28, 4), Color(1.0, 0.92, 0.5, pulse))
 			var label_txt := str(ex.get("label", ""))
+			# Keep labels fully on screen, even for exits hugging a corner.
+			var lx := clampf(cx, 48.0, 592.0)
+			var ly := er.position.y - 10.0 if er.position.y > 60.0 else er.position.y + 24.0
+			ly = clampf(ly, 14.0, 472.0)
 			if has_bg:
-				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 10 if er.position.y > 60 else er.position.y + 24), label_txt, 13, Color(1.0, 0.95, 0.6, 0.98), true)
+				UiKit.draw_text_center(self, Vector2(lx, ly), label_txt, 13, Color(1.0, 0.95, 0.6, 0.98), true)
 			else:
-				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 10), label_txt, 13, Color(ec.r, ec.g, ec.b, 0.95), true)
+				UiKit.draw_text_center(self, Vector2(lx, ly), label_txt, 13, Color(ec.r, ec.g, ec.b, 0.95), true)
 
 	# Puzzle devices
 	_draw_puzzle()
@@ -420,7 +424,11 @@ func _draw_gate(er: Rect2) -> void:
 	draw_rect(Rect2(cx - 7, cy - 9, 14, 11), Color(0.08, 0.06, 0.1, 0.9))
 	draw_arc(Vector2(cx, cy - 9), 5.0, PI, TAU, 8, Color(1.0, 0.85, 0.4, 0.9), 2.0)
 	draw_circle(Vector2(cx, cy - 3), 1.8, Color(1.0, 0.85, 0.4, 0.9))
-	UiKit.draw_text_center(self, Vector2(cx, cy + 18), "SEALED", 10, Color(1.0, 0.45, 0.5, 0.9), true)
+	# Keep the SEALED label on screen (a gate on the bottom edge used to clip it).
+	var ly := cy + 18.0
+	if ly > 468.0:
+		ly = er.position.y - 8.0
+	UiKit.draw_text_center(self, Vector2(clampf(cx, 24.0, 616.0), clampf(ly, 12.0, 468.0)), "SEALED", 10, Color(1.0, 0.45, 0.5, 0.9), true)
 
 
 func _draw_puzzle() -> void:
@@ -494,7 +502,7 @@ func _draw_puzzle() -> void:
 
 func _draw_code_panel(pos: Vector2) -> void:
 	var bx := 200.0
-	var by := 132.0
+	var by := 62.0
 	var bw := 240.0
 	var bh := 150.0
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.03, 0.03, 0.05, 0.94))

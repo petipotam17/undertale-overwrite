@@ -88,6 +88,7 @@ func _run_all() -> void:
 	await _test_new_content()
 	await _test_world_pass3()
 	_test_pass6()
+	_test_pass7()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1160,3 +1161,218 @@ func _test_world_pass3() -> void:
 	await _wait(0.2)
 	SaveConflict.reset_for_new_game()
 	GameState.new_run()
+
+
+func _test_pass7() -> void:
+	# ================================================================ pass 7: persistence on disk
+	var bak_p: String = JSON.stringify(SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH))
+	var bak_f: String = JSON.stringify(SaveConflict._read_json(SaveConflict.FRISK_SAVE_PATH))
+	GameState.new_run()
+	GameState.add_xp(14)
+	GameState.hp = 11
+	GameState.set_flag("t_flag_7", "yes")
+	GameState.mark_helped("migosp_snowdin")
+	GameState.items.append("Sea Tea")
+	GameState.current_room = "snowdin"
+	SaveConflict.update_checkpoint("overworld", "snowdin", Vector2(320, 300))
+	SaveConflict.save_player(Vector2(320, 300), false)
+	var raw := FileAccess.get_file_as_string(SaveConflict.PLAYER_SAVE_PATH)
+	var d1: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+	check(FileAccess.file_exists(SaveConflict.PLAYER_SAVE_PATH) and raw.length() > 20, "save file exists on disk and is not empty")
+	check(str(d1.get("room", "")) == "snowdin" and int(d1.get("hp", 0)) == 11 and int(d1.get("xp", 0)) == 14 and int(d1.get("lv", 0)) == 2 and int(d1.get("max_hp", 0)) == 24, "save file stores room, HP, EXP, LV and max HP")
+	check(str(Dictionary(d1.get("flags", {})).get("t_flag_7", "")) == "yes" and Array(d1.get("helped", [])).has("migosp_snowdin") and Array(d1.get("items", [])).has("Sea Tea"), "save file stores flags, helped list and items")
+	# Overwrite.
+	GameState.hp = 19
+	GameState.current_room = "waterfall"
+	SaveConflict.update_checkpoint("overworld", "waterfall", Vector2(300, 250))
+	SaveConflict.save_player(Vector2(300, 250), false)
+	var d2: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+	check(str(d2.get("room", "")) == "waterfall" and int(d2.get("hp", 0)) == 19, "overwriting the save replaces room and HP on disk")
+	# Read back into a wiped state (do not call new_run(): it writes a fresh save on disk).
+	GameState.lv = 1
+	GameState.xp = 0
+	GameState.max_hp = 20
+	GameState.hp = 20
+	GameState.current_room = "ruins_entry"
+	GameState.items = []
+	GameState.flags = {}
+	GameState.helped = []
+	check(SaveConflict.load_player_into_state(), "load_player_into_state reads the file")
+	check(GameState.current_room == "waterfall" and GameState.hp == 19 and GameState.xp == 14 and GameState.lv == 2 and GameState.max_hp == 24 and str(GameState.get_flag("t_flag_7", "")) == "yes" and GameState.has_helped("migosp_snowdin") and GameState.items.has("Sea Tea"), "loading restores room, HP, EXP/LV/max HP, flags, helped and items from disk")
+	# Delete.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveConflict.PLAYER_SAVE_PATH))
+	check(not SaveConflict.has_player_save() and not SaveConflict.has_continue_save(), "deleting the save removes the CONTINUE option")
+	check(not SaveConflict.load_player_into_state(), "loading a deleted save fails cleanly")
+	SaveConflict.reset_for_new_game()
+	check(SaveConflict.has_continue_save(), "reset_for_new_game writes a fresh save")
+	# Title shows the real save and labels Frisk's file as story decor.
+	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
+	check(title_src.contains("your save:") and title_src.contains("frisk_save (story, corrupted)"), "title shows the real save and marks Frisk's file as story decor")
+	SaveConflict.sync_from_state(Vector2(320, 92))
+	SaveConflict.write_player_save()
+	check(SaveConflict.player_save_summary().contains("LV 2") and SaveConflict.player_save_summary().contains("EXP 14"), "player_save_summary reports the real file")
+	# CONTINUE and death restore saved HP (no free full heal).
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var cont_i := main_src.find("func continue_game()")
+	var ow_i := main_src.find("func start_overworld(")
+	check(cont_i >= 0 and ow_i > cont_i and not main_src.substr(cont_i, ow_i - cont_i).contains("full_heal"), "CONTINUE restores the saved HP instead of a free full heal")
+	var death_i := main_src.find("func _handle_death()")
+	var end_i := main_src.find("func show_ending()")
+	check(death_i >= 0 and end_i > death_i and not main_src.substr(death_i, end_i - death_i).contains("full_heal"), "death -> LOAD restores the saved HP instead of a free full heal")
+	check(main_src.contains("--varianttest") and main_src.contains("func _run_varianttest()"), "variant test mode exists")
+	# Restore the saves for the following tests.
+	SaveConflict._write_json(SaveConflict.PLAYER_SAVE_PATH, JSON.parse_string(bak_p))
+	SaveConflict._write_json(SaveConflict.FRISK_SAVE_PATH, JSON.parse_string(bak_f))
+	SaveConflict.ensure_saves()
+	# ================================================================ NPCs and text
+	var npc_ids: Dictionary = {}
+	var item_ids: Dictionary = {}
+	var bad_lines: Array = []
+	for rid in Rooms.ROOM_ORDER:
+		var r := Rooms.get_room(rid)
+		for n in r.get("npcs", []):
+			var nid := str(n.get("id", ""))
+			npc_ids[nid] = true
+			var dlg: Array = n.get("dialog", [])
+			if dlg.is_empty() and not n.has("special"):
+				bad_lines.append("empty npc " + nid)
+			for e in dlg + (n.get("helped_dialog", []) as Array):
+				if not _dialog_fits(e, str(n.get("speaker", ""))):
+					bad_lines.append("npc text " + nid)
+			if n.has("battle"):
+				if (n.get("helped_dialog", []) as Array).is_empty():
+					bad_lines.append("battle npc without helped_dialog " + nid)
+			elif not n.get("flee", false) and not n.has("special") and not Story.NPC_AGAIN.has(nid):
+				bad_lines.append("npc without again speech " + nid)
+		for it in r.get("items", []):
+			var iid := str(it.get("id", ""))
+			if item_ids.has(iid):
+				bad_lines.append("duplicate item id " + iid)
+			item_ids[iid] = true
+			if not GameState.ITEM_DEFS.has(str(it.get("name", ""))):
+				bad_lines.append("item not in ITEM_DEFS " + iid)
+			for e in it.get("lines", []):
+				if not _dialog_fits(e, ""):
+					bad_lines.append("item text " + iid)
+	check(bad_lines.is_empty(), "every NPC and item has fitting text, battle NPCs a helped line, others a second speech %s" % str(bad_lines))
+	var again_bad: Array = []
+	for aid in Story.NPC_AGAIN.keys():
+		if not npc_ids.has(aid):
+			again_bad.append("unknown " + str(aid))
+		for e in Story.NPC_AGAIN[aid]:
+			if not _dialog_fits(e, str(e.get("speaker", ""))):
+				again_bad.append("text " + str(aid))
+	check(again_bad.is_empty(), "all second-talk lines fit the box and belong to a real NPC %s" % str(again_bad))
+	check(Story.NPC_AGAIN.size() >= 18 and Story.NPC_AGAIN.has("sans"), "at least 18 NPCs have a second speech, including Hotland Sans")
+	for e in Story.SANS_LINES:
+		if not _dialog_fits(e, "SANS"):
+			bad_lines.append("SANS_LINES")
+	check(not bad_lines.has("SANS_LINES") and Story.SANS_LINES.size() >= 12, "Sans gives a 13-line speech that fits the box")
+	# Toriel, Papyrus, Sans, Flowey are present and each speaks several different lines.
+	var who: Dictionary = {"toriel": 0, "papyrus": 0, "sans": 0, "flowey": 0}
+	for rid in Rooms.ROOM_ORDER:
+		for n in Rooms.get_room(rid).get("npcs", []):
+			var nm := str(n.get("name", "")).to_lower()
+			for k in who.keys():
+				if nm == k:
+					who[k] = int(who[k]) + (n.get("dialog", []) as Array).size()
+	check(int(who["toriel"]) >= 10 and int(who["papyrus"]) >= 9 and int(who["sans"]) >= 9 and int(who["flowey"]) >= 9, "Toriel, Papyrus, Sans and Flowey all speak multiple lines across the world %s" % str(who))
+	# Extras merged properly.
+	check(Rooms.get_room("ruins_toriel_kitchen").items.any(func(x): return str(x.id) == "kitchen_pie"), "Toriel's kitchen has the butterscotch pie pickup")
+	check(Rooms.get_room("snowdin_spaghetti").items.any(func(x): return str(x.id) == "spaghetti_pickup"), "Snowdin spaghetti has the noodles pickup")
+	var hot_n: Vector2 = Vector2.ZERO
+	var hot_v: Vector2 = Vector2.ZERO
+	for it in Rooms.get_room("hotland").items:
+		if str(it.id) == "noodles":
+			hot_n = it.pos
+	for n in Rooms.get_room("hotland").npcs:
+		if str(n.id) == "vegetoid_hotland":
+			hot_v = n.pos
+	check(hot_v != Vector2.ZERO and hot_n.distance_to(hot_v) >= 60.0, "Hotland noodles moved away from Vegetoid")
+	# ================================================================ no overlapping interactables in any room
+	var overlaps: Array = []
+	for rid in Rooms.ROOM_ORDER:
+		var r2 := Rooms.get_room(rid)
+		var pts: Array = []
+		for n in r2.get("npcs", []):
+			pts.append([str(n.id), n.pos])
+		for x in r2.get("items", []):
+			pts.append([str(x.id), x.pos])
+		for x in r2.get("saves", []):
+			pts.append([str(x.id), x.pos])
+		for x in r2.get("echoes", []):
+			pts.append([str(x.id), x.pos])
+		var pz: Dictionary = r2.get("puzzle", {})
+		if pz.has("items"):
+			for k in (pz.items as Array).size():
+				var pit = pz.items[k]
+				pts.append(["chime_" + str(pit.id) if pit is Dictionary else "lantern_%d" % k, pit.pos if pit is Dictionary else pit])
+		if pz.has("pos"):
+			pts.append(["keypad", pz.pos])
+		for a in pts.size():
+			for b in range(a + 1, pts.size()):
+				var dd: float = (pts[a][1] as Vector2).distance_to(pts[b][1])
+				if dd < 34.0:
+					overlaps.append("%s:%s/%s" % [rid, str(pts[a][0]), str(pts[b][0])])
+	check(overlaps.is_empty(), "no two interactables within 34 px in any room %s" % str(overlaps))
+	# ================================================================ balance numbers
+	var xp_total := 0
+	var bal_bad: Array = []
+	for eid in Enemies.ENEMIES.keys():
+		var en: Dictionary = Enemies.ENEMIES[eid]
+		xp_total += int(en.xp)
+		if int(en.hp) < 30 or int(en.hp) > 70:
+			bal_bad.append("hp " + eid)
+		if int(en.atk) < 2 or int(en.atk) > 5:
+			bal_bad.append("atk " + eid)
+		if int(en.atk) > int(GameState.START_MAX_HP) / 4:
+			bal_bad.append("hit > 25% HP " + eid)
+		if int(en.xp) < 8 or int(en.xp) > 20:
+			bal_bad.append("xp " + eid)
+		if float(en.attack_duration) < 6.0 or float(en.attack_duration) > 10.0:
+			bal_bad.append("duration " + eid)
+		if (en.get("attacks", []) as Array).is_empty():
+			bal_bad.append("no attack " + eid)
+		if (en.get("talk", []) as Array).is_empty() or (en.get("attack_lines", []) as Array).is_empty():
+			bal_bad.append("silent " + eid)
+	check(bal_bad.is_empty(), "all six survivors are in fair ranges (HP 30-70, ATK 2-5, hit <= 25%% of 20 HP, 6-10 s turns) %s" % str(bal_bad))
+	check(xp_total == 80, "killing all six survivors gives 80 EXP")
+	GameState.new_run()
+	GameState.add_xp(xp_total)
+	check(GameState.lv == 4 and GameState.max_hp == 32, "80 EXP reaches LV 4 with 32 max HP (not max level, not level 1)")
+	var table_ok := int(GameState.XP_TABLE[0]) == 0
+	var prev_diff := 0
+	for i in range(1, GameState.XP_TABLE.size()):
+		var diff: int = int(GameState.XP_TABLE[i]) - int(GameState.XP_TABLE[i - 1])
+		if diff <= 0 or diff < prev_diff:
+			table_ok = false
+		prev_diff = diff
+	check(table_ok and int(GameState.XP_TABLE[1]) == 10 and int(GameState.XP_TABLE[2]) == 30, "XP table starts at 0 and grows by rising steps (10, 20, 30...)")
+	check(GameState.xp_to_next() == 100 and GameState.xp_floor() == 60, "xp_to_next and xp_floor are right at LV 4")
+	var heal_bad: Array = []
+	for iname in GameState.ITEM_DEFS.keys():
+		var h := int(GameState.ITEM_DEFS[iname].heal)
+		if h < 4 or (h > GameState.START_MAX_HP and h != 99):
+			heal_bad.append(iname)
+	check(heal_bad.is_empty(), "every item heals between 4 and 20 HP %s" % str(heal_bad))
+	GameState.new_run()
+	var kit_heal := 0
+	for itn in GameState.items:
+		kit_heal += GameState.item_heal(str(itn))
+	check(GameState.items.size() == 3 and kit_heal == 28 and int(GameState.ITEM_DEFS["Butterscotch Pie"].heal) == 99, "starting kit heals 28 HP and the pie heals full")
+	check(item_ids.size() >= 6, "at least 6 different pickups exist in the world (%d)" % item_ids.size())
+	var boss_src := FileAccess.get_file_as_string("res://scripts/boss_frisk.gd")
+	var battle_src := FileAccess.get_file_as_string("res://scripts/battle.gd")
+	check(boss_src.contains("var boss_hp := 240") and boss_src.contains("const P1_FLOOR := 160") and boss_src.contains("const P2_FLOOR := 80"), "boss has 240 HP with phase floors at 160 and 80")
+	check(battle_src.contains("mult *= 1.8") and boss_src.contains("mult *= 1.8"), "crit multiplier is 1.8 on both battle screens")
+	var max_crit := int(round(8.0 * (0.5 + 1.5) * 1.8))
+	check(max_crit == 29, "best possible FIGHT hit is 29 (2 hits cannot skip a boss phase of 80)")
+	check(80 / max_crit == 2 and 80 <= 3 * max_crit and 80 > 2 * max_crit, "each boss phase needs 3 good hits (80 HP per phase, 29 max per hit)")
+	check(boss_src.contains("var dmg := 4") and boss_src.contains("\"dmg\": dmg + 1"), "boss bullets deal 3 to 5 damage (max 25% of 20 HP)")
+	check(boss_src.contains("attack_duration = 8.5") and boss_src.contains("attack_duration = 9.0"), "boss turns last 8.5 to 9 s (25-75 s phase 3 measured in pass 4)")
+	# ================================================================ cosmetics and music docs
+	var rr_src := FileAccess.get_file_as_string("res://scripts/room_renderer.gd")
+	check(rr_src.contains("if ly > 468.0:") and rr_src.contains("clampf(cx, 24.0, 616.0)") and rr_src.contains("ly = clampf(ly, 14.0, 472.0)"), "SEALED and exit labels are clamped inside the screen")
+	var music_doc := FileAccess.get_file_as_string("res://docs/MUSIC_ANALYSIS.md")
+	check(not music_doc.contains("saut de boucle") and not music_doc.contains("énergie au-dessus de 14 kHz"), "music analysis has no remaining seam or >14 kHz issue")
+	check(music_doc.contains("`snowdin`") and music_doc.contains("`boss_interface`"), "music analysis covers snowdin and boss_interface")

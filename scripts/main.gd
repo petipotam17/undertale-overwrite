@@ -39,6 +39,9 @@ func _ready() -> void:
 	if args.has("--speedrun"):
 		_run_speedrun()
 		return
+	if args.has("--varianttest"):
+		_run_varianttest()
+		return
 	if args.has("--start-at"):
 		var idx := args.find("--start-at")
 		var target := "1"
@@ -102,7 +105,7 @@ func continue_game() -> void:
 	if not SaveConflict.load_player_into_state():
 		start_new_game()
 		return
-	GameState.full_heal()
+	# Saved HP is restored as written (apply_save_dict keeps it in 1..max_hp).
 	var cp: Dictionary = GameState.checkpoint
 	var room: String = str(cp.get("room", GameState.current_room))
 	if not Rooms.room_exists(room):
@@ -204,11 +207,10 @@ func _handle_death() -> void:
 	await game_over_node.done
 	layer.queue_free()
 	game_over_node = null
-	# LOAD: reload the saved file and restart at the checkpoint.
-	if SaveConflict.load_player_into_state():
-		GameState.full_heal()
-	else:
-		GameState.full_heal()
+	# LOAD: reload the saved file and restart at the checkpoint with the saved HP.
+	SaveConflict.load_player_into_state()
+	if GameState.hp < 1:
+		GameState.hp = 1
 	SaveConflict.frisk_pressure = 0.0
 	GameState.deaths += 1
 	var cp: Dictionary = GameState.checkpoint
@@ -1767,6 +1769,349 @@ func _run_speedrun() -> void:
 	FuncCheck.call("run finished with the timeline free", ok)
 	var total := (Time.get_ticks_msec() - t_all) / 1000.0
 	print("[speed] %s: %d checks, exp=%d lv=%d kills/max_hp=%d, %.1fs" % ["PASS" if ok else "FAIL", checks.size(), GameState.xp, GameState.lv, GameState.max_hp, total])
+	await _wait(0.2)
+	_clear_current()
+	Audio.stop_music()
+	await _wait(0.2)
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
+	get_tree().quit(0 if ok else 1)
+
+
+# ------------------------------------------------------------------ varianttest (pass 7, headless)
+# `--varianttest`: plays the branches the speedrun does not: death -> GAME OVER ->
+# LOAD, save on disk / CONTINUE, RESET ending, spare and kill of the four other
+# survivors, failing then solving each puzzle, story pickups and NPC re-talk.
+# Real input events through Input.parse_input_event; exits 0 if all checks pass.
+
+func _var_wait_overworld(max_ms: int = 12000) -> Node:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < max_ms and (current == null or current.has_method("_do_fight_minigame") or current.has_method("_phase3_loop")):
+		await _wait(0.08)
+	await _wait(0.35)
+	await _speed_dialogs(40)
+	await _wait(0.2)
+	return current
+
+
+func _var_find_near(ow: Node, id: String) -> Dictionary:
+	for it in ow.interactables:
+		if str(it.id) == id:
+			return it
+	return {}
+
+
+func _run_varianttest() -> void:
+	print("[var] start (headless branches, real input)")
+	var ok := true
+	var bad := [0]
+	var checks: Array = []
+	var t_all := Time.get_ticks_msec()
+	FuncCheck = func(name: String, cond: bool):
+		checks.append([name, cond])
+		if not cond:
+			bad[0] += 1
+		print("[var] %s %s" % ["PASS" if cond else "FAIL", name])
+	# ============================================================ 1. death -> GAME OVER -> LOAD
+	GameState.new_run()
+	SaveConflict.frisk_pressure = 0.0
+	start_overworld("ruins_entry", Vector2(320, 280))
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	var ow: Node = current
+	ow.player.position = Vector2(320, 330)
+	GameState.hp = 12
+	SaveConflict.update_checkpoint("overworld", "ruins_entry", Vector2(320, 330))
+	SaveConflict.save_player(Vector2(320, 330), false)
+	start_battle("froggit_survivor", "froggit_ruins")
+	await _wait(0.5)
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bd: Node = current
+		bd.debug_no_attacks = false
+		await _pt_advance_to_menu(bd, [])
+		await _pt_tap("interact")  # FIGHT
+		await _wait(0.2)
+		var tw1 := Time.get_ticks_msec()
+		while int(bd.state) != 5 and Time.get_ticks_msec() - tw1 < 1500:
+			await _wait(0.02)
+		await _pt_tap("interact")  # strike (non lethal)
+		# Skip the enemy talk to let the real bullet turn begin.
+		var tw2 := Time.get_ticks_msec()
+		while int(bd.state) != 9 and Time.get_ticks_msec() - tw2 < 12000:
+			if int(bd.state) == 8:
+				await _pt_tap("interact")
+			await _wait(0.05)
+		await _wait(0.4)
+		GameState.hp = 1
+		bd.debug_hurt(5)  # real hit while the bullets are live -> the battle ends dead
+		await _wait(0.8)
+	FuncCheck.call("death opens the GAME OVER window with the gameover theme", game_over_node != null and Audio.music_name == "gameover")
+	var tg := Time.get_ticks_msec()
+	while game_over_node != null and Time.get_ticks_msec() - tg < 14000:
+		await _wait(0.1)
+	await _wait(0.5)
+	await _speed_dialogs(20)
+	FuncCheck.call("death -> LOAD returns to the checkpoint room", current != null and current.has_method("enter_room") and current.room_id == "ruins_entry")
+	FuncCheck.call("death -> LOAD restores the saved HP (no free heal)", GameState.hp == 12)
+	if current == null or not current.has_method("enter_room") or current.room_id != "ruins_entry" or GameState.hp != 12:
+		print("[var] DBG death: current=", str(current), " room=", str(current.get("room_id")) if current != null else "-", " hp=", GameState.hp)
+	FuncCheck.call("death counter rises and the run continues", GameState.deaths == 1)
+	# ============================================================ 2. save on disk, overwrite, delete, CONTINUE
+	GameState.new_run()
+	SaveConflict.frisk_pressure = 0.0
+	# Talk to Sans in Snowdin with real input: flag + helped + stability, then talk again.
+	start_overworld("snowdin_sculptures", Rooms.get_room("snowdin_sculptures").spawn)
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	var npc_sans: Dictionary = ow.room.npcs[0]
+	ow.player.position = npc_sans.pos + Vector2(0, 34)
+	await _wait(0.25)
+	var st_before: float = SaveConflict.determination_stability
+	await _pt_tap("interact")
+	await _wait(0.4)
+	await _speed_dialogs(90)
+	FuncCheck.call("Sans (Snowdin) talks, sets his seen flag and raises stability", bool(GameState.get_flag("sans_forest_seen")) and SaveConflict.determination_stability > st_before)
+	# Hotland Sans: the long story speech (13 lines), sans_talked + helped sans; second talk differs.
+	start_overworld("hotland", Vector2(320, 100))
+	await _wait(1.0)
+	await _speed_dialogs(20)
+	ow = current
+	var npc_hs: Dictionary = {}
+	for n in ow.room.npcs:
+		if str(n.get("special", "")) == "sans":
+			npc_hs = n
+	if not npc_hs.is_empty():
+		ow.player.position = (npc_hs.pos as Vector2) + Vector2(0, 34)
+		await _wait(0.25)
+		st_before = SaveConflict.determination_stability
+		await _pt_tap("interact")
+		await _wait(0.4)
+		await _speed_dialogs(120)
+	FuncCheck.call("Hotland Sans gives the 13-line speech, sets sans_talked and helped sans", bool(GameState.get_flag("sans_talked")) and GameState.has_helped("sans") and SaveConflict.determination_stability > st_before)
+	var h_before: int = Dialog.history.size()
+	await _pt_tap("interact")
+	await _wait(0.4)
+	await _speed_dialogs(20)
+	var second_line := str(Dialog.history[h_before].get("text", "")) if Dialog.history.size() > h_before else ""
+	FuncCheck.call("second talk to Sans gives a different line", second_line != "" and second_line != str(Story.SANS_LINES[0].text))
+	# Story pickups: pie in Toriel's kitchen, spaghetti in Snowdin.
+	start_overworld("ruins_toriel_kitchen", Rooms.get_room("ruins_toriel_kitchen").spawn)
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	var it_pie: Dictionary = _var_find_near(ow, "kitchen_pie")
+	if not it_pie.is_empty():
+		ow.player.position = (it_pie.pos as Vector2) + Vector2(0, 22)
+		await _wait(0.25)
+		await _pt_tap("interact")
+		await _wait(0.4)
+		await _speed_dialogs(30)
+	FuncCheck.call("kitchen pie pickup adds Butterscotch Pie and sets its flag", GameState.items.has("Butterscotch Pie") and bool(GameState.get_flag("item_kitchen_pie")))
+	start_overworld("snowdin_spaghetti", Rooms.get_room("snowdin_spaghetti").spawn)
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	var it_sp: Dictionary = _var_find_near(ow, "spaghetti_pickup")
+	if not it_sp.is_empty():
+		ow.player.position = (it_sp.pos as Vector2) + Vector2(0, 22)
+		await _wait(0.25)
+		await _pt_tap("interact")
+		await _wait(0.4)
+		await _speed_dialogs(30)
+	FuncCheck.call("Snowdin spaghetti pickup adds Instant Noodles", GameState.items.has("Instant Noodles") and bool(GameState.get_flag("item_spaghetti_pickup")))
+	# Hotland: the moved noodles must be picked instead of Vegetoid at its spot.
+	start_overworld("hotland", Vector2(320, 100))
+	await _wait(1.0)
+	await _speed_dialogs(20)
+	ow = current
+	var it_nood: Dictionary = _var_find_near(ow, "noodles")
+	FuncCheck.call("Hotland noodles no longer overlap Vegetoid", not it_nood.is_empty() and (it_nood.pos as Vector2).distance_to(Vector2(402, 336)) >= 60.0)
+	if not it_nood.is_empty():
+		ow.player.position = (it_nood.pos as Vector2) + Vector2(0, 26)
+		await _wait(0.3)
+		FuncCheck.call("at the noodles spot the nearest target is the noodles", str(ow.nearest.get("id", "")) == "noodles")
+		await _pt_tap("interact")
+		await _wait(0.4)
+		await _speed_dialogs(30)
+	FuncCheck.call("Hotland noodles pickup works", bool(GameState.get_flag("item_noodles")))
+	# Real save at the Snowdin Forest save point, HP 13, with real input.
+	start_overworld("snowdin_forest", Rooms.get_room("snowdin_forest").spawn)
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	GameState.hp = 13
+	GameState.items.append("Butterscotch Pie")
+	var sv: Dictionary = ow.room.saves[0]
+	var reached_sv: bool = await _speed_walk_to(ow, (sv.pos as Vector2) + Vector2(0, 30), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.45)
+	FuncCheck.call("walked to the save point and the SAVE panel opened", reached_sv and ow.save_panel.is_open)
+	await _pt_tap("interact")
+	await _wait(0.6)
+	await _pt_tap("cancel")
+	await _wait(0.5)
+	await _speed_dialogs(20)
+	var d1: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+	FuncCheck.call("save file written on disk with room, HP, flags and helped", str(d1.get("room", "")) == "snowdin_forest" and int(d1.get("hp", 0)) == 13 and bool(Dictionary(d1.get("flags", {})).get("sans_talked", false)) and Array(d1.get("helped", [])).has("sans") and int(d1.get("lv", 0)) == 1)
+	# Mutate memory, rebuild the title from nothing, choose CONTINUE with real input.
+	var saved_xp := int(d1.get("xp", 0))
+	GameState.hp = 4
+	GameState.add_xp(99)
+	GameState.flags["hack_after_save"] = true
+	GameState.items = []
+	_clear_current()
+	current = null
+	show_title()
+	await _wait(0.6)
+	FuncCheck.call("title offers CONTINUE when a real save exists", current != null and current.menu_items.has("CONTINUE"))
+	await _pt_tap("move_down")
+	await _wait(0.1)
+	await _pt_tap("interact")
+	await _wait(1.4)
+	await _speed_dialogs(20)
+	FuncCheck.call("CONTINUE reloads the saved room", current != null and current.has_method("enter_room") and current.room_id == "snowdin_forest")
+	FuncCheck.call("CONTINUE restores HP, EXP/LV, items and flags from disk", GameState.hp == 13 and GameState.xp == saved_xp and GameState.lv == 1 and not GameState.get_flag("hack_after_save") and bool(GameState.get_flag("sans_talked")) and GameState.has_helped("sans") and GameState.items.has("Butterscotch Pie"))
+	# Overwrite the save with a new HP and check the file follows.
+	GameState.hp = 17
+	SaveConflict.update_checkpoint("overworld", "snowdin_forest", Vector2(320, 300))
+	var d2: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+	FuncCheck.call("overwriting the save updates the file (HP 17)", int(d2.get("hp", 0)) == 17)
+	# Delete the file: no CONTINUE offered; CONTINUE is gone from the title.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveConflict.PLAYER_SAVE_PATH))
+	FuncCheck.call("deleting the save file removes CONTINUE", not SaveConflict.has_continue_save())
+	_clear_current()
+	current = null
+	show_title()
+	await _wait(0.5)
+	FuncCheck.call("title hides CONTINUE after the save is deleted", current != null and not current.menu_items.has("CONTINUE"))
+	# ============================================================ 3. RESET ending branch
+	GameState.new_run()
+	SaveConflict.stability_add(20.0)
+	show_ending()
+	await _wait(0.7)
+	if current != null and str(current.name).to_lower().contains("ending"):
+		await _pt_tap("move_right")
+		await _wait(0.15)
+		await _pt_tap("interact")
+		await _wait(0.9)
+		await _speed_dialogs(80)
+		await _wait(0.5)
+	FuncCheck.call("RESET ending is chosen and keeps Frisk's corrupted file", GameState.ending == "reset" and not SaveConflict.frisk_erased and bool(SaveConflict.frisk_save.get("corrupted", false)))
+	await _wait(0.4)
+	await _pt_tap("interact")
+	await _wait(0.9)
+	FuncCheck.call("RESET ending summary returns to the title", current != null and str(current.name).to_lower().contains("title"))
+	# ============================================================ 4. other survivors: spare and kill
+	GameState.new_run()
+	SaveConflict.frisk_pressure = 0.0
+	start_overworld("ruins_entry", Vector2(320, 280))
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	var xp0 := GameState.xp
+	var st0: float = SaveConflict.determination_stability
+	start_battle("migosp_survivor", "migosp_snowdin")
+	await _wait(0.5)
+	await _speed_battle_spare(current)
+	await _var_wait_overworld()
+	FuncCheck.call("spare Migosp: helped flag, spared flag and stability up", GameState.has_helped("migosp_snowdin") and bool(GameState.get_flag("spared_migosp_survivor")) and SaveConflict.determination_stability > st0 and GameState.xp == xp0)
+	start_battle("loox_survivor", "loox_waterfall")
+	await _wait(0.5)
+	await _speed_battle_fight(current)
+	await _var_wait_overworld()
+	FuncCheck.call("kill Loox: 14 EXP, LV 2, max HP 24, killed flag", GameState.xp == xp0 + 14 and GameState.lv == 2 and GameState.max_hp == 24 and bool(GameState.get_flag("killed_loox_survivor")) and not GameState.has_helped("loox_waterfall"))
+	start_battle("moldsmal_survivor", "moldsmal_core")
+	await _wait(0.5)
+	await _speed_battle_spare(current)
+	await _var_wait_overworld()
+	FuncCheck.call("spare Moldsmal: helped and spared", GameState.has_helped("moldsmal_core") and bool(GameState.get_flag("spared_moldsmal_survivor")))
+	start_battle("whimsun_survivor", "whimsun_throne")
+	await _wait(0.5)
+	await _speed_battle_spare(current)
+	await _var_wait_overworld()
+	FuncCheck.call("spare Whimsun: helped and spared", GameState.has_helped("whimsun_throne") and bool(GameState.get_flag("spared_whimsun_survivor")))
+	# ============================================================ 5. puzzles: fail then succeed with real input
+	GameState.new_run()
+	start_overworld("snowdin", Vector2(320, 300))
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	await _speed_walk_to(ow, Vector2(104, 320), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	await _speed_dialogs(10)
+	FuncCheck.call("Snowdin lanterns: a wrong toggle does not solve the puzzle", not bool(GameState.get_flag("puzzle_snowdin", false)) and (ow.puzzle_state.get("on", []) as Array) == [1, 0, 0])
+	await _speed_walk_to(ow, Vector2(560, 360), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.5)
+	await _speed_dialogs(30)
+	FuncCheck.call("Snowdin lanterns: the right toggle then solves it", bool(GameState.get_flag("puzzle_snowdin", false)))
+	start_overworld("waterfall", Vector2(320, 250))
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	await _speed_walk_to(ow, Vector2(84, 300), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	await _speed_dialogs(10)
+	FuncCheck.call("Waterfall chimes: a wrong first chime resets the sequence", not bool(GameState.get_flag("puzzle_waterfall", false)) and (ow.puzzle_state.get("seq", []) as Array).is_empty())
+	await _speed_walk_to(ow, Vector2(320, 250), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.3)
+	await _speed_walk_to(ow, Vector2(84, 300), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.3)
+	await _speed_walk_to(ow, Vector2(566, 296), 12.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.5)
+	await _speed_dialogs(30)
+	FuncCheck.call("Waterfall chimes: pale, cyan, rose solves it", bool(GameState.get_flag("puzzle_waterfall", false)))
+	start_overworld("hotland", Vector2(320, 100))
+	await _wait(1.0)
+	await _speed_dialogs(20)
+	ow = current
+	GameState.mark_helped("vegetoid_hotland")
+	ow.debug_rebuild()
+	await _speed_walk_to(ow, Vector2(376, 404), 10.0, 10.0)
+	await _wait(0.25)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	for act in ["move_up", "move_up", "interact"]:
+		await _pt_tap(act, 0.04)
+		await _wait(0.08)
+	await _wait(0.3)
+	FuncCheck.call("Hotland keypad: a wrong code is denied and resets", not bool(GameState.get_flag("puzzle_hotland", false)) and (ow.puzzle_state.get("digits", []) as Array) == [0, 0, 0] and bool(ow.puzzle_state.get("active", false)))
+	for act in ["move_up", "move_up", "move_up", "move_right", "move_up", "move_right", "move_up", "move_up", "move_up", "move_up", "move_up", "interact"]:
+		await _pt_tap(act, 0.04)
+		await _wait(0.08)
+	await _wait(0.5)
+	await _speed_dialogs(30)
+	FuncCheck.call("Hotland keypad: 3-1-5 unlocks it", bool(GameState.get_flag("puzzle_hotland", false)))
+	start_overworld("ruins_entry", Vector2(320, 280))
+	await _wait(1.0)
+	await _speed_dialogs(30)
+	ow = current
+	await _speed_walk_to(ow, Vector2(140, 390), 12.0, 10.0)
+	await _wait(0.3)
+	FuncCheck.call("Ruins runes: one plate is not enough", not bool(GameState.get_flag("puzzle_ruins", false)))
+	await _speed_walk_to(ow, Vector2(500, 390), 12.0, 10.0)
+	await _wait(0.25)
+	await _speed_walk_to(ow, Vector2(320, 430), 12.0, 10.0)
+	await _wait(0.5)
+	await _speed_dialogs(30)
+	FuncCheck.call("Ruins runes: three plates solve the puzzle", bool(GameState.get_flag("puzzle_ruins", false)))
+	# ============================================================ summary
+	var total := (Time.get_ticks_msec() - t_all) / 1000.0
+	ok = bad[0] == 0
+	print("[var] %s: %d checks, %d failed, exp=%d lv=%d hp=%d, %.1fs" % ["PASS" if ok else "FAIL", checks.size(), bad[0], GameState.xp, GameState.lv, GameState.hp, total])
 	await _wait(0.2)
 	_clear_current()
 	Audio.stop_music()

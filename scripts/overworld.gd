@@ -640,20 +640,30 @@ func _do_npc(n: Dictionary) -> void:
 			SaveConflict.stability_add(12.0)
 			SaveConflict.update_checkpoint("overworld", room_id, player.position)
 		else:
-			await Dialog.say([{"text": "sans: take care of yourself, kid. ...or don't. i'm not your brother.", "portrait": "sans_blink", "speaker": "SANS", "effect": "none"}])
+			await Dialog.say(Story.NPC_AGAIN["sans"])
 		return
+	var npc_id := str(n.id)
+	var seen_key := npc_id + "_seen"
 	if n.has("battle"):
-		if GameState.has_helped(str(n.id)):
-			await Dialog.say(n.get("helped_dialog", [{"text": "They seem calmer now.", "effect": "none"}]))
+		if GameState.has_helped(npc_id):
+			if GameState.get_flag(seen_key) and Story.NPC_AGAIN.has(npc_id):
+				await Dialog.say(Story.NPC_AGAIN[npc_id])
+			else:
+				await Dialog.say(n.get("helped_dialog", [{"text": "They seem calmer now.", "effect": "none"}]))
+			GameState.set_flag(seen_key)
 		else:
 			await Dialog.say(n.get("dialog", []))
+			GameState.set_flag(seen_key)
 			SaveConflict.update_checkpoint("overworld", room_id, player.position)
 			busy = false
 			player.can_move = true
-			battle_requested.emit(str(n.battle), str(n.id))
+			battle_requested.emit(str(n.battle), npc_id)
 		return
-	# Scarf, Frisk's will, generic NPCs.
-	await Dialog.say(n.get("dialog", []))
+	# Scarf, Frisk's will, generic NPCs. A second talk never repeats the first speech.
+	if GameState.get_flag(seen_key) and Story.NPC_AGAIN.has(npc_id):
+		await Dialog.say(Story.NPC_AGAIN[npc_id])
+	else:
+		await Dialog.say(n.get("dialog", []))
 	# Frisk's will reacts to the Frisk proximity: calm down after the talk.
 	if str(n.get("drawn", "")) == "frisk_will":
 		current_echo_id = ""
