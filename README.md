@@ -177,7 +177,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1759 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1760 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,

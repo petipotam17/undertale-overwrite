@@ -218,6 +218,17 @@ func _test_pass6() -> void:
 	check(end_src.contains("_summary_guard = 0.35"), "ending summary ignores the key press that closed the epilogue")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("_open_guard := 0.15"), "title ignores the key press that led to it")
+	# Every battle frame of every enemy must contain visible pixels (Froggit used to blink out).
+	var blank_enemy_frames: Array = []
+	for eid in Enemies.ENEMIES.keys():
+		var en: Dictionary = Enemies.ENEMIES[eid]
+		for key in ["sprite", "sprite2"]:
+			if not en.has(key):
+				continue
+			var t := UiKit.tex(str(en[key]))
+			if t == null or t.get_image() == null or t.get_image().is_invisible():
+				blank_enemy_frames.append("%s:%s" % [eid, key])
+	check(blank_enemy_frames.is_empty(), "no enemy battle frame is blank %s" % str(blank_enemy_frames))
 
 
 func _test_save_conflict() -> void:

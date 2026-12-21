@@ -60,6 +60,13 @@ def main():
         for fr in frames:
             src = os.path.join(SRC, "spr_%s_%s.png" % (mob, fr))
             im = Image.open(src).convert("RGBA")
+            if im.getbbox() is None:
+                # Some original sheets have a fully transparent first frame
+                # (froggit_0). Reuse the visible frame so the survivor never blinks
+                # out of existence; no new pixels are drawn.
+                alt = os.path.join(SRC, "spr_%s_1.png" % mob)
+                if os.path.exists(alt):
+                    im = Image.open(alt).convert("RGBA")
             out = grade(im, mult, desat, scars)
             out.save(os.path.join(DST, "surv_%s_%s.png" % (mob, fr)))
             n += 1
