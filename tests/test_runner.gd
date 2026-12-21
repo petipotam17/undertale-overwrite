@@ -212,8 +212,8 @@ func _test_data_integrity() -> void:
 			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter"], "enemy %s attack %s valid" % [eid, atk])
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
 		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
-	check(Rooms.ROOM_ORDER.size() == 64, "64 rooms in ROOM_ORDER")
-	check(Rooms.ROOM_ORDER[0] == "ruins_entry" and Rooms.ROOM_ORDER[63] == "corridor", "route starts at the Ruins and ends at the Last Corridor")
+	check(Rooms.ROOM_ORDER.size() == 66, "66 rooms in ROOM_ORDER")
+	check(Rooms.ROOM_ORDER[0] == "ruins_entry" and Rooms.ROOM_ORDER[65] == "corridor", "route starts at the Ruins and ends at the Last Corridor")
 	var seq_ok := true
 	for ri in Rooms.ROOM_ORDER.size():
 		var rm := Rooms.get_room(Rooms.ROOM_ORDER[ri])
@@ -248,7 +248,7 @@ func _test_data_integrity() -> void:
 			world_ok = false
 		elif int(rm3.chapter) < 1 or int(rm3.chapter) > 5:
 			world_ok = false
-	check(world_ok, "all 64 rooms have a real background, blockers, a spawn inside the floor and a chapter")
+	check(world_ok, "all 66 rooms have a real background, blockers, a spawn inside the floor and a chapter")
 	var npc_tex_ok := true
 	for rid in Rooms.ROOM_ORDER:
 		var rm4 := Rooms.get_room(rid)

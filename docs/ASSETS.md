@@ -127,19 +127,23 @@ dans `room_renderer.gd` ; uniforms `bg_tex`, `corrupt`, `sat`, `t`, `seed`. La c
 baisse et quand le joueur approche de Frisk (pression de Frisk), avec pulsations `Glitch.pulse`.
 Fallback procédural conservé si une texture manque.
 
-## Décors : 64 rooms (passe 4)
+## Décors : 66 rooms (passe 4)
 
-Chaque room a une capture réelle du wiki Undertale dans `assets/backgrounds/raw/` (67 PNG au
-total : 15 d'origine + 55 téléchargées via l'API MediaWiki d'undertale.wiki), retraitée par
+Chaque room a une capture réelle du wiki Undertale dans `assets/backgrounds/raw/` (69 PNG au
+total : 15 d'origine + 55 téléchargées via l'API MediaWiki d'undertale.wiki + 2 fonds de pièce
+étroite repris du dossier `Assets/Overworld/Locations/`), retraitée par
 `tools/process_backgrounds.py` (dictionnaire `WORLD`) en 1280×960 dans `assets/backgrounds/`.
-Aucun décor d'ambiance n'est dessiné à la main.
+Aucun décor d'ambiance n'est dessiné à la main. Les deux fonds `Assets/` sont des décors de
+room complets en 320×240 (×4 nearest) : `Mansion_bg_livingroom.png` (maison de Toriel →
+`ruins_toriel_home.png`) et `Mansion_bg_asgore_livingroom.png` (salon de New Home →
+`newhome_living.png`).
 
-Parcours complet (64 rooms, `data/world_rooms.gd` généré par `tools/build_world_rooms.py`,
+Parcours complet (66 rooms, `data/world_rooms.gd` généré par `tools/build_world_rooms.py`,
 fusionné avec les 7 rooms historiques de `data/rooms.gd`) :
 
-- **Ruines (9)** : `ruins_entry` (historique) → `ruins_entrance` → `ruins_leaf_pile` →
+- **Ruines (10)** : `ruins_entry` (historique) → `ruins_entrance` → `ruins_leaf_pile` →
   `ruins_middle_road` → `ruins_candy` → `ruins_rock_1` → `ruins_rock_2` → `ruins_switch` →
-  `ruins_mousehole`
+  `ruins_mousehole` → `ruins_toriel_home` (maison de Toriel, salon ; PNJ Toriel)
 - **Snowdin (16)** : `snowdin` (historique) → `snowdin_forest_doghouse` → `snowdin_sculptures` →
   `snowdin_sentry` → `snowdin_xoxo_1` → `snowdin_xoxo_2` → `snowdin_xoxo_3` → `snowdin_wordsearch` →
   `snowdin_snow_puzzle` → `snowdin_spaghetti` → `snowdin_ruins_door` → `snowdin_forest` →
@@ -153,8 +157,8 @@ fusionné avec les 7 rooms historiques de `data/rooms.gd`) :
   `hotland_magma` → `hotland_shoot1_left` → `hotland_shoot1_right` → `hotland_shoot2_north` →
   `hotland_shoot2_south` → `hotland_core_view` → `core` (historique) → `core_lobby` →
   `core_entrance` → `core_sages_path` → `core_branch`
-- **New Home, Trône, Dernier Couloir (8)** : `newhome_gate` → `newhome_elevator` →
-  `newhome_the_end` → `newhome_throne_entrance` → `throne` (historique) → `corridor_box` →
+- **New Home, Trône, Dernier Couloir (9)** : `newhome_gate` → `newhome_elevator` →
+  `newhome_living` (salon d'Asgore) → `newhome_the_end` → `newhome_throne_entrance` → `throne` (historique) → `corridor_box` →
   `corridor` (historique)
 
 Table `raw` → fichier final : voir `WORLD` dans `tools/process_backgrounds.py` (ex.
@@ -178,7 +182,7 @@ ils sont dessinés **1:1** en combat et à leur taille native en overworld (near
 | Moldsmal Survivor | `assets/battle/enemies/spr_moldsmal_{0,1}.png` (102×84) | `survivors/surv_moldsmal_{0,1}.png` | combat `moldsmal_survivor`, PNJ `core` (102×84) |
 | Whimsun Survivor | `assets/battle/enemies/spr_whimsun_{0,1}.png` (104×104) | `survivors/surv_whimsun_{0,1}.png` | combat `whimsun_survivor`, PNJ `throne` (104×104) |
 | Flowey (PNJ) | `assets/overworld/chars/flowey.png` (25×25, affiché 50×50) | — | `ruins_entrance` (`flowey_first`), `core` (`flowey_core`) |
-| Toriel (PNJ) | `assets/overworld/chars/toriel.png` (32×58, affiché 64×116) | — | `throne` (`toriel_throne`) |
+| Toriel (PNJ) | `assets/overworld/chars/toriel.png` (32×58, affiché 64×116) | — | `ruins_toriel_home` (`toriel_home`), `throne` (`toriel_throne`) |
 | Sans (PNJ) | `assets/overworld/chars/sans.png` (25×32, affiché 50×64) | — | `snowdin_sculptures`, `waterfall_telescope`, `corridor_box` |
 | Sans sombre (PNJ) | `assets/overworld/chars/sans_dark.png` | — | `hotland` |
 | Papyrus (PNJ) | `assets/overworld/chars/papyrus.png` (27×44, affiché 54×88) | — | `snowdin_sentry` (`papyrus_sentry`), écharpe `snowdin` |

@@ -10,7 +10,7 @@ extends RefCounted
 
 const ROOM_ORDER := [
 	"ruins_entry",
-	"ruins_entrance", "ruins_leaf_pile", "ruins_middle_road", "ruins_candy", "ruins_rock_1", "ruins_rock_2", "ruins_switch", "ruins_mousehole",
+	"ruins_entrance", "ruins_leaf_pile", "ruins_middle_road", "ruins_candy", "ruins_rock_1", "ruins_rock_2", "ruins_switch", "ruins_mousehole", "ruins_toriel_home",
 	"snowdin",
 	"snowdin_forest_doghouse", "snowdin_sculptures", "snowdin_sentry", "snowdin_xoxo_1", "snowdin_xoxo_2", "snowdin_xoxo_3", "snowdin_wordsearch", "snowdin_snow_puzzle", "snowdin_spaghetti", "snowdin_ruins_door", "snowdin_forest", "snowdin_ice_field", "snowdin_north_river", "snowdin_library_ext", "snowdin_library_int",
 	"waterfall_rain_room", "waterfall_box_puzzle", "waterfall_echo_path", "waterfall_echo_save", "waterfall_bridge", "waterfall_bridge_seed", "waterfall_telescope", "waterfall_quiet_area", "waterfall_box_1", "waterfall_box_2", "waterfall_undyne", "waterfall_hallway", "waterfall_shyren", "waterfall_raft", "waterfall_music_box", "waterfall_checkpoint", "waterfall_gerson",
@@ -19,7 +19,7 @@ const ROOM_ORDER := [
 	"hotland_spider", "hotland_bad_opinion", "hotland_magma", "hotland_shoot1_left", "hotland_shoot1_right", "hotland_shoot2_north", "hotland_shoot2_south", "hotland_core_view",
 	"core",
 	"core_lobby", "core_entrance", "core_sages_path", "core_branch",
-	"newhome_gate", "newhome_elevator", "newhome_the_end", "newhome_throne_entrance",
+	"newhome_gate", "newhome_elevator", "newhome_living", "newhome_the_end", "newhome_throne_entrance",
 	"throne",
 	"corridor_box",
 	"corridor",
@@ -139,7 +139,7 @@ const ROOMS := {
 				{"text": "A path to Waterfall opens.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(24, 180, 32, 70), "to": "ruins_mousehole", "spawn": Vector2(570, 330), "label": "← RUINS"}, {"rect": Rect2(284, 358, 72, 16), "to": "snowdin_forest_doghouse", "spawn": Vector2(70, 330), "label": "→ THE FOREST", "gate": "puzzle_snowdin"}],
+		"exits": [{"rect": Rect2(24, 180, 32, 70), "to": "ruins_toriel_home", "spawn": Vector2(570, 330), "label": "← RUINS"}, {"rect": Rect2(284, 358, 72, 16), "to": "snowdin_forest_doghouse", "spawn": Vector2(70, 330), "label": "→ THE FOREST", "gate": "puzzle_snowdin"}],
 	},
 
 	"waterfall": {

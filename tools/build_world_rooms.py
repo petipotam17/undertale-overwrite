@@ -26,7 +26,7 @@ PAL = {
 ORDER = [
     "@ruins_entry",
     "ruins_entrance", "ruins_leaf_pile", "ruins_middle_road", "ruins_candy",
-    "ruins_rock_1", "ruins_rock_2", "ruins_switch", "ruins_mousehole",
+    "ruins_rock_1", "ruins_rock_2", "ruins_switch", "ruins_mousehole", "ruins_toriel_home",
     "@snowdin",
     "snowdin_forest_doghouse", "snowdin_sculptures", "snowdin_sentry", "snowdin_xoxo_1", "snowdin_xoxo_2",
     "snowdin_xoxo_3", "snowdin_wordsearch", "snowdin_snow_puzzle", "snowdin_spaghetti", "snowdin_ruins_door",
@@ -41,7 +41,7 @@ ORDER = [
     "hotland_shoot2_north", "hotland_shoot2_south", "hotland_core_view",
     "@core",
     "core_lobby", "core_entrance", "core_sages_path", "core_branch",
-    "newhome_gate", "newhome_elevator", "newhome_the_end", "newhome_throne_entrance",
+    "newhome_gate", "newhome_elevator", "newhome_living", "newhome_the_end", "newhome_throne_entrance",
     "@throne",
     "corridor_box",
     "@corridor",
@@ -57,6 +57,7 @@ ROOMS = {
     "ruins_rock_2": ("Ruins — Rock Puzzle II", "ruins", 1, "", (70, 330)),
     "ruins_switch": ("Ruins — The Switch Room", "ruins", 1, "", (70, 330)),
     "ruins_mousehole": ("Ruins — The Mouse Hole", "ruins", 1, "", (70, 330)),
+    "ruins_toriel_home": ("Ruins — Toriel's House", "ruins", 1, "", (70, 330)),
     "snowdin_forest_doghouse": ("Snowdin — The Dog House", "snow", 2, "", (70, 330)),
     "snowdin_sculptures": ("Snowdin — The Sculptures", "snow", 2, "", (70, 330)),
     "snowdin_sentry": ("Snowdin — Papyrus' Sentry Station", "snow", 2, "", (70, 330)),
@@ -103,6 +104,7 @@ ROOMS = {
     "core_branch": ("The CORE — The Branch", "core", 4, "core", (70, 330)),
     "newhome_gate": ("New Home — The Gate", "gold", 5, "gold", (70, 330)),
     "newhome_elevator": ("New Home — The Castle Elevator", "gold", 5, "gold", (70, 330)),
+    "newhome_living": ("New Home — The Living Room", "gold", 5, "gold", (70, 330)),
     "newhome_the_end": ("New Home — The End", "gold", 5, "gold", (70, 330)),
     "newhome_throne_entrance": ("New Home — The Throne Entrance", "gold", 5, "gold", (70, 330)),
     "corridor_box": ("The Last Corridor — The Dimensional Box", "gold", 5, "gold", (70, 330)),
@@ -146,6 +148,15 @@ NPCS = {
             ("Usually I'd teach you how things work around here. But today... the Ruins are empty. Somebody already cleaned house.", "glitch"),
             ("Frisk took the souls, took the dust, took everything. His SAVE file is still sitting on top of the world. Weird, huh?", "glitch"),
             ("Friendship rule, just this once: don't touch his save. Or do. I'm a flower, not a cop.", "none"),
+        ],
+    }],
+    "ruins_toriel_home": [{
+        "id": "toriel_home", "name": "Toriel", "pos": (520, 250), "texture": "res://assets/overworld/chars/toriel.png", "size": [64, 116],
+        "speaker": "TORIEL", "portrait": "toriel_neutral", "stability": 5.0,
+        "lines": [
+            ("Oh! A visitor. Come in, come in. The house is empty only because I could not bear to leave it alone.", "none"),
+            ("There is still a pie in the oven, if you are hungry enough to go looking for it. Be careful of the stairs.", "none"),
+            ("The Ruins belong to nobody now. Still, someone has to keep the fires lit. Go on, my child. The snow is past the door.", "none"),
         ],
     }],
     "snowdin_sculptures": [{
@@ -224,6 +235,7 @@ SPAWN_OVERRIDE = {
     ("hotland_spider", "hotland"): (320, 170),
     ("hotland_core_view", "core"): (322, 440),
     ("core_lobby", "core"): (322, 440),
+    ("ruins_toriel_home", "snowdin"): (320, 300),
 }
 
 FLOOR = (24, 132, 592, 336)

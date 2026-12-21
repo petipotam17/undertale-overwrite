@@ -55,6 +55,8 @@ WORLD = {
     "ruins_rock_2": ("Ruins_location_Rock_Puzzle_2.png", 1106, 1.05, (480, 0, 640, 480), None),
     "ruins_switch": ("Ruins_location_Switch_Room.png", 1107, 1.05, (840, 0, 640, 480), None),
     "ruins_mousehole": ("Ruins_location_Mouse_Hole.png", 1108, 1.05, None, None),
+    # Toriel's house interior, from the project Assets/ folder (320x240 room bg, x4).
+    "ruins_toriel_home": ("Mansion_bg_livingroom.png", 1109, 1.12, None, 0.12),
     # Snowdin
     "snowdin_forest_doghouse": ("Snowdin_Forest_location_Dog_House.png", 1201, 1.05, None, None),
     "snowdin_sculptures": ("Snowdin_Forest_location_Papyrus_and_Sans_sculptures.png", 1202, 1.05, None, None),
@@ -106,6 +108,8 @@ WORLD = {
     # New Home
     "newhome_gate": ("New_Home_location.png", 1601, 1.08, None, None),
     "newhome_elevator": ("New_Home_location_Castle_Elevator.png", 1602, 1.08, None, None),
+    # Asgore's (New Home) living room interior, from Assets/ (320x240 room bg, x4).
+    "newhome_living": ("Mansion_bg_asgore_livingroom.png", 1603, 1.12, None, 0.08),
     "newhome_the_end": ("New_Home_location_The_End.png", 1603, 1.10, None, None),
     "newhome_throne_entrance": ("New_Home_location_Throne_Entrance.png", 1604, 1.08, None, None),
     # Last Corridor
@@ -237,7 +241,8 @@ def main():
             cx, cy, cw, ch = crop
             im = im.crop((cx, cy, cx + cw, cy + ch))
         out = decay(im, seed, 1.0, bright, warm or 0.0)
-        out = out.resize((out.width * 2, out.height * 2), Image.NEAREST)
+        k = max(1, 1280 // out.width)
+        out = out.resize((out.width * k, out.height * k), Image.NEAREST)
         dst = os.path.join(OUT, room + ".png")
         out.save(dst)
         print("wrote", dst, out.size)

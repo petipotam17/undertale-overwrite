@@ -35,8 +35,8 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 
 | Option | Effet |
 | --- | --- |
-| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (119 PNG : écrans clés + une capture par nouvelle room + 3 captures de comparaison de grille), puis fermeture. |
-| `--walktest` | Traversée à pied des 64 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. |
+| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (121 PNG : écrans clés + une capture par nouvelle room + 3 captures de comparaison de grille), puis fermeture. |
+| `--walktest` | Traversée à pied des 66 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. |
 | `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
 | `--start-at battle` | Démarre directement sur le combat contre Froggit (Ruines). |
 | `--start-at boss` | Démarre directement sur le boss Frisk, phase 1. |
@@ -176,7 +176,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1473 passed, 0 failed** (suite headless, ~2 min 30). Elle couvre : `SaveConflict`
+Dernier résultat : **1506 passed, 0 failed** (suite headless, ~2 min 30). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -193,8 +193,8 @@ compris keypad bloqué sans Vegetoid et runes/lanternes/chimes), pose animée de
 corridor`), rooms CORE et salle du trône (PNJ, objets, SAVE, bloqueurs), 2 nouveaux monstres
 (sprites, stats, attaques, ACT/OVERWRITE, spare/kill), `flutter`, Sea Tea, stabilité des PNJ,
 dialogues Flowey/Toriel, fonds `core`/`throne` et fragments `glitch_tile`/`save_fragment` ; et
-passe 4 : 64 rooms dans `ROOM_ORDER` (chaque room existe, a un fond réel, des bloqueurs, un spawn
-dans le sol, un chapitre, sort vers la suivante et revient vers la précédente ; 57 nouvelles rooms
+passe 4 : 66 rooms dans `ROOM_ORDER` (chaque room existe, a un fond réel, des bloqueurs, un spawn
+dans le sol, un chapitre, sort vers la suivante et revient vers la précédente ; 59 nouvelles rooms
 et 7 historiques), tous les PNJ overworld sur un sprite d'origine (`spr_*`, variante survivant
 recolorée, ou `overworld/chars/*`), 6 ennemis survivants pointés sur leur variante.
 
@@ -205,8 +205,8 @@ les appuis.
 
 ## Captures d'écran
 
-119 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
-fenêtre de mort) ; la passe 4 ajoute `4_room_<id>` pour les 57 nouvelles rooms (une capture par
+121 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
+fenêtre de mort) ; la passe 4 ajoute `4_room_<id>` pour les 59 nouvelles rooms (une capture par
 room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 `40_compare_nova_papyrus` et la planche zoomée `41_pixel_grid_compare.png` :
 
@@ -265,8 +265,8 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 - Frisk a 240 PV : plancher 160 en phase 1, 160→80 en phase 2, puis jauge `rewrite` 0→100 % en phase 3.
 - Passe 4 : plus aucun sprite Pixellab actif ; Nova, l'âme, les icônes et le bouton fissuré ont été
   remis sur la grille 2× par sous-échantillonnage majorité 2×2 puis ×2 nearest
-  (`tools/regrid_sprites.py`). Les décors des 64 rooms viennent tous de captures réelles
-  (`assets/backgrounds/raw/`, 67 PNG).
+  (`tools/regrid_sprites.py`). Les décors des 66 rooms viennent tous de captures réelles
+  (`assets/backgrounds/raw/`, 69 PNG) ou des fonds de pièce 320×240 du dossier `Assets/`.
 
 ## Limites connues / ce qui reste
 
@@ -282,7 +282,7 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 - Les énigmes ne sont pas rejouées à la main dans `--playtest` (couvertes par les tests et la
   tournée) ; le plein écran réel et le rendu sonore ne sont pas vérifiables en headless.
 - Rooms : le parcours reprend les grandes salles et sous-zones couvertes par les captures du wiki
-  (64 rooms au total), pas chaque couloir mineur du jeu d'origine (les maisons de Toriel et les
+  (66 rooms au total), pas chaque couloir mineur du jeu d'origine (les maisons de Toriel et les
   frères, les marais/statues détaillés et le labo ne sont pas des rooms séparées) ; les bloqueurs
   des nouvelles rooms sont génériques (murs + bande haute/basse) et les rencontres viennent des
   PNJ/combats des rooms historiques. Plusieurs salles-puzzles (CORE, Hotland shooting) sont des
@@ -290,8 +290,10 @@ room, décors d'origine), `38_compare_nova_flowey`, `39_compare_nova_toriel`,
 - `--walktest` et `--playtest` démarrent avec les 4 énigmes déjà résolues (flags posés) pour se
   concentrer sur la traversée et les combats ; les énigmes restent couvertes par les tests et la
   tournée.
-- Avertissement de sortie restant : « ObjectDB instances leaked at exit » (bénin ; les
-  « resources still in use » ont été supprimés par `UiKit.clear_cache()` + arrêt de la musique).
+- Avertissement de sortie restant : « ObjectDB instances leaked at exit ». Identifié avec
+  `--verbose` : 5 `GDScriptFunctionState` (coroutines en attente d'un timer/tween au moment de la
+  fermeture) ; bénin, les « resources still in use » ont été supprimés par `UiKit.clear_cache()`
+  + arrêt de la musique.
 - La fenêtre de mort (35/36) est capturée dans la tournée (via `debug_hurt(99)`).
 - Le rendu de la fenêtre peut geler sous macOS si elle est masquée (App Nap) ; utiliser
   `--write-movie` pour la tournée de captures.
