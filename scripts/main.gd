@@ -29,6 +29,9 @@ func _ready() -> void:
 	if args.has("--tour"):
 		_run_tour()
 		return
+	if args.has("--playtest"):
+		_run_playtest()
+		return
 	if args.has("--start-at"):
 		var idx := args.find("--start-at")
 		var target := "1"
@@ -51,6 +54,13 @@ func _ready() -> void:
 				start_overworld("ruins_entry", Vector2(320, 280))
 				return
 	show_title()
+
+
+func _exit_tree() -> void:
+	# Release cached textures/font and streams before the engine shuts down.
+	UiKit.clear_cache()
+	if Audio.has_method("stop_music"):
+		Audio.stop_music()
 
 
 func _clear_current() -> void:
@@ -732,3 +742,415 @@ func _tour_until(cond: Callable, timeout: float, action: String) -> bool:
 			await _tap(action)
 		await _wait(0.08)
 	return bool(cond.call())
+
+
+# ------------------------------------------------------------------ playtest (real input, attacks ON)
+# `--playtest` plays the game in a window with the real input actions and enemy attacks
+# enabled: title -> Ruins -> every survivor battle -> Last Corridor -> boss -> ending.
+# A small dodging bot steers the soul with Input.action_press, nothing is neutralised.
+
+func _pt_tap(action: String, hold: float = 0.05) -> void:
+	# Same path as a keyboard press: a real InputEventAction goes through the engine input pipeline.
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _wait(hold)
+	var ev2 := InputEventAction.new()
+	ev2.action = action
+	ev2.pressed = false
+	Input.parse_input_event(ev2)
+	await _wait(0.06)
+
+
+func _pt_dir(v: Vector2) -> void:
+	for pair in [["move_left", -1.0, 0.35], ["move_right", 1.0, 0.35], ["move_up", -1.0, 0.35], ["move_down", 1.0, 0.35]]:
+		var ax := 0 if str(pair[0]).ends_with("left") or str(pair[0]).ends_with("right") else 1
+		var val: float = v.x if ax == 0 else v.y
+		if val * float(pair[1]) > float(pair[2]):
+			Input.action_press(str(pair[0]))
+		else:
+			Input.action_release(str(pair[0]))
+
+
+func _pt_menu_reset() -> void:
+	for i in 4:
+		await _pt_tap("move_left", 0.02)
+		await _wait(0.03)
+
+
+func _pt_dialogs(max_iter: int = 80) -> void:
+	for i in max_iter:
+		if not Dialog.active:
+			break
+		await _pt_tap("interact")
+		await _wait(0.09)
+
+
+func _pt_dodge(b: Node, hits: Array, max_t: float = 30.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	var last_hp: int = GameState.hp
+	while is_instance_valid(b) and current == b and int(b.state) == 9 and Time.get_ticks_msec() - t0 < int(max_t * 1000.0):
+		if GameState.hp < last_hp:
+			hits.append(last_hp - GameState.hp)
+			last_hp = GameState.hp
+		var sp: Vector2 = b.soul_pos
+		var push := Vector2.ZERO
+		var box: Rect2 = b.box
+		for bl in b.bullets:
+			var bp: Vector2 = bl.get("pos", Vector2.ZERO)
+			var sz: Vector2 = bl.get("size", Vector2(8, 8))
+			var vv: Vector2 = bl.get("vel", Vector2.ZERO)
+			for lead in [0.0, 0.18]:
+				var p: Vector2 = bp + vv * float(lead)
+				var dlt: Vector2 = sp - p
+				var dx: float = absf(dlt.x) - sz.x * 0.5 - 6.0
+				var dy: float = absf(dlt.y) - sz.y * 0.5 - 6.0
+				if dx < 34.0 and dy < 34.0:
+					var dd: float = maxf(dlt.length(), 4.0)
+					var w: float = (34.0 - maxf(dx, dy)) / 34.0
+					push += dlt / dd * w * 2.2
+		var margin := 16.0
+		if sp.x - box.position.x < margin:
+			push.x += 1.0
+		if box.end.x - sp.x < margin:
+			push.x -= 1.0
+		if sp.y - box.position.y < margin:
+			push.y += 1.0
+		if box.end.y - sp.y < margin:
+			push.y -= 1.0
+		_pt_dir(push)
+		await get_tree().process_frame
+	_pt_dir(Vector2.ZERO)
+	if is_instance_valid(b) and GameState.hp < last_hp:
+		hits.append(last_hp - GameState.hp)
+
+
+func _pt_advance_to_menu(b: Node, hits: Array) -> int:
+	var t0 := Time.get_ticks_msec()
+	var last_tap := 0
+	while Time.get_ticks_msec() - t0 < 45000:
+		if not is_instance_valid(b) or current != b:
+			return 0
+		if GameState.hp <= 0:
+			return 0
+		var st: int = int(b.state)
+		if st == 1:
+			return 1
+		if st == 13:
+			return 13
+		if st == 9:
+			await _pt_dodge(b, hits)
+			continue
+		if st == 10:
+			await _pt_tap("interact", 0.03)
+			await _wait(0.03)
+			continue
+		if st == 5:
+			await _wait(0.02)
+			continue
+		if st == 8:
+			await _pt_tap("interact")
+			await _wait(0.12)
+			continue
+		if Time.get_ticks_msec() - last_tap > 180:
+			last_tap = Time.get_ticks_msec()
+			await _pt_tap("interact")
+		await _wait(0.05)
+	return 0
+
+
+func _pt_fight(b: Node, hits: Array) -> void:
+	var st_before: int = int(b.state) if is_instance_valid(b) else -1
+	var hp_before: int = int(b.get("boss_hp")) if is_instance_valid(b) and b.get("boss_hp") != null else -1
+	await _pt_tap("interact")
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(b) and current == b and int(b.state) != 5 and Time.get_ticks_msec() - t0 < 1500:
+		await _wait(0.015)
+	var st_after: int = int(b.state) if is_instance_valid(b) else -1
+	var aim_seen: float = float(b.aim_x) if is_instance_valid(b) else -1.0
+	if is_instance_valid(b) and int(b.state) == 5:
+		var t1 := Time.get_ticks_msec()
+		while is_instance_valid(b) and int(b.state) == 5 and float(b.aim_x) < 302.0 and Time.get_ticks_msec() - t1 < 2500:
+			await _wait(0.008)
+		aim_seen = float(b.aim_x)
+		await _pt_tap("interact")
+	await _wait(0.5)
+	var _unused := [st_before, st_after, aim_seen, hp_before]
+
+
+func _pt_run_encounter(label: String, room: String, spawn: Vector2, npc_id: String, do_fight: bool) -> void:
+	start_overworld(room, spawn)
+	await _wait(1.0)
+	var ow: Node = current
+	await _pt_dialogs(10)
+	if ow != null and ow.has_method("debug_skip_busy"):
+		ow.debug_skip_busy()
+	await _wait(0.2)
+	ow.debug_interact(npc_id)
+	await _wait(0.6)
+	await _pt_dialogs(20)
+	await _wait(0.4)
+	var tw := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tw < 5000 and not (current != null and current.has_method("_do_fight_minigame")):
+		await _wait(0.05)
+	if not (current != null and current.has_method("_do_fight_minigame")):
+		print("[play] FAIL battle did not start: ", label)
+		return
+	var b: Node = current
+	var bt0 := Time.get_ticks_msec()
+	var hp0: int = GameState.hp
+	var hits: Array = []
+	var dealt := 0
+	await _pt_advance_to_menu(b, hits)
+	# ACT > CHECK first: the enemy answers with a real attack (dodged by the bot).
+	if is_instance_valid(b) and current == b and int(b.state) == 1:
+		await _pt_menu_reset()
+		await _pt_tap("move_right")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_advance_to_menu(b, hits)
+	if do_fight and is_instance_valid(b) and current == b and int(b.state) == 1:
+		var ehp0: int = int(b.enemy_hp)
+		await _pt_menu_reset()
+		await _pt_fight(b, hits)
+		dealt = ehp0 - int(b.enemy_hp)
+		await _pt_advance_to_menu(b, hits)
+	# ACT > OVERWRITE (skips the enemy turn, calms the monster)
+	if is_instance_valid(b) and current == b and int(b.state) == 1:
+		await _pt_menu_reset()
+		await _pt_tap("move_right")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("move_down")
+		await _wait(0.1)
+		await _pt_tap("move_down")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_advance_to_menu(b, hits)
+	# MERCY > SPARE
+	if is_instance_valid(b) and current == b and int(b.state) == 1:
+		await _pt_menu_reset()
+		for i in 3:
+			await _pt_tap("move_right")
+			await _wait(0.08)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		for i in 40:
+			if not is_instance_valid(b) or current != b:
+				break
+			await _pt_tap("interact")
+			await _wait(0.12)
+	await _wait(0.6)
+	await _pt_dialogs(20)
+	if current != null and current.has_method("debug_skip_busy"):
+		current.debug_skip_busy()
+	var secs: float = (Time.get_ticks_msec() - bt0) / 1000.0
+	print("[play] battle %s: hp %d->%d hits=%s fought_dealt=%d time=%.1fs alive=%s" % [label, hp0, GameState.hp, str(hits), dealt, secs, str(GameState.hp > 0)])
+
+
+func _pt_phase3(b: Node, hits: Array) -> String:
+	var cmap: Dictionary = b.get_script().get_script_constant_map()
+	var save_rect: Rect2 = cmap.get("SAVE_RECT", Rect2(520, 40, 64, 44))
+	var center: Vector2 = save_rect.position + save_rect.size * 0.5
+	var last_hp: int = GameState.hp
+	var t0 := Time.get_ticks_msec()
+	var tap_t := 0
+	var bursts := 0
+	while is_instance_valid(b) and current == b and int(b.state) == 13 and Time.get_ticks_msec() - t0 < 75000:
+		if GameState.hp < last_hp:
+			hits.append(last_hp - GameState.hp)
+			last_hp = GameState.hp
+		if GameState.hp <= 0:
+			break
+		var sp: Vector2 = b.soul_pos
+		var dsave: float = sp.distance_to(center)
+		var push := (center - sp).normalized() * 1.2 if dsave > 10.0 else Vector2.ZERO
+		for bl in b.bullets:
+			var bp: Vector2 = bl.get("pos", Vector2.ZERO)
+			var sz: Vector2 = bl.get("size", Vector2(8, 8))
+			var vv: Vector2 = bl.get("vel", Vector2.ZERO)
+			for lead in [0.0, 0.22]:
+				var p: Vector2 = bp + vv * float(lead)
+				var dlt: Vector2 = sp - p
+				var rad: float = maxf(sz.x, sz.y) * 0.5 + 26.0
+				if dlt.length() < rad:
+					push += dlt.normalized() / maxf(dlt.length() / 12.0, 1.0) * 3.0
+		var fs: Vector2 = b.frisk_soul
+		if fs.distance_to(center) < 70.0 and sp.distance_to(fs) > 6.0:
+			push += (fs - sp).normalized() * 1.6
+		_pt_dir(push)
+		if float(b.determination) >= 100.0:
+			bursts += 1
+			await _pt_tap("cancel")
+		elif dsave < 10.0 and Time.get_ticks_msec() - tap_t > 180:
+			tap_t = Time.get_ticks_msec()
+			await _pt_tap("interact", 0.03)
+		await get_tree().process_frame
+	_pt_dir(Vector2.ZERO)
+	if GameState.hp < last_hp:
+		hits.append(last_hp - GameState.hp)
+	print("[play] phase3 bursts=%d rewrite=%.0f hp=%d" % [bursts, float(b.rewrite) if is_instance_valid(b) else -1.0, GameState.hp])
+	if GameState.hp <= 0:
+		return "dead"
+	if not is_instance_valid(b) or current != b:
+		return "ended"
+	return "victory" if float(b.rewrite) >= 100.0 else "timeout"
+
+
+func _pt_boss() -> void:
+	start_overworld("corridor", Vector2(244, 352))
+	await _wait(1.0)
+	var ow: Node = current
+	await _pt_dialogs(20)
+	if ow != null and ow.has_method("debug_skip_busy"):
+		ow.debug_skip_busy()
+	ow.player.position = Vector2(352, 340)
+	await _wait(0.3)
+	ow.debug_interact("frisk")
+	await _wait(0.8)
+	await _pt_dialogs(30)
+	var tw := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tw < 6000 and not (current != null and current.has_method("_phase3_loop")):
+		await _wait(0.05)
+	if not (current != null and current.has_method("_phase3_loop")):
+		print("[play] FAIL boss did not start")
+		return
+	var boss: Node = current
+	var bt0 := Time.get_ticks_msec()
+	var hits: Array = []
+	var fights := 0
+	var guard := 0
+	while is_instance_valid(boss) and current == boss and guard < 40 and GameState.hp > 0:
+		guard += 1
+		var r: int = await _pt_advance_to_menu(boss, hits)
+		if r == 0:
+			break
+		if r == 13:
+			var p3: String = await _pt_phase3(boss, hits)
+			print("[play] boss phase3 -> %s hits=%s hp=%d time=%.1fs" % [p3, str(hits), GameState.hp, (Time.get_ticks_msec() - bt0) / 1000.0])
+			break
+		await _pt_menu_reset()
+		await _pt_fight(boss, hits)
+		fights += 1
+	# Victory lines ("...") need real interact presses before the ending screen.
+	var tv := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tv < 30000 and current == boss:
+		await _pt_tap("interact", 0.04)
+		await _wait(0.15)
+	await _wait(1.0)
+	await _pt_dialogs(40)
+	await _wait(1.0)
+	print("[play] boss end: fights=%d boss_hp=%d hp=%d hits=%s time=%.1fs current=%s" % [fights, int(boss.boss_hp) if is_instance_valid(boss) else -1, GameState.hp, str(hits), (Time.get_ticks_msec() - bt0) / 1000.0, str(current.name) if current != null else "null"])
+
+
+func _run_playtest() -> void:
+	if OS.get_cmdline_user_args().has("--pt-boss"):
+		GameState.new_run()
+		await _pt_boss()
+		get_tree().quit()
+		return
+	print("[play] start (real input, attacks ON)")
+	DisplayServer.window_move_to_foreground()
+	var pt0 := Time.get_ticks_msec()
+	show_title()
+	await _wait(0.8)
+	await _pt_tap("interact")
+	await _wait(1.8)
+	print("[play] title -> %s in %.1fs" % [str(current.name) if current != null else "null", (Time.get_ticks_msec() - pt0) / 1000.0])
+	await _pt_dialogs(20)
+	await _wait(0.5)
+	var ow: Node = current
+	var hits0: Array = []
+	if ow != null and ow.has_method("debug_skip_busy"):
+		ow.debug_skip_busy()
+	# Walk to the Froggit with the real movement keys.
+	var target := Vector2(394, 350)
+	var tw := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tw < 8000 and ow != null and ow.player.position.distance_to(target) > 22.0:
+		_pt_dir((target - ow.player.position).normalized())
+		await get_tree().process_frame
+	_pt_dir(Vector2.ZERO)
+	var walked: bool = ow != null and ow.player.position.distance_to(target) <= 26.0
+	print("[play] walked to Froggit=%s at %s (%.1fs)" % [str(walked), str(ow.player.position if ow != null else Vector2.ZERO), (Time.get_ticks_msec() - tw) / 1000.0])
+	if not walked and ow != null:
+		ow.player.position = Vector2(394, 360)
+	await _wait(0.3)
+	await _pt_tap("interact")
+	await _wait(0.6)
+	await _pt_dialogs(20)
+	await _wait(0.5)
+	# Froggit battle: attacks ON, ACT > OVERWRITE, dodging, MERCY > SPARE.
+	if current != null and current.has_method("_do_fight_minigame"):
+		var b: Node = current
+		var bt0 := Time.get_ticks_msec()
+		var hp0: int = GameState.hp
+		var bhits: Array = []
+		await _pt_advance_to_menu(b, bhits)
+		# ACT > CHECK: provokes a real enemy turn (attacks ON) that the bot must dodge.
+		await _pt_menu_reset()
+		await _pt_tap("move_right")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_advance_to_menu(b, bhits)
+		await _pt_menu_reset()
+		await _pt_tap("move_right")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("move_down")
+		await _wait(0.1)
+		await _pt_tap("move_down")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_advance_to_menu(b, bhits)
+		if is_instance_valid(b) and current == b and int(b.state) == 1:
+			await _pt_menu_reset()
+			for i in 3:
+				await _pt_tap("move_right")
+				await _wait(0.08)
+			await _pt_tap("interact")
+			await _wait(0.35)
+			await _pt_tap("interact")
+			await _wait(0.5)
+			for i in 40:
+				if not is_instance_valid(b) or current != b:
+					break
+				await _pt_tap("interact")
+				await _wait(0.12)
+		await _wait(0.6)
+		await _pt_dialogs(20)
+		if current != null and current.has_method("debug_skip_busy"):
+			current.debug_skip_busy()
+		print("[play] battle ruins/froggit_ruins (walked, attacks ON): hp %d->%d hits=%s time=%.1fs" % [hp0, GameState.hp, str(bhits), (Time.get_ticks_msec() - bt0) / 1000.0])
+	else:
+		print("[play] FAIL: no battle after talking to Froggit in the overworld (current=%s)" % [str(current.name) if current != null else "null"])
+	# Other survivor battles (attacks ON). Whimsun gets a real FIGHT hit to measure damage.
+	await _pt_run_encounter("snowdin/migosp", "snowdin", Vector2(320, 300), "migosp_snowdin", false)
+	await _pt_run_encounter("waterfall/loox", "waterfall", Vector2(320, 250), "loox_waterfall", false)
+	await _pt_run_encounter("hotland/vegetoid", "hotland", Vector2(320, 100), "vegetoid_hotland", false)
+	await _pt_run_encounter("core/moldsmal", "core", Vector2(322, 446), "moldsmal_core", false)
+	await _pt_run_encounter("throne/whimsun", "throne", Vector2(320, 150), "whimsun_throne", true)
+	# Boss fight, phases 1-3 with attacks ON, real dodging.
+	await _pt_boss()
+	# Ending screen with a real interact press.
+	await _wait(0.5)
+	if current != null and str(current.name).to_lower().contains("ending"):
+		await _pt_tap("interact")
+		await _wait(1.2)
+		await _pt_dialogs(80)
+	print("[play] end: current=%s hp=%d items=%d total=%.1fs" % [str(current.name) if current != null else "null", GameState.hp, GameState.items.size(), (Time.get_ticks_msec() - pt0) / 1000.0])
+	print("[play] done")
+	await _wait(0.3)
+	get_tree().quit()

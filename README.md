@@ -2,8 +2,11 @@
 
 *Titre alternatif : CONFLICT — fangame Undertale sous Godot 4.6 (GDScript).*
 
-> Projet fan, non commercial. Undertale © Toby Fox. Les assets de ce dépôt sont des copies
-> de travail du dossier `Assets/` fourni par Octave (voir `docs/ASSETS.md`).
+> Projet fan, non commercial, sous licence fan game : Undertale © Toby Fox (personnages, sprites,
+> portraits, captures de décors tirés du jeu et du wiki Undertale, dossier `Assets/` fourni par
+> Octave — voir `docs/ASSETS.md`). Le code, les compositions LMMS, les variantes de sprites et les
+> éléments de glitch sont originaux. Soundfont `UNDERTALE Soundfont 2.sf2` : fichier local non
+> redistribué dans ce dépôt.
 
 **L'Après-Neutre.** Frisk a tué Toriel, Papyrus, Undyne, Mettaton et Asgore — par indifférence,
 pas par génocide méthodique — puis a absorbé les âmes et franchi la Barrière. Le Souterrain est
@@ -32,7 +35,8 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 
 | Option | Effet |
 | --- | --- |
-| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (48 PNG), puis fermeture. |
+| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (59 PNG), puis fermeture. |
+| `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
 | `--start-at battle` | Démarre directement sur le combat contre Froggit (Ruines). |
 | `--start-at boss` | Démarre directement sur le boss Frisk, phase 1. |
 | `--start-at ending` | Démarre directement sur l'écran de choix final. |
@@ -72,8 +76,8 @@ n'est à portée, **X** (ou Échap) ouvre le menu **OPTIONS** (volume musique, v
 | I | The Ruins — The Silence | `ruins_entry` | Herbe morte, maison de Toriel vide, tarte calcinée à prendre, Froggit survivant (combat), 1er SAVE instable, écho de timeline avec fantôme de Frisk et arc de couteau |
 | II | Snowdin — The Paranoia | `snowdin` | Ville déserte, Monster Kid qui fuit, écharpe rouge de Papyrus qui murmure « NYEH », Migosp survivant (combat), fissures de timeline, écho de Snowdin (fantôme de Papyrus), SAVE |
 | III | Waterfall — The Truth | `waterfall` | Fleurs d'Écho qui rejouent les derniers instants (2 échos), Loox survivant (combat), présence résiduelle de Frisk (`frisk_will`), SAVE |
-| IV | Hotland & the CORE — The Last Witness | `hotland` | Sans, épuisé, qui parle (portraits + texte glitché) et donne les règles du boss ; nouilles instantanées à prendre ; Vegetoid survivant (combat) ; SAVE |
-| V | The Last Corridor — The Clash | `corridor` | Couloir doré, Frisk au bout, sa pression corrompt le décor quand on approche ; dialogue puis boss |
+| IV | Hotland & the CORE — The Last Witness | `hotland`, `core` | Hotland : Sans épuisé qui parle (portraits + texte glitché) et donne les règles du boss ; nouilles instantanées ; Vegetoid survivant (combat) ; keypad 3-1-5 ; SAVE. CORE : plateforme bleue et machine, Flowey (portrait, rumeurs sur la sauvegarde sous le trône), Moldsmal survivant (combat, cicatrice), écho `[LOG] CORE`, Sea Tea à prendre, étincelles bleues, SAVE |
+| V | New Home & The Last Corridor — The Clash | `throne`, `corridor` | Salle du trône : décor propre (arche, fleurs dorées, trône), Toriel (portrait, culpabilité et espoir), mannequin d'entraînement, Whimsun survivant (combat), étoile SAVE, pétales dorés. Couloir doré : Frisk au bout, sa pression corrompt le décor ; dialogue puis boss |
 
 - **Décors réels** : chaque room utilise une vraie capture d'Undertale (undertale.wiki, originaux dans
   `assets/backgrounds/raw/`) retravaillée en version vieille/cassée/glitchée (1280×960) ; un shader
@@ -85,17 +89,18 @@ n'est à portée, **X** (ou Échap) ouvre le menu **OPTIONS** (volume musique, v
   - Snowdin — **lanternes** : 3 lanternes `[0,1,0]` à amener à `[1,1,1]` ; allumer une lanterne
     bascule aussi ses voisines (solution : lanterne 1 puis lanterne 3).
   - Waterfall — **chimes** : rejouer l'ordre indiqué par l'indice (pâle, cyan, rose).
-  - Hotland/CORE — **keypad** : composer 3-1-5 sur le pavé numérique ; il reste verrouillé tant que
-    Vegetoid n'a pas été aidé.
+  - Hotland — **keypad** : composer 3-1-5 sur le pavé numérique ; il reste verrouillé tant que
+    Vegetoid n'a pas été aidé ; il ouvre la sortie vers le CORE.
 - **Personnages plus grands** : le joueur est « Nova », un humain généré sur Pixellab (marche 4
   directions × 9 frames, idle 4 directions × 5 frames, 64×64 affiché 1:1, filtre nearest) ; les
   monstres secondaires et les PNJ sont affichés en 2× entier ; Frisk overworld utilise ses sprites
   d'origine en 2× animés dans 4 directions (couloir, échos, apparitions) ; Frisk du boss est
   assemblé depuis `frisk_parts/` et animé (respiration, tête, bras, jambes, attaque, dégâts, soin,
   phases 2 et 3).
-- **Musiques LMMS** : 11 thèmes `.ogg` composés et rendus via LMMS (titre, Ruines, Snowdin,
-  Waterfall, Hotland, Dernier Couloir, boss phases 1/2/3, épilogue, Game Over) branchés à la place
-  des WAV ; SFX WAV conservés.
+- **Musiques LMMS v2** : 11 thèmes `.ogg` réorchestrés avec le soundfont UNDERTALE (`sf2player`) :
+  nappes cordes/chœur, piano et glockenspiel, vraie basse, deux leads, accents cuivres/tubulaires,
+  percussion légère, vélocités nuancées ; le boss empile les couches de phase en phase
+  (150 → 164 → 178 bpm, RMS mesuré −17,0 → −15,0 → −13,8 dB). Détail par thème dans `docs/ASSETS.md`.
 
 - **Jauge de stabilité de la réalité** (`determination_stability`, 0–100) : discrète en haut à gauche.
   Aider/épargner des monstres (+15), regarder un écho (+4/+6), sauvegarder (+2), parler à Sans (+12)
@@ -125,8 +130,9 @@ n'est à portée, **X** (ou Échap) ouvre le menu **OPTIONS** (volume musique, v
   Burnt Pie, Instant Noodles ; **MERCY** : Spare / Flee.
 - **ACT > OVERWRITE** : stabilise la zone (suppression de la corruption), calme le monstre, fait
   monter la stabilité, permet de **SPARE** sans frapper. Tuer fait baisser la stabilité.
-- **Double timeline** : 4 ennemis secondaires traumatisés (`froggit_survivor`, `migosp_survivor`,
-  `loox_survivor`, `vegetoid_survivor`), chacun avec ses lignes de souvenir, ses attaques
+- **Double timeline** : 6 ennemis secondaires traumatisés (`froggit_survivor`, `migosp_survivor`,
+  `loox_survivor`, `vegetoid_survivor`, `moldsmal_survivor`, `whimsun_survivor` — ce dernier avec
+  l'attaque `flutter`), chacun avec ses lignes de souvenir, ses attaques
   (projectiles, motifs en pluie, cercles, plongées…) mélangées à des souvenirs de la douleur infligée
   par Frisk (lignes « ghost », messages corrompus, glitch ponctuel).
 
@@ -167,7 +173,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **401 passed, 0 failed** (suite headless, ~2 min). Elle couvre : `SaveConflict`
+Dernier résultat : **515 passed, 0 failed** (suite headless, ~2 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -180,7 +186,10 @@ décors réels par room et `raw/` conservé, 44 PNG Nova + 4 monstres + extras P
 (8 animations, 64 px), `FriskActor` (2×, 4 directions), les 4 énigmes (verrou -> résolution, y
 compris keypad bloqué sans Vegetoid et runes/lanternes/chimes), pose animée de Frisk au boss
 (respiration, tête, jambes), fenêtre de mort (conflit de timeline + « But it refused. » + thème
-`gameover`).
+`gameover`), et passe 3 : 7 rooms et parcours complet sans trou (`hotland → core → throne →
+corridor`), rooms CORE et salle du trône (PNJ, objets, SAVE, bloqueurs), 2 nouveaux monstres
+(sprites, stats, attaques, ACT/OVERWRITE, spare/kill), `flutter`, Sea Tea, stabilité des PNJ,
+dialogues Flowey/Toriel, fonds `core`/`throne` et fragments `glitch_tile`/`save_fragment`.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -189,18 +198,21 @@ les appuis.
 
 ## Captures d'écran
 
-48 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
+59 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
 fenêtre de mort) :
 
 `01_title` · `01b_options_menu` · `02_ruins_opening_dialog` · `03_ruins_room` ·
-`03b_ruins_runes_two_lit` · `03c_ruins_runes_solved` · `04_ruins_echo_ghost` ·
+`03a_ruins_corruption_low_stability` · `03b_ruins_high_stability` · `03b_ruins_runes_two_lit` · `03c_ruins_runes_solved` · `04_ruins_echo_ghost` ·
 `05_save_panel_frisk_flicker` · `06_save_panel_saved` · `07_froggit_dialog_before_battle` ·
 `08_battle_froggit_menu` · `09_battle_fight_hit` · `10_battle_act_menu` · `11_battle_overwrite` ·
 `12_battle_mercy_spare` · `13_battle_spared` · `14_snowdin` · `15_snowdin_echo` ·
 `15b_snowdin_lanterns_solved` · `16_waterfall` · `17_waterfall_echo_flower` ·
 `17b_waterfall_chimes_two` · `17c_waterfall_chimes_solved` · `18_hotland` · `19_sans_dialog` ·
 `19a_hotland_vegetoid_aside` · `19b_hotland_keypad` · `19c_hotland_keypad_code` ·
-`19d_hotland_keypad_unlocked` · `20_corridor_start` · `21_corridor_frisk_glitch` · `22_frisk_dialog` ·
+`19d_hotland_keypad_unlocked` · `19e_core_room` · `19f_core_flowey_dialog` ·
+`19g_battle_moldsmal_menu` · `19h_battle_moldsmal_overwrite` · `19i_battle_moldsmal_spared` ·
+`19j_throne_room` · `19k_throne_toriel_dialog` · `19l_battle_whimsun_menu` ·
+`19m_battle_whimsun_spared` · `20_corridor_start` · `21_corridor_frisk_glitch` · `22_frisk_dialog` ·
 `23_boss_intro` · `24_boss_phase1_menu` · `24a_boss_idle_a` · `24b_boss_idle_b` · `25_boss_phase1_slash` · `26_boss_phase2_text` ·
 `27_boss_phase2_menu` · `28_boss_phase2_load_grab` · `29_boss_phase2_attack` · `30_boss_phase3_text` ·
 `31_boss_phase3_save_war` · `32_ending_choice` · `33_ending_epilogue` · `34_ending_summary` ·
@@ -215,7 +227,12 @@ fenêtre de mort) :
 - [`docs/ASSETS.md`](docs/ASSETS.md) — origine des assets, dimensions, découpe de la spritesheet de
   Frisk, placeholders, audio synthétisé.
 - `tools/cut_frisk_sheet.py` — découpe reproductible de la spritesheet de Frisk.
-- `tools/process_backgrounds.py` — retraitement des captures `raw/` en décors 1280×960.
+- `tools/process_backgrounds.py` — retraitement des captures `raw/` en décors 1280×960 (dont `core`,
+  `throne` recadré et `ending_hall` teinté pour l'épilogue).
+- `tools/make_sprite_variants.py` — variantes de monstres (recoloration + cicatrice, sans Pixellab)
+  et pièces de glitch (`assets/fx/glitch_tile.png`, `save_fragment.png`) composées depuis les décors.
+- `tools/compose_lmms.py` (v1) et `tools/compose_lmms2.py` (v2, soundfont UNDERTALE) — partitions
+  et rendu LMMS.
 - `tools/extract_nova.py` — recadrage 84×84 -> 64×64 des frames Pixellab de Nova.
 - `tools/generate_audio.py` — synthèse des WAV (SFX ; anciennes musiques de secours).
 
@@ -228,8 +245,9 @@ fenêtre de mort) :
   de travail sont dans `assets/`, et les captures `raw/` des décors restent intactes.
 - Pixel art net : agrandissements entiers uniquement (Nova 64 px en 1:1, Frisk/PNJ/monstres en 2×),
   viewport 640×480 étiré ×2, filtre nearest ; polices sans anticrénelage.
-- Musiques : LMMS 1.2.2 via MCP ; les plugins silencieux en rendu headless (OpulenZ, BitInvader,
-  watsyn, vibedstrings, sf2player, Drumsynth) ont été remplacés par malletsstk / organic /
+- Musiques : LMMS 1.2.2 via MCP ; `sf2player` fonctionne avec les soundfonts locaux (UNDERTALE
+  Soundfont, gain 3) et porte la v2 ; les plugins restés muets (OpulenZ, BitInvader, watsyn,
+  vibedstrings, Drumsynth, ZynAddSubFX `.xiz`) sont remplacés par sf2player / malletsstk / organic /
   tripleoscillator / Nescaline / LB302 / kicker.
 - Le sous-titre CONFLICT clignote sur l'écran-titre et est rappelé dans le résumé de fin ; le titre
   principal reste UNDERTALE: OVERWRITE.
@@ -241,18 +259,22 @@ fenêtre de mort) :
 
 ## Limites connues / ce qui reste
 
-- Musiques : composées et rendues par LMMS, mesurées (durée, crête, RMS, silence tête/queue,
-  bouclage sur frontière de mesure), mais **pas écoutées à l'oreille** pendant ce tour ; le rendu
-  headless de cette installation refuse certains plugins, d'où une instrumentation plus limitée
-  que prévu (pas de vraies cordes ni de piano acoustique).
-- Décors : 5 rooms + 2 écrans sur 7 captures ; pas de room CORE jouable ni de salle du trône propre
-  (l'épilogue réutilise la capture de la salle du trône).
-- Pixellab : pas de Frisk régénéré ni de tuile de glitch Pixellab (budget épuisé) ; le glitch reste
-  shader/code.
-- Le boss Frisk 2× mord légèrement sur le haut de la boîte de dialogue ; c'est volontaire (il passe
-  derrière), à surveiller si la taille change encore.
-- La fenêtre de mort (35/36) est capturée dans la tournée (via `debug_hurt(99)`), mais le plein écran
-  réel et le rendu sonore ne sont pas vérifiables en headless.
-- Le rendu de la fenêtre peut geler sous macOS si elle est masquée (App Nap) ; utiliser `--write-movie`
-  pour la tournée de captures.
+- Musiques : rendues et mesurées (durée, crête, RMS, silence tête/queue, bouclage sur frontière de
+  mesure, instrumentation par thème documentée), mais **pas écoutées à l'oreille** : la justesse
+  musicale de la v2 reste à valider par Octave.
+- Passe de jeu (`--playtest`) : faite en fenêtre réelle avec entrées simulées (`InputEventAction`)
+  et attaques actives — titre → Ruines (marche réelle jusqu'à Froggit) → 6 combats (CHECK pour
+  provoquer une vraie attaque, OVERWRITE, SPARE) → boss 3 phases → écran de fin, 250 s au total
+  (les déplacements entre rooms sont raccourcis par téléportation ; le CORE, la salle du trône et
+  le couloir ne sont donc pas traversés à pied intégralement). Le bot d'esquive n'a pris aucun
+  dégât dans les 6 combats et 15 PV sur 20 dans la phase 3 du boss (5 coups à 3).
+- Les énigmes ne sont pas rejouées à la main dans `--playtest` (couvertes par les tests et la
+  tournée) ; le plein écran réel et le rendu sonore ne sont pas vérifiables en headless.
+- Pixellab : budget 20/20 épuisé ; Frisk, variantes de monstres et tuile de glitch sont faits en
+  code/recoloration à partir des assets existants, pas de nouveau rendu Pixellab.
+- Avertissement de sortie restant : « ObjectDB instances leaked at exit » (bénin ; les
+  « resources still in use » ont été supprimés par `UiKit.clear_cache()` + arrêt de la musique).
+- La fenêtre de mort (35/36) est capturée dans la tournée (via `debug_hurt(99)`).
+- Le rendu de la fenêtre peut geler sous macOS si elle est masquée (App Nap) ; utiliser
+  `--write-movie` pour la tournée de captures.
 - Pas de traduction (jeu en anglais, docs en français).

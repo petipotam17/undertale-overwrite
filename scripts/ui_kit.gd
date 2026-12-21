@@ -20,6 +20,12 @@ static var _font: FontFile
 static var _tex_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	# Free the static texture/font cache so Godot exits without leaked resources.
+	_tex_cache.clear()
+	_font = null
+
+
 static func font() -> FontFile:
 	if _font == null:
 		_font = load("res://assets/fonts/VCR_OSD_MONO.ttf")

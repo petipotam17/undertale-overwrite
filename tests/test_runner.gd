@@ -65,6 +65,10 @@ func _ready() -> void:
 	if failed > 0:
 		print("FAILED: ", failures)
 	await _wait(0.1)
+	Audio.stop_music()
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
 	get_tree().quit(0 if failed == 0 else 1)
 
 
