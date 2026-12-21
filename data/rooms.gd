@@ -226,7 +226,7 @@ const ROOMS := {
 			{"id": "sans", "name": "Sans", "pos": Vector2(66, 248), "texture": "res://assets/overworld/chars/sans_dark.png", "size": [50, 64],
 				"dialog": [],
 				"special": "sans", "speaker": "SANS", "portrait": "sans_neutral", "helped_dialog": []},
-			{"id": "vegetoid_hotland", "name": "Vegetoid Survivor", "pos": Vector2(320, 396), "texture": "res://assets/battle/enemies/survivors/surv_vegetoid_0.png", "size": [104, 120],
+			{"id": "vegetoid_hotland", "name": "Vegetoid Survivor", "pos": Vector2(402, 336), "texture": "res://assets/battle/enemies/survivors/surv_vegetoid_0.png", "size": [104, 120],
 				"dialog": [{"text": "Vegetoid blocks the stairs to the CORE. Its roots are wrapped around the keypad.", "effect": "none"}],
 				"battle": "vegetoid_survivor", "speaker": "", "portrait": "",
 				"helped_offset": Vector2(-104, 0),

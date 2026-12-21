@@ -32,6 +32,9 @@ func _ready() -> void:
 	if args.has("--playtest"):
 		_run_playtest()
 		return
+	if args.has("--walktest"):
+		_run_walktest()
+		return
 	if args.has("--start-at"):
 		var idx := args.find("--start-at")
 		var target := "1"
@@ -696,6 +699,29 @@ func _run_tour() -> void:
 		await _tour_until(func(): return game_over_node == null and current != null, 25.0, "")
 		await _wait(0.5)
 
+	# Pass 4: the full route, one capture per new room (authentic capture background).
+	start_overworld("ruins_entrance", Vector2(70, 330))
+	await _wait(0.6)
+	for rid in WorldRooms.ORDER:
+		if Rooms.ROOMS.has(rid):
+			continue
+		var r := Rooms.get_room(rid)
+		var owr: Node = current
+		owr.enter_room(rid, r.spawn + Vector2(60, 0))
+		await _wait(0.45)
+		await _shot("4_room_" + rid)
+	# Grid comparison captures: Nova next to Flowey and next to Toriel (original sprites).
+	var owc: Node = current
+	owc.enter_room("ruins_entrance", Vector2(340, 356))
+	await _wait(0.5)
+	await _shot("38_compare_nova_flowey")
+	owc.enter_room("throne", Vector2(240, 330))
+	await _wait(0.5)
+	await _shot("39_compare_nova_toriel")
+	owc.enter_room("snowdin_sentry", Vector2(360, 356))
+	await _wait(0.5)
+	await _shot("40_compare_nova_papyrus")
+
 	# Ending screen.
 	show_ending()
 	await _wait(0.8)
@@ -1055,6 +1081,120 @@ func _pt_boss() -> void:
 	await _pt_dialogs(40)
 	await _wait(1.0)
 	print("[play] boss end: fights=%d boss_hp=%d hp=%d hits=%s time=%.1fs current=%s" % [fights, int(boss.boss_hp) if is_instance_valid(boss) else -1, GameState.hp, str(hits), (Time.get_ticks_msec() - bt0) / 1000.0, str(current.name) if current != null else "null"])
+
+
+## Walk test: physically walks the whole 64-room route with the movement keys
+## (no teleport between rooms), from ruins_entry to corridor.
+func _run_walktest() -> void:
+	print("[walk] start")
+	GameState.new_run()
+	for f in ["puzzle_ruins", "puzzle_snowdin", "puzzle_waterfall", "puzzle_hotland"]:
+		GameState.set_flag(f, true)
+	start_overworld("ruins_entry", Vector2(320, 280))
+	await _wait(1.6)
+	var dirs := ["move_left", "move_right", "move_up", "move_down"]
+	var t0 := Time.get_ticks_msec()
+	var ok := true
+	var visited := 0
+	for ri in Rooms.ROOM_ORDER.size() - 1:
+		var cur_id: String = Rooms.ROOM_ORDER[ri]
+		var nxt: String = Rooms.ROOM_ORDER[ri + 1]
+		var ow: Node = current
+		for d in dirs:
+			_send_action(d, false)
+		# Skip any intro dialog.
+		var guard := 0
+		while Dialog.active and guard < 40:
+			await _tap("interact")
+			await _wait(0.15)
+			guard += 1
+		if ow == null or not ow.has_method("enter_room") or ow.room_id != cur_id:
+			print("[walk] FAIL expected room ", cur_id, " got ", (ow.room_id if ow != null and "room_id" in ow else "?"))
+			ok = false
+			break
+		var ex := {}
+		for e in ow.room.exits:
+			if str(e.to) == nxt and (str(e.get("gate", "")) == "" or GameState.get_flag(str(e.get("gate", "")), false)):
+				ex = e
+		if ex.is_empty():
+			print("[walk] FAIL no open exit ", cur_id, " -> ", nxt)
+			ok = false
+			break
+		var target: Vector2 = (ex.rect as Rect2).get_center()
+		var t1 := Time.get_ticks_msec()
+		var last_pos: Vector2 = ow.player.position
+		var stuck_t := 0
+		var wiggle_dir := 0.0
+		var wiggle_t := 0.0
+		var wiggle_h := false
+		var last_want := Vector2(1, 0)
+		var wiggle_count := 0
+		while Time.get_ticks_msec() - t1 < 30000:
+			if not is_instance_valid(ow):
+				break
+			if ow.room_id == nxt and not ow.transitioning and not ow.busy and not Dialog.active:
+				break
+			if Dialog.active:
+				for d in dirs:
+					_send_action(d, false)
+				await _tap("interact")
+				await _wait(0.25)
+				continue
+			if ow.transitioning or ow.busy:
+				for d in dirs:
+					_send_action(d, false)
+				await _wait(0.05)
+				continue
+			var pos: Vector2 = ow.player.position
+			var want := Vector2.ZERO
+			if wiggle_t > 0.0:
+				want = Vector2(wiggle_dir, 0.0) if wiggle_h else Vector2(0.0, wiggle_dir)
+				wiggle_t -= 0.05
+			else:
+				var dv := target - pos
+				if absf(dv.x) > 4.0:
+					want.x = signf(dv.x)
+				if absf(dv.y) > 8.0:
+					want.y = signf(dv.y)
+				if want == Vector2.ZERO:
+					want = Vector2(0.0, 1.0)
+			if want != Vector2.ZERO:
+				last_want = want
+			_send_action("move_left", want.x < -0.5)
+			_send_action("move_right", want.x > 0.5)
+			_send_action("move_up", want.y < -0.5)
+			_send_action("move_down", want.y > 0.5)
+			await _wait(0.05)
+			if pos.distance_to(last_pos) < 0.6:
+				stuck_t += 1
+			else:
+				stuck_t = 0
+				last_pos = pos
+			if stuck_t >= 6:
+				wiggle_h = absf(last_want.y) > absf(last_want.x)
+				wiggle_dir = 1.0 if wiggle_count % 2 == 0 else -1.0
+				wiggle_count += 1
+				wiggle_t = 0.7
+				stuck_t = 0
+		for d in dirs:
+			_send_action(d, false)
+		if not is_instance_valid(ow) or ow.room_id != nxt:
+			print("[walk] FAIL stuck in ", cur_id, " trying to reach ", nxt, " at ", (ow.player.position if is_instance_valid(ow) else Vector2.ZERO))
+			ok = false
+			break
+		visited += 1
+		print("[walk] %02d %s -> %s (%.1fs)" % [ri + 1, cur_id, nxt, (Time.get_ticks_msec() - t1) / 1000.0])
+		await _wait(0.05)
+	var total := (Time.get_ticks_msec() - t0) / 1000.0
+	print("[walk] %s: %d rooms walked in %.1fs, arrived in %s" % ["PASS" if ok else "FAIL", visited, total, (current.room_id if current != null and "room_id" in current else "?")])
+	await _wait(0.2)
+	_clear_current()
+	Audio.stop_music()
+	await _wait(0.2)
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
+	get_tree().quit(0 if ok else 1)
 
 
 func _run_playtest() -> void:

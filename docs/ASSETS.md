@@ -127,20 +127,86 @@ dans `room_renderer.gd` ; uniforms `bg_tex`, `corrupt`, `sat`, `t`, `seed`. La c
 baisse et quand le joueur approche de Frisk (pression de Frisk), avec pulsations `Glitch.pulse`.
 Fallback procédural conservé si une texture manque.
 
-## Pixellab (serveur MCP pixellab sur le Mac)
+## Décors : 64 rooms (passe 4)
 
-| Élément | Source | Fichiers | Usage |
+Chaque room a une capture réelle du wiki Undertale dans `assets/backgrounds/raw/` (67 PNG au
+total : 15 d'origine + 55 téléchargées via l'API MediaWiki d'undertale.wiki), retraitée par
+`tools/process_backgrounds.py` (dictionnaire `WORLD`) en 1280×960 dans `assets/backgrounds/`.
+Aucun décor d'ambiance n'est dessiné à la main.
+
+Parcours complet (64 rooms, `data/world_rooms.gd` généré par `tools/build_world_rooms.py`,
+fusionné avec les 7 rooms historiques de `data/rooms.gd`) :
+
+- **Ruines (9)** : `ruins_entry` (historique) → `ruins_entrance` → `ruins_leaf_pile` →
+  `ruins_middle_road` → `ruins_candy` → `ruins_rock_1` → `ruins_rock_2` → `ruins_switch` →
+  `ruins_mousehole`
+- **Snowdin (16)** : `snowdin` (historique) → `snowdin_forest_doghouse` → `snowdin_sculptures` →
+  `snowdin_sentry` → `snowdin_xoxo_1` → `snowdin_xoxo_2` → `snowdin_xoxo_3` → `snowdin_wordsearch` →
+  `snowdin_snow_puzzle` → `snowdin_spaghetti` → `snowdin_ruins_door` → `snowdin_forest` →
+  `snowdin_ice_field` → `snowdin_north_river` → `snowdin_library_ext` → `snowdin_library_int`
+- **Waterfall (19)** : `waterfall_rain_room` → `waterfall_box_puzzle` → `waterfall_echo_path` →
+  `waterfall_echo_save` → `waterfall_bridge` → `waterfall_bridge_seed` → `waterfall_telescope` →
+  `waterfall_quiet_area` → `waterfall_box_1` → `waterfall_box_2` → `waterfall_undyne` →
+  `waterfall_hallway` → `waterfall_shyren` → `waterfall_raft` → `waterfall_music_box` →
+  `waterfall_checkpoint` → `waterfall_gerson` → `waterfall` (historique)
+- **Hotland + CORE (12)** : `hotland` (historique) → `hotland_spider` → `hotland_bad_opinion` →
+  `hotland_magma` → `hotland_shoot1_left` → `hotland_shoot1_right` → `hotland_shoot2_north` →
+  `hotland_shoot2_south` → `hotland_core_view` → `core` (historique) → `core_lobby` →
+  `core_entrance` → `core_sages_path` → `core_branch`
+- **New Home, Trône, Dernier Couloir (8)** : `newhome_gate` → `newhome_elevator` →
+  `newhome_the_end` → `newhome_throne_entrance` → `throne` (historique) → `corridor_box` →
+  `corridor` (historique)
+
+Table `raw` → fichier final : voir `WORLD` dans `tools/process_backgrounds.py` (ex.
+`Ruins_location_Rock_Puzzle_1.png` → `ruins_rock_1.png` recadré (0,0), `…_2` recadré (480,0),
+`Ruins_location_Switch_Room.png` recadré (840,0), `CORE_location_entrance.png` recadré (0,300),
+`New_Home_location_Throne_Room.png` → `newhome_throne_entrance.png`).
+
+## Sprites d'origine Undertale (passe 4) — plus aucun sprite Pixellab actif
+
+Tous les monstres, PNJ et le joueur utilisent les vrais sprites Undertale des assets
+(`Assets/` et `assets/battle/enemies/spr_*`, `assets/overworld/chars/*`). Pixellab n'a pas été
+utilisé pendant la passe 4. Les sprites de combat d'origine sont déjà sur la grille 2× (art ×2) :
+ils sont dessinés **1:1** en combat et à leur taille native en overworld (nearest).
+
+| Monstre / PNJ | Sprite d'origine (assets) | Variante survivant (recoloration + cicatrices) | Où |
 | --- | --- | --- | --- |
-| Joueur « Nova » (humain tombé dans les Ruines, écharpe bleue, âme rouge) | Pixellab, personnage `4ef5a3f0-2cac-4115-bfc0-995a9bc14d45` : marche 4 directions (9 frames) + idle 4 directions (5 frames) + poses `rotation_*` | `assets/player/nova/` : `idle_{south,north,west,east}_0..4.png`, `walk_{south,north,west,east}_0..7.png`, `rotation_*.png`, `nova_pixellab.zip` (frames 84×84 recadrées à 64×64 par `tools/extract_nova.py`) | `scripts/player.gd` : `AnimatedSprite2D` « Nova », 1:1, nearest, pieds à y=−28 ; 8 animations `idle_/walk_<dir>` |
-| Monstres secondaires | Pixellab (4 sprites) | `assets/battle/enemies/mob_froggit.png`, `mob_migosp.png`, `mob_loox.png`, `mob_vegetoid.png` | Combat (affichés 2×, centrés) et PNJ overworld (2×) |
-| Âme du joueur | Pixellab | `assets/battle/ui/soul_heart.png` | Âme en combat (22 px), curseur, boîte de dialogue |
-| Bouton fissuré | Pixellab | `assets/battle/ui/cracked_button.png` | Prompt des plaques/SAVE (`overworld_hud.gd`) |
-| Icônes d'items | Pixellab | `assets/battle/items/icon_pie.png`, `icon_noodles.png` | Menu ITEM / objets au sol |
+| Froggit Survivor | `assets/battle/enemies/spr_froggit_{0,1}.png` (112×112) | `assets/battle/enemies/survivors/surv_froggit_{0,1}.png` | combat `froggit_survivor`, PNJ `ruins_entry` (112×112) |
+| Migosp Survivor | `assets/battle/enemies/spr_migosp_0.png` (104×104) | `survivors/surv_migosp_0.png` | combat `migosp_survivor`, PNJ `snowdin` (104×104) |
+| Loox Survivor | `assets/battle/enemies/spr_loox_{0,1}.png` (104×120) | `survivors/surv_loox_{0,1}.png` | combat `loox_survivor`, PNJ `waterfall` (104×120) |
+| Vegetoid Survivor | `assets/battle/enemies/spr_vegetoid_{0,1}.png` (104×120) | `survivors/surv_vegetoid_{0,1}.png` | combat `vegetoid_survivor`, PNJ `hotland` (104×120) |
+| Moldsmal Survivor | `assets/battle/enemies/spr_moldsmal_{0,1}.png` (102×84) | `survivors/surv_moldsmal_{0,1}.png` | combat `moldsmal_survivor`, PNJ `core` (102×84) |
+| Whimsun Survivor | `assets/battle/enemies/spr_whimsun_{0,1}.png` (104×104) | `survivors/surv_whimsun_{0,1}.png` | combat `whimsun_survivor`, PNJ `throne` (104×104) |
+| Flowey (PNJ) | `assets/overworld/chars/flowey.png` (25×25, affiché 50×50) | — | `ruins_entrance` (`flowey_first`), `core` (`flowey_core`) |
+| Toriel (PNJ) | `assets/overworld/chars/toriel.png` (32×58, affiché 64×116) | — | `throne` (`toriel_throne`) |
+| Sans (PNJ) | `assets/overworld/chars/sans.png` (25×32, affiché 50×64) | — | `snowdin_sculptures`, `waterfall_telescope`, `corridor_box` |
+| Sans sombre (PNJ) | `assets/overworld/chars/sans_dark.png` | — | `hotland` |
+| Papyrus (PNJ) | `assets/overworld/chars/papyrus.png` (27×44, affiché 54×88) | — | `snowdin_sentry` (`papyrus_sentry`), écharpe `snowdin` |
+| Monster Kid (PNJ) | `assets/overworld/chars/monster_kid.png` (22×29, affiché 44×58) | — | `snowdin` (`mk_flee`) |
+| Training Dummy (PNJ) | `assets/overworld/chars/dummy.png` (20×30) | — | `throne` |
+| Frisk (overworld) | `assets/overworld/frisk/spr_mainchara{d,u,l,r}_*.png` à 2× | — | couloir, échos, `frisk_will` |
 
-Budget Pixellab du jour : 20/20 générations utilisées (Nova 8, monstres 4, extras 8). Frisk
-n'a donc pas été régénéré sur Pixellab (il garde ses sprites d'origine, voir ci-dessous) et il
-n'y a pas de tuile de glitch Pixellab dédiée (le glitch est produit par le shader et
-`glitch_layer.gd`).
+Les variantes survivants sont générées par `tools/make_survivors.py` : uniquement une
+recoloration (teinte désaturée) et deux bandes de cicatrice diagonales sur les pixels opaques du
+sprite d'origine — aucun nouveau dessin. Les anciens `mob_froggit/migosp/loox/vegetoid.png`
+(Pixellab) sont supprimés ; `mob_moldsmal.png` et `mob_whimsun.png` aussi.
+
+## Grille de pixels 2× (passe 4)
+
+Tout le jeu est sur une grille où **1 pixel d'art Undertale = un bloc de 2×2 pixels écran**
+(640×480 affiché en 1280×960, nearest) : Frisk 20×30 → 40×60, Flowey 25×25 → 50×50, Toriel
+32×58 → 64×116, monstres 104..112 px de large, boutons 110×42 dessinés 1:1.
+
+| Élément | Avant (Pixellab, grille trop fine) | Après (grille 2×) | Outil |
+| --- | --- | --- | --- |
+| Nova (joueur) | 64×64 affiché 1:1 (pixels de 1 px) | 64×64 = 32×32 art ×2, blocs 2×2, nearest | `tools/regrid_sprites.py` (sous-échantillonnage majorité 2×2 puis ré-agrandissement ×2) |
+| Âme en combat | `soul_heart.png` 32×32 dessiné à 22 px (flou) | `soul_heart.png` 32×32 = 16×16 art ×2, dessiné 1:1 à 32×32 centré | idem + `scripts/battle.gd` |
+| Icônes d'items | `icon_pie.png`, `icon_noodles.png` 32×32 fins | 32×32 = 16×16 art ×2 | `tools/regrid_sprites.py` |
+| Bouton fissuré | `cracked_button.png` 96×32 fin, étiré à 30 px | 96×32 = 48×16 art ×2, dessiné à hauteur 32 sur largeur multiple de 32 | idem + `scripts/overworld_hud.gd` |
+
+Capture de comparaison (Nova à côté de Flowey, Toriel et Papyrus, zoom ×3 nearest) :
+`screenshots/41_pixel_grid_compare.png`, découpée de `38_compare_nova_flowey.png`,
+`39_compare_nova_toriel.png`, `40_compare_nova_papyrus.png`.
 
 ## Frisk en overworld et en combat
 
