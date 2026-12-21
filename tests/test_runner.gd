@@ -81,6 +81,7 @@ func _run_all() -> void:
 	await _test_boss_helpers()
 	await _test_boss_phase3()
 	await _test_ending()
+	await _test_new_content()
 
 
 func _test_save_conflict() -> void:
@@ -258,7 +259,7 @@ func _test_overworld() -> void:
 	GameState.set_flag("intro_ruins", true)
 	var ow: Node = preload("res://scenes/Overworld.tscn").instantiate()
 	ow.initial_room = "ruins_entry"
-	ow.initial_spawn = Vector2(320, 120)
+	ow.initial_spawn = Vector2(320, 280)
 	add_child(ow)
 	await _wait(0.5)
 	check(ow.room_id == "ruins_entry", "overworld loads ruins_entry")
@@ -268,7 +269,7 @@ func _test_overworld() -> void:
 
 	# Echo (timeline tear) -> marks echo, raises stability, ghost shown during dialog.
 	var st0 := SaveConflict.determination_stability
-	ow.player.position = Vector2(552, 250)
+	ow.player.position = Vector2(486, 304)
 	await _wait(0.1)
 	ow.debug_interact("echo_ruins")
 	await _wait(0.4)
@@ -281,7 +282,7 @@ func _test_overworld() -> void:
 	check(ow.current_echo_id == "", "echo deactivates")
 
 	# Save point -> panel opens, save writes the file.
-	ow.player.position = Vector2(470, 150)
+	ow.player.position = Vector2(186, 236)
 	await _wait(0.1)
 	ow.debug_interact("save_ruins")
 	await _wait(0.25)
@@ -296,7 +297,7 @@ func _test_overworld() -> void:
 	# Battle NPC -> dialogue then battle_requested.
 	var req := []
 	ow.battle_requested.connect(func(e, n): req.append([e, n]))
-	ow.player.position = Vector2(330, 320)
+	ow.player.position = Vector2(400, 372)
 	await _wait(0.1)
 	ow.debug_interact("froggit_ruins")
 	await _wait(0.3)
@@ -304,28 +305,33 @@ func _test_overworld() -> void:
 	check(req.size() == 1 and req[0][0] == "froggit_survivor" and req[0][1] == "froggit_ruins", "NPC interaction requests the battle")
 	await _wait(0.2)
 
-	# Exit zone travel.
+	# Exit zone travel (the Ruins gate must be solved first).
 	ow.debug_skip_busy()
-	ow.player.position = Vector2(320, 462)
-	await _wait(1.4)
+	ow.debug_close_overlays()
+	await _wait(0.2)
+	GameState.set_flag("puzzle_ruins", true)
+	ow.debug_rebuild()
+	ow.player.position = Vector2(320, 458)
+	await _wait(2.2)
 	check(ow.room_id == "snowdin", "exit zone leads to snowdin")
 
 	# Fleeing NPC in Snowdin.
-	ow.player.position = Vector2(400, 340)
+	ow.player.position = Vector2(430, 330)
 	await _wait(0.3)
 	await _tap_until(func(): return GameState.get_flag("mk_fled", false), 6.0)
 	check(GameState.get_flag("mk_fled", false), "Monster Kid flees in Snowdin")
 
 	# Corridor Frisk pressure.
-	ow.enter_room("corridor", Vector2(480, 300))
+	ow.enter_room("corridor", Vector2(244, 352))
 	await _wait(0.6)
 	await _tap_until(func(): return not Dialog.active and not ow.busy, 8.0)
-	ow.player.position = Vector2(480, 300)
+	check(ow.frisk_actor.visible, "Frisk overworld actor shown in the corridor")
+	ow.player.position = Vector2(344, 340)
 	await _wait(0.5)
 	check(SaveConflict.frisk_pressure > 30.0, "approaching Frisk raises corruption pressure")
 	var boss_req := []
 	ow.boss_requested.connect(func(): boss_req.append(true))
-	ow.player.position = Vector2(500, 292)
+	ow.player.position = Vector2(352, 340)
 	await _wait(0.15)
 	ow.debug_interact("frisk")
 	await _wait(0.3)
@@ -509,6 +515,244 @@ func _test_ending() -> void:
 	await _tap_until(func(): return e2.stage == "summary", 20.0)
 	check(e2.stage == "summary" and GameState.ending == "reset" and not SaveConflict.frisk_erased, "RESET choice keeps Frisk's corrupted save")
 	e2.queue_free()
+	await _wait(0.2)
+	SaveConflict.reset_for_new_game()
+	GameState.new_run()
+
+
+func _test_new_content() -> void:
+	# --- LMMS music (.ogg) + backgrounds + Pixellab assets ---
+	for snd in ["title", "ruins", "snowdin", "waterfall", "hotland", "corridor", "boss_mirror", "boss_interface", "boss_save", "ending", "gameover"]:
+		check(FileAccess.file_exists("res://assets/audio/%s.ogg" % snd), "LMMS music %s.ogg exists" % snd)
+		check(Audio.MUSIC_NAMES.has(snd), "Audio.MUSIC_NAMES has %s" % snd)
+	for rid in Rooms.ROOM_ORDER:
+		var bgp := str(Rooms.get_room(rid).get("bg", ""))
+		check(bgp.begins_with("res://assets/backgrounds/") and FileAccess.file_exists(bgp), "room %s uses a real background image" % rid)
+	check(FileAccess.file_exists("res://assets/backgrounds/raw/Ruins_location_Home.png") and FileAccess.file_exists("res://assets/backgrounds/raw/Last_Corridor_location.png"), "background raw/ originals kept")
+	for dir in ["south", "north", "west", "east"]:
+		for i in 5:
+			check(FileAccess.file_exists("res://assets/player/nova/idle_%s_%d.png" % [dir, i]), "nova idle_%s_%d exists" % [dir, i])
+		for i in 8:
+			check(FileAccess.file_exists("res://assets/player/nova/walk_%s_%d.png" % [dir, i]), "nova walk_%s_%d exists" % [dir, i])
+	for mob in ["froggit", "migosp", "loox", "vegetoid"]:
+		check(ResourceLoader.exists("res://assets/battle/enemies/mob_%s.png" % mob), "pixellab mob_%s.png exists" % mob)
+	for extra in ["res://assets/battle/ui/soul_heart.png", "res://assets/battle/ui/cracked_button.png", "res://assets/battle/items/icon_pie.png", "res://assets/battle/items/icon_noodles.png"]:
+		check(ResourceLoader.exists(extra), "pixellab extra %s exists" % extra.get_file())
+
+	# --- Settings / options menu ---
+	Settings.set_music_volume(0.8)
+	Settings.set_sfx_volume(0.8)
+	Settings.set_fullscreen(false)
+	Settings.set_music_volume(1.7)
+	check(is_equal_approx(Settings.music_volume, 1.0), "music volume clamps to 1.0")
+	Settings.set_sfx_volume(-0.5)
+	check(is_equal_approx(Settings.sfx_volume, 0.0), "sfx volume clamps to 0.0")
+	Settings.set_music_volume(0.8)
+	Settings.set_sfx_volume(0.8)
+	var opt: Control = load("res://scripts/options_menu.gd").new()
+	add_child(opt)
+	var opt_closed := []
+	opt.closed.connect(func(): opt_closed.append(true))
+	opt.open_menu()
+	check(opt.open and opt.visible and opt.rows.size() == 4, "options menu opens with 4 rows")
+	opt.debug_press("right")
+	check(is_equal_approx(Settings.music_volume, 0.9), "options: right raises music volume")
+	opt.debug_press("left")
+	opt.debug_press("left")
+	check(is_equal_approx(Settings.music_volume, 0.7), "options: left lowers music volume")
+	opt.debug_press("down")
+	opt.debug_press("left")
+	check(is_equal_approx(Settings.sfx_volume, 0.7), "options: left lowers SFX volume")
+	opt.debug_press("down")
+	opt.debug_press("interact")
+	check(Settings.fullscreen, "options: interact toggles fullscreen on")
+	opt.debug_press("interact")
+	check(not Settings.fullscreen, "options: interact toggles fullscreen off")
+	opt.debug_press("down")
+	opt.debug_press("interact")
+	check(not opt.open and opt_closed.size() == 1, "options: BACK closes the menu")
+	# Persistence round trip.
+	Settings.set_music_volume(0.6)
+	Settings.set_sfx_volume(0.5)
+	Settings.music_volume = 0.1
+	Settings.load_settings()
+	check(is_equal_approx(Settings.music_volume, 0.6) and is_equal_approx(Settings.sfx_volume, 0.5), "settings persist to disk")
+	Settings.set_music_volume(0.8)
+	Settings.set_sfx_volume(0.8)
+	Settings.set_fullscreen(false)
+	opt.queue_free()
+	await _wait(0.1)
+	check(Audio.music_player != null, "audio player alive after option changes")
+
+	# --- Player Nova SpriteFrames + Frisk overworld actor ---
+	var pl: CharacterBody2D = load("res://scripts/player.gd").new()
+	add_child(pl)
+	await _wait(0.15)
+	var nova: AnimatedSprite2D = pl.get_node_or_null("Nova")
+	check(nova != null and nova.sprite_frames != null, "player uses AnimatedSprite2D Nova")
+	if nova != null:
+		for dir in ["down", "up", "left", "right"]:
+			check(nova.sprite_frames.has_animation("idle_" + dir) and nova.sprite_frames.has_animation("walk_" + dir), "Nova has idle/walk %s" % dir)
+			check(nova.sprite_frames.get_frame_count("idle_" + dir) == 5 and nova.sprite_frames.get_frame_count("walk_" + dir) == 8, "Nova %s frame counts (5 idle, 8 walk)" % dir)
+		check(nova.animation == "idle_down" and nova.is_playing(), "Nova idles facing down")
+		check(nova.sprite_frames.get_frame_texture("idle_down", 0).get_width() == 64, "Nova frame is 64px")
+	pl.set_facing("left")
+	check(nova.animation == "idle_left", "Nova turns left")
+	pl.queue_free()
+	await _wait(0.1)
+	var fa: AnimatedSprite2D = load("res://scripts/frisk_actor.gd").new()
+	add_child(fa)
+	await _wait(0.1)
+	check(fa.scale == Vector2(2, 2), "FriskActor shown at 2x nearest")
+	check(fa.sprite_frames.has_animation("walk_down") and fa.sprite_frames.get_frame_count("walk_down") == 4, "FriskActor walk_down has 4 frames")
+	check(fa.sprite_frames.get_frame_count("walk_left") == 2 and fa.sprite_frames.get_frame_count("walk_right") == 2, "FriskActor side walks have frames")
+	fa.walk("up")
+	check(fa.animation == "walk_up" and fa.is_playing(), "FriskActor walks up")
+	fa.queue_free()
+	await _wait(0.1)
+
+	# --- Puzzles in the 4 chapters (gates block first) ---
+	SaveConflict.reset_for_new_game()
+	GameState.new_run()
+	GameState.set_flag("intro_ruins", true)
+	var ow: Node = preload("res://scenes/Overworld.tscn").instantiate()
+	ow.initial_room = "ruins_entry"
+	ow.initial_spawn = Vector2(320, 280)
+	add_child(ow)
+	await _wait(0.5)
+	# Ruins: runes
+	check(not GameState.get_flag("puzzle_ruins", false), "ruins gate starts sealed")
+	var has_gate_it := false
+	for it in ow.interactables:
+		if str(it.kind) == "gate":
+			has_gate_it = true
+	check(has_gate_it, "sealed exit is an interactable gate")
+	var plates: Array = ow.puzzle.get("plates", [])
+	for k in plates.size():
+		ow.player.position = plates[k]
+		await _wait(0.08)
+		ow.debug_check_plates()
+		await _wait(0.05)
+	check(GameState.get_flag("puzzle_ruins", false), "ruins runes puzzle solves when all plates are stepped on")
+	await _tap_until(func(): return not Dialog.active, 10.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	# Snowdin: lanterns [0,1,0] -> [1,1,1] with lantern_0 then lantern_2
+	ow.enter_room("snowdin", Vector2(320, 300))
+	await _wait(0.6)
+	await _tap_until(func(): return not Dialog.active and not ow.busy, 8.0)
+	ow.debug_skip_busy()
+	await _wait(0.1)
+	check(str(ow.puzzle.get("type", "")) == "lanterns" and ow.puzzle_state.get("on", []) == [0, 1, 0], "snowdin lanterns start at [0,1,0]")
+	ow.debug_interact("lantern_0")
+	await _wait(0.25)
+	check(ow.puzzle_state.get("on", []) == [1, 0, 0], "lantern_0 toggles neighbours -> [1,0,0]")
+	ow.debug_skip_busy()
+	ow.debug_interact("lantern_2")
+	await _wait(0.25)
+	check(GameState.get_flag("puzzle_snowdin", false), "snowdin lanterns reach [1,1,1] and unlock")
+	await _tap_until(func(): return not Dialog.active, 10.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	# Waterfall: chimes order pale -> cyan -> rose
+	ow.enter_room("waterfall", Vector2(320, 250))
+	await _wait(0.6)
+	await _tap_until(func(): return not Dialog.active and not ow.busy, 8.0)
+	ow.debug_skip_busy()
+	await _wait(0.1)
+	check(str(ow.puzzle.get("type", "")) == "chimes", "waterfall room has the chimes puzzle")
+	ow.debug_interact("chime_cyan")
+	await _wait(0.25)
+	check(ow.puzzle_state.get("seq", []).is_empty() and not GameState.get_flag("puzzle_waterfall", false), "wrong chime resets the sequence")
+	ow.debug_skip_busy()
+	ow.debug_interact("chime_pale")
+	await _wait(0.25)
+	ow.debug_skip_busy()
+	ow.debug_interact("chime_cyan")
+	await _wait(0.25)
+	ow.debug_skip_busy()
+	ow.debug_interact("chime_rose")
+	await _wait(0.25)
+	check(GameState.get_flag("puzzle_waterfall", false), "chimes pale/cyan/rose unlock Waterfall")
+	await _tap_until(func(): return not Dialog.active, 10.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	# Hotland: keypad locked until Vegetoid is helped, then 3-1-5
+	ow.enter_room("hotland", Vector2(320, 400))
+	await _wait(0.6)
+	await _tap_until(func(): return not Dialog.active and not ow.busy, 8.0)
+	ow.debug_skip_busy()
+	await _wait(0.1)
+	check(str(ow.puzzle.get("type", "")) == "code", "hotland room has the keypad puzzle")
+	ow.debug_interact("keypad")
+	await _wait(0.3)
+	check(not bool(ow.puzzle_state.get("active", false)), "keypad locked while Vegetoid is not helped")
+	await _tap_until(func(): return not Dialog.active, 10.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	GameState.mark_helped("vegetoid_hotland")
+	ow.debug_rebuild()
+	ow.debug_interact("keypad")
+	await _wait(0.25)
+	check(bool(ow.puzzle_state.get("active", false)), "keypad opens once Vegetoid is helped")
+	for k in 3:
+		ow.debug_press("up")
+	ow.debug_press("right")
+	ow.debug_press("up")
+	ow.debug_press("right")
+	for k in 5:
+		ow.debug_press("up")
+	check(ow.puzzle_state.get("digits", []) == [3, 1, 5], "keypad shows 3-1-5")
+	ow.debug_press("interact")
+	await _wait(0.25)
+	check(GameState.get_flag("puzzle_hotland", false), "code 3-1-5 unlocks the CORE stairs")
+	await _tap_until(func(): return not Dialog.active, 10.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	# Options open from the overworld with X when nothing is nearby.
+	ow.player.position = Vector2(320, 320)
+	ow.nearest = {}
+	await _wait(0.15)
+	ow.options.open_menu()
+	check(ow.options.open, "options menu opens from the overworld")
+	ow.debug_close_overlays()
+	await _wait(0.15)
+	check(not ow.options.open, "overworld options closes")
+	ow.queue_free()
+	await _wait(0.2)
+	SaveConflict.set_frisk_pressure(0.0)
+
+	# --- Animated Frisk in the boss fight ---
+	GameState.new_run()
+	SaveConflict.reset_for_new_game()
+	var boss: Node = preload("res://scenes/BossFrisk.tscn").instantiate()
+	boss.start_phase = 1
+	boss.debug_no_attacks = true
+	add_child(boss)
+	await _wait(0.4)
+	var p0: Dictionary = boss._frisk_anim_pose(0.0)
+	var p1: Dictionary = boss._frisk_anim_pose(0.7)
+	var p2: Dictionary = boss._frisk_anim_pose(1.9)
+	check(absf(float(p0.torso_y) - float(p1.torso_y)) > 0.05, "Frisk combat idle breathes (torso moves)")
+	check(absf(float(p0.head_y) - float(p1.head_y)) > 0.05 and absf(float(p0.head_rot) - float(p2.head_rot)) > 0.005, "Frisk combat idle: head bobs and tilts")
+	check(absf(float(p0.legs_x) - float(p2.legs_x)) > 0.05 and absf(float(p0.torso_rot) - float(p1.torso_rot)) > 0.002, "Frisk combat idle: legs and torso sway")
+	boss.queue_free()
+	await _wait(0.2)
+
+	# --- Death window: timeline conflict + "But it refused." ---
+	GameState.new_run()
+	SaveConflict.reset_for_new_game()
+	var go: Control = load("res://scripts/game_over.gd").new()
+	var go_done := []
+	go.done.connect(func(): go_done.append(true))
+	add_child(go)
+	await _wait(1.3)
+	check(go._conflict_started, "death window starts the timeline conflict")
+	check(SaveConflict.in_conflict, "SaveConflict timeline conflict is running during the death window")
+	check(Audio.music_name == "gameover", "death window plays the LMMS gameover theme")
+	await _wait_until(func(): return go_done.size() == 1, 8.0)
+	check(go_done.size() == 1 and go._finished and go._refuse_played, "death window reaches 'But it refused.' and finishes")
+	go.queue_free()
 	await _wait(0.2)
 	SaveConflict.reset_for_new_game()
 	GameState.new_run()
