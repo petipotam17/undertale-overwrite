@@ -150,13 +150,14 @@ func _player_turn() -> Dictionary:
 					if not c.is_empty():
 						return c
 			state = State.MENU
-			line_text = ""
+			line_text = ("* %s is calm. You can SPARE it now." % str(enemy.get("name", "The monster"))) if enemy_calmed else ""
 		queue_redraw()
 	return {}
 
 
 func _submenu_act() -> Dictionary:
 	state = State.ACT_SUB
+	line_text = ""
 	sub_title = "ACT"
 	sub_items = ["Check", "Talk", "OVERWRITE"]
 	for extra in enemy.get("acts", []):
@@ -173,6 +174,7 @@ func _submenu_act() -> Dictionary:
 
 func _submenu_item() -> Dictionary:
 	state = State.ITEM_SUB
+	line_text = ""
 	sub_title = "ITEM"
 	sub_items = GameState.items.duplicate()
 	sub_items.append("BACK")
@@ -186,6 +188,7 @@ func _submenu_item() -> Dictionary:
 
 func _submenu_mercy() -> Dictionary:
 	state = State.MERCY_SUB
+	line_text = ""
 	sub_title = "MERCY"
 	sub_items = ["Spare", "Flee"]
 	var picked: Dictionary = await _submenu_loop()

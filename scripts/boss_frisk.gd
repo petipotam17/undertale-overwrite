@@ -970,7 +970,7 @@ func _draw() -> void:
 		UiKit.draw_text(self, Vector2(478, 44), "THE MIRROR", 11, UiKit.GREY)
 	else:
 		UiKit.draw_hp_bar(self, Vector2(478, 18), boss_hp - P2_FLOOR, 80, 120)
-		UiKit.draw_text(self, Vector2(478, 44), "INTERFACE THEFT  (OVERWRITE %d/3)" % overwrite_meter, 11, UiKit.GREY)
+		UiKit.draw_text(self, Vector2(478, 44), "INTERFACE THEFT", 11, UiKit.GREY)
 
 	if damage_number_time > 0.0:
 		var rise := (0.9 - damage_number_time) * 20.0
@@ -991,7 +991,7 @@ func _draw() -> void:
 				UiKit.draw_heart(self, Vector2(box.position.x + 16, box.position.y + 42 + i * 22), UiKit.RED, 2)
 	if state == State.LOAD_GRAB:
 		_draw_load_grab()
-	if line_text != "" and state != State.VICTORY and state != State.LOSE:
+	if line_text != "" and state != State.VICTORY and state != State.LOSE and state != State.LOAD_GRAB:
 		_draw_wrapped(line_text, box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.WHITE if phase == 1 else Color(1.0, 0.88, 0.88))
 	if state == State.ACT_SUB or state == State.ITEM_SUB or state == State.MERCY_SUB:
 		_draw_submenu()
@@ -1074,8 +1074,8 @@ func _draw_load_grab() -> void:
 	draw_rect(br, Color(0.1, 0.02, 0.02))
 	var prog := clampf(load_t / load_duration, 0.0, 1.0)
 	draw_rect(Rect2(br.position.x, br.end.y - 5, br.size.x * prog, 5), Color(1.0, 0.2, 0.2))
-	UiKit.draw_text(self, Vector2(br.position.x + 14, br.position.y + 27), "LOAD  [%d/%d]" % [load_grab, load_need], 17, UiKit.YELLOW if int(time * 10) % 2 == 0 else UiKit.ORANGE)
-	UiKit.draw_text_center(self, Vector2(320, 84), "MASH Z / ENTER TO TEAR THE CURSOR AWAY FROM LOAD!", 14, UiKit.WHITE, true)
+	UiKit.draw_text(self, Vector2(br.position.x + 12, br.position.y + 27), "LOAD [%d/%d]" % [load_grab, load_need], 16, UiKit.YELLOW if int(time * 10) % 2 == 0 else UiKit.ORANGE)
+	UiKit.draw_text(self, Vector2(box.position.x + 18, box.position.y + 34), "MASH Z / ENTER TO TEAR THE CURSOR AWAY FROM LOAD!", 16, UiKit.WHITE)
 
 
 func _draw_bullet(b: Dictionary, shake: Vector2) -> void:

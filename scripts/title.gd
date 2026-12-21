@@ -19,7 +19,13 @@ func _ready() -> void:
 		menu_items.append("CONTINUE")
 	menu_items.append("QUIT")
 	selected = 0
-	Glitch.pulse(0.5, 0.6)
+	# The title screen stays almost clean; the corruption belongs to the world.
+	Glitch.base_override = 0.05
+	Glitch.pulse(0.3, 0.35)
+
+
+func _exit_tree() -> void:
+	Glitch.base_override = -1.0
 
 
 func _process(delta: float) -> void:
@@ -90,6 +96,7 @@ func _draw() -> void:
 
 	UiKit.draw_text_center(self, Vector2(320, 458), "Z / ENTER: confirm    ARROWS / ZQSD (AZERTY) / WASD: move    X: back", 11, UiKit.DIM)
 	if SaveConflict.frisk_erased:
-		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: ERASED", 11, UiKit.CYAN)
+		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: ERASED", 12, UiKit.CYAN)
 	else:
-		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: %s" % SaveConflict.frisk_stats_line(), 11, Color(1.0, 0.3, 0.3, 0.75))
+		var flick := 0.55 + 0.25 * absf(sin(time * 3.0))
+		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: %s" % SaveConflict.frisk_stats_line(), 12, Color(1.0, 0.35, 0.35, flick))

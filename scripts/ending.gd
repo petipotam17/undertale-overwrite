@@ -21,6 +21,8 @@ func _ready() -> void:
 	Audio.stop_music()
 	Audio.play_music("title")
 	GameState.time_running = false
+	# The finale reads clearly: the corruption belongs to the fight, not the choice.
+	Glitch.base_override = 0.06
 	_rng.seed = 991
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 20
@@ -108,7 +110,7 @@ func _draw() -> void:
 			y = _draw_wrapped_center(str(l.get("text", "")), y, 16, Color(0.92, 0.92, 0.92), 640.0 - 120.0)
 			y += 8.0
 		# Options.
-		var oy := 320.0
+		var oy := 372.0
 		for i in options.size():
 			var cx := 180.0 + i * 280.0
 			var active := i == selected
@@ -118,8 +120,8 @@ func _draw() -> void:
 			draw_rect(Rect2(boxr.position.x, boxr.position.y, boxr.size.x, 3), col if active else UiKit.DIM)
 			draw_rect(Rect2(boxr.position.x, boxr.end.y - 3, boxr.size.x, 3), col if active else UiKit.DIM)
 			UiKit.draw_text_center(self, Vector2(cx, oy + 4), str(options[i]), 19, col)
-			var desc := "Free the timeline. Give the Underground a real chance." if i == 0 else "Risk it all. Let the world begin again — with him still in it."
-			UiKit.draw_text_center(self, Vector2(cx, oy + 28), desc.substr(0, 34), 11, UiKit.GREY)
+			var desc := "Free the timeline. Real hope." if i == 0 else "Start over. Frisk stays."
+			UiKit.draw_text_center(self, Vector2(cx, oy + 28), desc, 12, UiKit.GREY)
 			if active:
 				UiKit.draw_heart(self, Vector2(cx - 118, oy - 2), UiKit.RED, 2)
 		UiKit.draw_text_center(self, Vector2(320, 448), "LEFT / RIGHT: choose    Z / ENTER: confirm", 12, UiKit.DIM)

@@ -73,7 +73,7 @@ func _update_particles(delta: float) -> void:
 
 
 func _sat_factor() -> float:
-	return clampf(0.34 + 0.66 * (SaveConflict.determination_stability / 100.0), 0.0, 1.0)
+	return clampf(0.55 + 0.45 * (SaveConflict.determination_stability / 100.0), 0.0, 1.0)
 
 
 func _c(key: String, fallback: String = "ffffff") -> Color:

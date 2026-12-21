@@ -206,11 +206,13 @@ func suppress(seconds: float) -> void:
 
 func get_corruption() -> float:
 	## 0..1: drives the VHS shader and the overworld palette.
-	var from_stability := (100.0 - determination_stability) / 100.0 * 0.40
+	## A fresh run is only slightly unstable; low stability and Frisk's presence
+	## (frisk_pressure) make the glitches grow. The starting value is ~0.07.
+	var from_stability := clampf((50.0 - determination_stability) / 50.0, 0.0, 1.0) * 0.22
 	var from_pressure := frisk_pressure / 100.0 * 0.85
 	var supp := 0.0
 	if suppression > 0.0:
-		supp = 0.22 * (suppression / suppression_max)
+		supp = 0.20 * (suppression / suppression_max)
 	return clampf(from_stability + from_pressure - supp, 0.0, 1.0)
 
 

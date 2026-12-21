@@ -10,7 +10,7 @@ const ROOMS := {
 		"id": "ruins_entry",
 		"chapter": 1,
 		"name": "The Ruins — The Silence",
-		"palette": {"bg": "120e0a", "floor": "3a2e24", "floor2": "33281f", "wall": "1d1611", "accent": "6b5a45", "detail": "8a7458"},
+		"palette": {"bg": "1b1322", "floor": "453461", "floor2": "3c2c56", "wall": "2b2140", "accent": "9a7cc4", "detail": "c4a8e8"},
 		"floor_rect": Rect2(24, 24, 592, 432),
 		"walls": [Rect2(0, 0, 640, 24), Rect2(0, 0, 24, 480), Rect2(616, 0, 24, 480), Rect2(0, 456, 280, 24), Rect2(360, 456, 280, 24)],
 		"spawn": Vector2(320, 92),
@@ -49,7 +49,7 @@ const ROOMS := {
 			},
 		],
 		"items": [
-			{"id": "burnt_pie", "pos": Vector2(261, 204), "name": "Burnt Pie", "texture": "res://assets/battle/ui/pie_placeholder.png",
+			{"id": "burnt_pie", "pos": Vector2(261, 204), "name": "Burnt Pie", "texture": "",
 				"lines": [
 					{"text": "A pie sits on the table. It is burnt all the way through.", "effect": "none"},
 					{"text": "Toriel used to bake these. The oven is still warm. Nobody came back to turn it off.", "effect": "none"},

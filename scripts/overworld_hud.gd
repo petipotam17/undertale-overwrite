@@ -45,7 +45,9 @@ func _process(delta: float) -> void:
 	if _stability_flash > 0.0:
 		_stability_flash = maxf(0.0, _stability_flash - delta)
 	_display_stability = lerpf(_display_stability, SaveConflict.determination_stability, clampf(delta * 4.0, 0.0, 1.0))
-	_banner_t += delta
+	# Hold the chapter banner while a dialogue box is open so they never overlap.
+	if not Dialog.active:
+		_banner_t += delta
 	queue_redraw()
 
 
@@ -76,7 +78,7 @@ func _draw() -> void:
 		UiKit.draw_text(self, Vector2(px, 465), prompt_text, 15, UiKit.WHITE, true)
 
 	# --- Chapter banner ---
-	if _banner_t < _banner_duration:
+	if _banner_t < _banner_duration and not Dialog.active:
 		var t := _banner_t
 		var a := 1.0
 		if t < 0.45:

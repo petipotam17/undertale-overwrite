@@ -70,7 +70,9 @@ static func draw_text(ci: CanvasItem, pos: Vector2, text: String, size: int = 16
 
 ## Draw a centered text (pos.x is the center).
 static func draw_text_center(ci: CanvasItem, pos: Vector2, text: String, size: int = 16, color: Color = WHITE, outline: bool = false) -> void:
-	draw_text(ci, pos, text, size, color, outline, HORIZONTAL_ALIGNMENT_CENTER, 640.0)
+	# Godot draws centered text inside a box of `width` starting at pos.x, so
+	# shift the origin to x=0 to center on the 640px screen.
+	draw_text(ci, Vector2(pos.x - 320.0, pos.y), text, size, color, outline, HORIZONTAL_ALIGNMENT_CENTER, 640.0)
 
 
 ## Draw the 5x5 pixel-art heart (red soul) without textures. `big` doubles it.
