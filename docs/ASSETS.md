@@ -158,35 +158,47 @@ n'y a pas de tuile de glitch Pixellab dédiée (le glitch est produit par le sha
 
 ## Audio (`assets/audio/`)
 
-- **Musiques : 11 fichiers `.ogg` rendus avec LMMS 1.2.2 via le MCP lmms** (composées par script :
-  accords, mélodies, arpèges, basses, batterie, boucles de 8 ou 16 mesures ; sortie WAV de
-  `lmms_render` puis conversion OGG Vorbis avec `libsndfile`, fondu d'entrée 4 ms pour supprimer
-  le clic de démarrage du rendu et crête ramenée sous −3,7 dBFS avant encodage).
+- **Musiques : 11 fichiers `.ogg` rendus avec LMMS 1.2.2 via le MCP lmms** (v2, `tools/compose_lmms2.py`
+  réorchestre les mélodies/progressions de `tools/compose_lmms.py` ; boucles de 8 ou 16 mesures ;
+  sortie WAV de `lmms_render`, puis conversion OGG Vorbis avec `libsndfile` : fondu d'entrée 4 ms,
+  nivellement de loudness par soft-clip tanh pour les mixes clairs, crête ramenée à 0,62 avant encodage).
 
-  | Morceau | Instrumentation | Durée | Peak / RMS mesurés (ogg) | Silence tête/queue |
+  Instrumentation v2 : `sf2player` + soundfont **UNDERTALE Soundfont 2.sf2** (local, non inclus au
+  dépôt : `~/Documents/lmms/samples/soundfonts/`, 498 presets, gain 3) pour piano (patch 29), cordes
+  (48), chœur (10), basse (14/35), scie (6), carré (80), glockenspiel (32), xylo (25), tubulaire (44),
+  cuivres (3) et kit de batterie (banque 128, patch 0) ; `LB302` (basse drive), `kicker` (kick/hat/
+  snare/shaker/rim) et `Nescaline` (secours 8 bits) restent utilisés là où ils sonnent le mieux.
+  Chaque thème a 6 à 8 pistes : nappe (cordes + chœur), accords/arpège (piano/glock), basse, lead 1,
+  contre-chant lead 2, accents (cuivres/tubulaire) et percussion légère ; vélocités nuancées par
+  temps (temps fort +, contretemps −, variation déterministe) et couches ajoutées en 2e moitié.
+
+  | Morceau | Instrumentation retenue | Durée | Peak / RMS mesurés (ogg) | Silence tête/queue |
   | --- | --- | --- | --- | --- |
-  | `title` | mallets + nappe + arpège + basse | 46,83 s | −2,9 / −19,0 dB | 0 / 0 ms |
-  | `ruins` | mallets, nappe, basse, piano | 39,18 s | −2,9 / −19,0 dB | 0 / 0 ms |
-  | `snowdin` | mallets (cloches + arpège), basse, kick/snare/shaker | 31,47 s | −1,5 / −14,6 dB | 0 / 0 ms |
-  | `waterfall` | cloches, arpège, nappe, basse | 41,74 s | −2,0 / −17,2 dB | 0 / 0 ms |
-  | `hotland` | leads carrés + Nescaline, basse drive, arpège, batterie | 29,09 s | −1,3 / −14,0 dB | 0 / 0 ms |
-  | `corridor` | orgue + nappes, basse, cloches, kick cardiaque | 40,85 s | −2,3 / −16,2 dB | 0 / 0 ms |
-  | `boss_mirror` (phase 1) | basse drive, lead carré, arpège, batterie | 25,60 s | −1,2 / −13,1 dB | 0 / 0 ms |
-  | `boss_interface` (phase 2) | arpège 16es, lead doublé, leads, batterie dense | 23,41 s | −0,6 / −12,0 dB | 0 / 0 ms |
-  | `boss_save` (phase 3) | riff 16es, lead doublé, cloches, kick 8es, charley 16es | 21,57 s | −0,8 / −11,3 dB | 0 / 0 ms |
-  | `ending` | piano, cordes, harpe, basse, cloches | 43,64 s | −2,1 / −18,5 dB | 0 / 0 ms |
-  | `gameover` | cloches creuses, nappe sombre | 30,00 s | −4,3 / −16,4 dB | 0 / 0 ms |
+  | `title` | piano lead + glock contre-chant, nappe chœur + cordes, piano arpège, basse sf2, accents tubulaires | 46,83 s | −4,4 / −23,1 dB | 1 / 0 ms |
+  | `ruins` | piano lead + piano arpège, cordes + chœur, basse ronde sf2, glock contre-chant, accents cuivres | 39,18 s | −3,9 / −20,4 dB | 1 / 0 ms |
+  | `snowdin` | glock lead + xylo contre-chant, piano arpège, cordes, chœur, basse sf2, batterie légère | 31,47 s | −3,6 / −16,8 dB | 0 / 0 ms |
+  | `waterfall` | glock lead + cloches tubulaires, chœur + cordes, arpège glock, basse sf2, piano doux | 41,74 s | −4,1 / −21,1 dB | 1 / 0 ms |
+  | `hotland` | scie lead + carré contre-chant, arpège carré, basse LB302 drive, stab cuivres, nappe chœur, batterie | 29,09 s | −2,3 / −18,0 dB | 0 / 0 ms |
+  | `corridor` | cloche tubulaire lead + glock réponses, chœur + cordes, basse sf2, nappes cuivres, kick cardiaque/rim | 40,85 s | −4,2 / −21,8 dB | 0 / 0 ms |
+  | `boss_mirror` (phase 1, 150 bpm) | scie lead + carré contre-chant, arpège carré, basse acid LB302, nappe cordes, coups cuivres, batterie drive | 25,60 s | −1,9 / −17,0 dB | 0 / 0 ms |
+  | `boss_interface` (phase 2, 164 bpm) | idem + arpège glock, chœur + cordes, stabs cuivres toutes les 2 mesures, charley/shaker plus denses | 23,41 s | −1,0 / −15,0 dB | 0 / 0 ms |
+  | `boss_save` (phase 3, 178 bpm) | scie + contre-chant + cloches glock + accents tubulaires, cordes + chœur + cuivres, basse 16es, batterie complète | 21,57 s | −1,1 / −13,8 dB | 0 / 0 ms |
+  | `ending` | piano lead + halo glock/chœur, harpe (piano), cordes, basse sf2 | 43,64 s | −4,2 / −22,4 dB | 1 / 0 ms |
+  | `gameover` | chœur + cordes sombres, cloche tubulaire lead, écho glock, basse lente | 30,00 s | −4,4 / −23,9 dB | 0 / 0 ms |
 
-  Bouclage : la coupe tombe sur la frontière de mesure (8 ou 16 mesures), la dernière
-  échantillon correspond au début de la boucle suivante ; `Audio.gd` force `loop = true` sur les
+  Montée en tension du boss : trois thèmes distincts joués phase par phase ; le BPM monte
+  150 → 164 → 178 et chaque phase ajoute des couches (phase 1 : 6 pistes, phase 2 : 9, phase 3 : 11)
+  et de la densité rythmique ; le RMS mesuré suit : −17,0 → −15,0 → −13,8 dB.
+
+  Bouclage : la coupe tombe sur la frontière de mesure (8 ou 16 mesures), le dernier échantillon
+  correspond au début de la boucle suivante ; `Audio.gd` force `loop = true` sur les
   `AudioStreamOggVorbis` et relance aussi le morceau sur `finished`.
 
-  Plugins LMMS utilisés : `malletsstk` (cloches, piano, harpe), `organic` (nappes, orgue, cordes),
-  `tripleoscillator` (lead carré), `Nescaline` (leads 8 bits), `LB302` (basses), `kicker`
-  (batterie). Dans cette installation, `OpulenZ` (OPL2), `BitInvader`, `watsyn`, `vibedstrings`,
-  `sf2player`, `Drumsynth` et le rendu headless sortent un signal silencieux (−91 dB) ou refusent
-  leurs presets : tous les rôles ont été remappés sur les plugins mesurés audibles (crête et RMS
-  vérifiés sur chaque morceau et sur des stems).
+  Plugins testés dans cette installation : audibles = `sf2player` (avec soundfont), `malletsstk`,
+  `organic`, `tripleoscillator`, `Nescaline`, `LB302`, `kicker`, `papu`, `sid`, `sfxr`, `monstro`,
+  `zynaddsubfx` (faible) ; muets ou refusés = `sf2player` sans src, `OpulenZ`, `BitInvader`, `watsyn`,
+  `vibedstrings`, `Drumsynth`, `gigplayer`, presets `.xiz` ZynAddSubFX. Les rôles muets ont été
+  remappés sur des timbres audibles proches (voir ci-dessus).
 
 - **SFX : 20 WAV synthétisés** (`tools/generate_audio.py`, conservés) : `blip`, `blip_low`,
   `select`, `confirm`, `cancel`, `hit`, `hurt`, `slash`, `spare`, `heal`, `save`, `overwrite`,
