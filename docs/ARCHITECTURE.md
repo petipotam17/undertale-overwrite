@@ -16,11 +16,12 @@ UndertaleAfter/
 ├── autoloads/                    singletons (ordre de chargement = project.godot)
 │   ├── GameState.gd              stats joueur, items, flags, checkpoint, to_save_dict/apply_save_dict
 │   ├── SaveConflict.gd           Dual-SAVE, stability, pressure, corruption, interférence, conflit, erase/reset
-│   ├── Audio.gd                  musiques (boucle) + SFX (bus + volume par nom)
+│   ├── Settings.gd               volumes musique/SFX + plein écran, persistés dans user://settings.cfg
+│   ├── Audio.gd                  musiques .ogg LMMS (boucle) + SFX WAV (round-robin, volumes Settings)
 │   ├── Glitch.gd                 intensité globale du post-process (pulse, boost, base_override)
 │   └── Dialog.gd                 façade de dialogue (box, say(), corrupt_text())
 ├── data/
-│   ├── rooms.gd                  class_name Rooms — 5 rooms (palettes, props, NPC, SAVE, échos, items, sorties)
+│   ├── rooms.gd                  class_name Rooms — 5 rooms (fond réel, blockers, énigmes, NPC, SAVE, échos, items, sorties)
 │   ├── enemies.gd                class_name Enemies — 4 ennemis secondaires (stats, ACT, attaques, dialogues)
 │   └── story.gd                  class_name Story — chapitres, textes d'intro, Sans, fin, boss
 ├── scenes/                       .tscn minimales
@@ -33,9 +34,11 @@ UndertaleAfter/
 ├── scripts/
 │   ├── main.gd                   états Title/Overworld/Battle/Boss/Ending, Game Over, reload, --start-at, --tour
 │   ├── title.gd                  logo, sous-titre OVERWRITE/CONFLICT, menu BEGIN/CONTINUE/QUIT
-│   ├── overworld.gd              déplacement/collisions, interactions, échos, SAVE, NPC, pression, sorties
-│   ├── player.gd                 CharacterBody2D du joueur (anim 4 directions, collisions)
-│   ├── room_renderer.gd          class_name RoomRenderer — dessin procédural de la room + corruption + fantômes
+│   ├── overworld.gd              déplacement/collisions, interactions, énigmes, échos, SAVE, NPC, pression, sorties
+│   ├── player.gd                 CharacterBody2D du joueur — AnimatedSprite2D « Nova » (Pixellab, idle/walk 4 dirs, 64×64)
+│   ├── frisk_actor.gd            AnimatedSprite2D Frisk overworld (sprites d'origine 2×, idle/walk 4 dirs)
+│   ├── options_menu.gd           panneau OPTIONS (volumes, plein écran, retour)
+│   ├── room_renderer.gd          class_name RoomRenderer — fond réel + shader, énigmes, sorties scellées, PNJ, échos, corruption
 │   ├── overworld_hud.gd          stabilité, prompt d'interaction, bannière de chapitre
 │   ├── dialog_box.gd             boîte de dialogue machine à écrire (portraits, blips, texte glitché)
 │   ├── save_panel.gd             panneau SAVE instable (bascule vers les stats de Frisk, interférence)
@@ -46,15 +49,18 @@ UndertaleAfter/
 │   ├── ui_kit.gd                 class_name UiKit — couleurs, police pixel, draw_text(_center), cœur, boîte, barre HP
 │   └── glitch_layer.gd           ColorRect plein écran → shader VHS
 ├── shaders/
-│   └── vhs_glitch.gdshader       déchirures, aberration chromatique, scanlines, grain, vignette
+│   ├── vhs_glitch.gdshader       déchirures, aberration chromatique, scanlines, grain, vignette
+│   └── room_bg.gdshader          corruption du décor (corrupt, sat, t, seed) selon stabilité/pression
 ├── assets/                       voir docs/ASSETS.md
-├── screenshots/                  34 PNG 1280×960 générés par --tour
+├── screenshots/                  46 PNG 1280×960 générés par --tour
 ├── tests/
 │   ├── TestRunner.tscn
-│   └── test_runner.gd            suite headless (262 assertions)
+│   └── test_runner.gd            suite headless (401 assertions)
 └── tools/
     ├── cut_frisk_sheet.py        découpe la spritesheet de Frisk en 17 PNG
-    └── generate_audio.py         synthétise les 29 WAV
+    ├── process_backgrounds.py    retraite les captures raw/ en décors 1280×960 vieillis/glitchés
+    ├── extract_nova.py           recadre les frames Pixellab de Nova (84×84 → 64×64)
+    └── generate_audio.py         synthétise les 20 WAV SFX (musiques : .ogg LMMS)
 ```
 
 ## Branchement des événements
@@ -142,11 +148,57 @@ PHASE3(13), VICTORY(14), LOSE(15)`.
 - `_draw_frisk()` assemble les parties découpées (`_load_frisk_parts`) : tête (11 expressions),
   torse (plain/knife/wound), jambes a/b, couteau, avec flash, shake et jitter de glitch.
 
-## Sprites de Frisk en combat
+## Sprites de Frisk en combat (animés)
 
 Spritesheet source : `assets/battle/boss/frisk_parts_sheet_original.png` (419×316). Découpée par
 `tools/cut_frisk_sheet.py` en 17 PNG dans `assets/battle/boss/frisk_parts/` (dimensions et alignement
 dans `docs/ASSETS.md`). Alignement : tête en (0,0), torse en (4,52), jambes en (6 ou 10,100).
+Animation : `_frisk_anim_pose(t)` calcule par frame les offsets/rotations des jambes, du torse, de
+la tête et du couteau (respiration, sway, lunge d'attaque, dégâts, soin avec rebond `FRISK_ITEM`,
+LOSE, VICTORY, secousses phase 2, dérive phase 3) ; `_draw_frisk_part()` applique la rotation
+autour des pivots (hanches/cou). `_draw_frisk()` est appelé en 2× (320, −8) et (72, 36) en phase 3.
+
+Frisk en overworld : `scripts/frisk_actor.gd` (`AnimatedSprite2D`, 8 animations, échelle ×2,
+nearest) à partir de `assets/overworld/frisk/` ; utilisé pour Frisk du couloir, le fantôme des échos
+et les apparitions (remplace l'ancien dessin procédural).
+
+## Décor, shader et collisions
+
+`scripts/room_renderer.gd` crée un `ColorRect` `bg_rect` (`z_index=-10`) avec
+`shaders/room_bg.gdshader` (uniforms `bg_tex`, `corrupt`, `sat`, `t`, `seed`), alimenté par l'image
+de la room (`Rooms.rooms[id].bg`, PNG 1280×960 issu de `tools/process_backgrounds.py`) ; le reste
+(runes, lanternes, chimes, keypad, sorties scellées, PNJ, objets, échos, particules) est dessiné
+par-dessus dans `_draw()`. Les collisions sont les `blockers` de `data/rooms.gd` (murs, obstacles
+alignés sur les décors) + la barrière des sorties scellées + les PNJ (retirés quand a.h.p. est aidé).
+
+## Énigmes (`overworld.gd`, `data/rooms.gd`)
+
+Chaque room (sauf le couloir) a un `puzzle` : `{type, flag, hint, ...}`. Types : `runes` (3 plaques
+à activer en marchant dessus, `_check_plates`/`debug_check_plates`), `lanterns` (3 interrupteurs qui
+basculent aussi leurs voisins, cible `[1,1,1]`), `chimes` (séquence `order`, une erreur remet la
+séquence à zéro), `code` (pavé 3 chiffres `code`, `_code_input_frame`/`_code_input` ; verrouillé
+tant que `vegetoid_hotland` n'est pas aidé). La résolution (`_solve_puzzle`) pose le flag, +5 de
+stabilité, reconstruit collisions/interactables et affiche `solved_lines`. Les sorties portent un
+`gate` (flag requis) ; sinon `_do_gate` affiche « THE WAY IS SEALED » + l'indice. Pendant la saisie
+du code, `_process` appelle `_code_input_frame()` et n'accepte plus les déplacements du joueur.
+
+## Options (`Settings`, `options_menu.gd`)
+
+`autoloads/Settings.gd` : `music_volume`, `sfx_volume`, `fullscreen`, `load_settings()`,
+`save_settings()` (`user://settings.cfg`), `set_*` (clamp + apply + save), `apply()` (met à jour
+`Audio.apply_volumes()` et le mode fenêtre, sans effet en headless). `scripts/options_menu.gd` :
+overlay OPTIONS (4 lignes), `open_menu()`, `close_menu()`, `_adjust()`, `debug_press()` pour les
+tests ; ouvert par `title.gd` (item OPTIONS) et par `overworld.gd` (touche `cancel` quand
+`nearest` est vide).
+
+## Audio (`.ogg` LMMS + WAV SFX)
+
+`autoloads/Audio.gd` : `MUSIC_NAMES` (11 noms), `_load_stream(name)` essaie `.ogg` puis `.wav`,
+force `loop` sur `AudioStreamOggVorbis`, `play_music(name)` (relance aussi sur `finished`),
+`play_sfx(name, db)` (round-robin 6 players), `apply_volumes()` (base −9 dB musique + `Settings`).
+Musiques : `title`, `ruins`, `snowdin`, `waterfall`, `hotland`, `corridor`, `boss_mirror`,
+`boss_interface`, `boss_save`, `ending`, `gameover` (ce dernier joué par `game_over.gd` ;
+`corridor` par le chapitre V via `Story.CHAPTERS[5].music`).
 
 ## Tour de captures (`--tour`)
 
@@ -155,5 +207,6 @@ avec FIGHT, ACT > OVERWRITE, MERCY > SPARE, Snowdin, Waterfall, Hotland/Sans, Co
 fin) en pilotant le jeu avec `Input.parse_input_event` (événements d'action) et en attendant les états
 (le timing de la barre de visée est piloté par `boss.aim_x`). Chaque capture attend
 `RenderingServer.frame_post_draw` (avec délai de garde de 900 ms) puis lit la texture du viewport
-(1280×960) et l'écrit dans `screenshots/`. Sous macOS, lancer avec `--write-movie` pour empêcher le
+(1280×960) et l'écrit dans `screenshots/`. Le tour couvre 46 captures (01 → 36, dont options 01b,
+énigmes 03b/03c/15b/17b/17c/19a–19d, et la fenêtre de mort 35/36 via `bd.debug_hurt(99)`). Sous macOS, lancer avec `--write-movie` pour empêcher le
 gel du rendu quand la fenêtre est masquée.

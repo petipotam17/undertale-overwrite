@@ -86,20 +86,123 @@ Alignement d'assemblage dans `boss_frisk.gd::_draw_frisk()` : tête à (0, 0), t
 jambes à (6 ou 10, 100). Le découpage a été vérifié visuellement (transparence et alignement) et
 est utilisé pour le portrait de combat, le dialogue du boss et le Game Over.
 
-## Audio (`assets/audio/`, 29 WAV, synthétisés)
+## Décors réels (`assets/backgrounds/`)
 
-Aucun son dans les assets d'origine. `tools/generate_audio.py` synthétise (Python stdlib, `wave`)
-tous les WAV :
+Les décors ne sont plus dessinés en code : ce sont de vraies captures de pièces d'Undertale
+(640×480, PNG) récupérées sur **undertale.wiki** (pages de lieux : Ruins, Snowdin, Waterfall,
+Hotland, CORE, Last Corridor, New Home) et conservées telles quelles dans
+`assets/backgrounds/raw/` (non modifié, 17 captures ; les photos « 10th anniversary » de stream
+ont été écartées).
 
-- Musiques en boucle : `title.wav` (21,8 s), `ruins.wav` (19,2 s), `snowdin.wav` (15,4 s),
-  `waterfall.wav` (19,2 s), `hotland.wav` (17,9 s), `boss_mirror.wav` (12,2 s),
-  `boss_interface.wav` (12,8 s), `boss_save.wav` (10,2 s), `ending.wav` (20,5 s).
-- SFX : `blip`, `blip_low`, `select`, `confirm`, `cancel`, `hit`, `hurt`, `slash`, `spare`, `heal`,
-  `save`, `overwrite`, `glitch`, `crack`, `dust`, `encounter`, `frisk_item`, `gameover`, `refuse`,
-  `choir`.
-- `autoloads/Audio.gd` : 1 `AudioStreamPlayer` musique (relancé à `finished`, volume −9 dB) + 6
-  `AudioStreamPlayer` SFX en round-robin (volume par défaut −4 dB, réglable par `play_sfx(name, db)`),
-  cache de streams, sourdine `muted`, `play_music(name)` / `play_sfx(name, db)` / `stop_music()`.
+| Room / écran | Capture source (`raw/`) | Sortie (`assets/backgrounds/`) |
+| --- | --- | --- |
+| Ruines (`ruins_entry`) | `Ruins_location_Home.png` | `ruins_entry.png` |
+| Snowdin (`snowdin`) | `Snowdin_Town_location.png` | `snowdin.png` |
+| Waterfall (`waterfall`) | `Waterfall_location_crystal.png` | `waterfall.png` |
+| Hotland / CORE (`hotland`) | `Hotland_location.png` | `hotland.png` |
+| Dernier Couloir (`corridor`) | `Last_Corridor_location.png` | `corridor.png` |
+| Titre | `Ruins_location_beginning.png` | `title_ruins.png` |
+| Épilogue | `New_Home_location_Throne_Room.png` | `ending_hall.png` |
+
+Captures gardées comme variantes de rechange (non utilisées en jeu) : `CORE_location.png`,
+`CORE_location_Branch.png`, `Hotland_location_Core_View.png`, `New_Home_location.png`,
+`Snowdin_Forest_location.png`, `Waterfall_location_Bridge.png`, `Waterfall_location_Hallway.png`,
+`Ruins_location_Home.png` (double). Aucun décor de salle du trône séparé n'existe dans le jeu :
+l'écran de fin réutilise `New_Home_location_Throne_Room.png`. Le CORE n'a pas de room jouable
+propre : le chapitre IV joue Hotland et sa sortie mène au Dernier Couloir.
+
+**Licence** : Undertale © Toby Fox. Projet fan, non commercial, aucune image revendue ni
+redistribuée comme asset original ; les captures servent d'hommage/référence. Le code, les textes,
+les musiques et les sprites Pixellab sont originaux.
+
+**Retraitement** (`tools/process_backgrounds.py`, déterministe par room, x2 nearest → 1280×960) :
+désaturation (0.64), contraste réduit, teinte froide, grain film par pixel, scanlines, vignette
+sale, coins brûlés, déchirures horizontales, blocs noirs « manquants », éclats magenta/rouge et
+petits décalages chromatiques ; luminosité relevée room par room (couloir ×1.38, waterfall ×1.22)
+car certaines captures sont sombres.
+
+**Dynamique** (`shaders/room_bg.gdshader`) : le fond est un `ColorRect` (`bg_rect`, `z_index=-10`)
+dans `room_renderer.gd` ; uniforms `bg_tex`, `corrupt`, `sat`, `t`, `seed`. La corruption
+(déchirures qui s'ouvrent, grain, décalage RVB, tuiles manquantes) augmente quand la stabilité
+baisse et quand le joueur approche de Frisk (pression de Frisk), avec pulsations `Glitch.pulse`.
+Fallback procédural conservé si une texture manque.
+
+## Pixellab (serveur MCP pixellab sur le Mac)
+
+| Élément | Source | Fichiers | Usage |
+| --- | --- | --- | --- |
+| Joueur « Nova » (humain tombé dans les Ruines, écharpe bleue, âme rouge) | Pixellab, personnage `4ef5a3f0-2cac-4115-bfc0-995a9bc14d45` : marche 4 directions (9 frames) + idle 4 directions (5 frames) + poses `rotation_*` | `assets/player/nova/` : `idle_{south,north,west,east}_0..4.png`, `walk_{south,north,west,east}_0..7.png`, `rotation_*.png`, `nova_pixellab.zip` (frames 84×84 recadrées à 64×64 par `tools/extract_nova.py`) | `scripts/player.gd` : `AnimatedSprite2D` « Nova », 1:1, nearest, pieds à y=−28 ; 8 animations `idle_/walk_<dir>` |
+| Monstres secondaires | Pixellab (4 sprites) | `assets/battle/enemies/mob_froggit.png`, `mob_migosp.png`, `mob_loox.png`, `mob_vegetoid.png` | Combat (affichés 2×, centrés) et PNJ overworld (2×) |
+| Âme du joueur | Pixellab | `assets/battle/ui/soul_heart.png` | Âme en combat (22 px), curseur, boîte de dialogue |
+| Bouton fissuré | Pixellab | `assets/battle/ui/cracked_button.png` | Prompt des plaques/SAVE (`overworld_hud.gd`) |
+| Icônes d'items | Pixellab | `assets/battle/items/icon_pie.png`, `icon_noodles.png` | Menu ITEM / objets au sol |
+
+Budget Pixellab du jour : 20/20 générations utilisées (Nova 8, monstres 4, extras 8). Frisk
+n'a donc pas été régénéré sur Pixellab (il garde ses sprites d'origine, voir ci-dessous) et il
+n'y a pas de tuile de glitch Pixellab dédiée (le glitch est produit par le shader et
+`glitch_layer.gd`).
+
+## Frisk en overworld et en combat
+
+- **Overworld** : `scripts/frisk_actor.gd` (`AnimatedSprite2D`) utilise les vrais sprites
+  d'origine `assets/overworld/frisk/spr_mainchara{d,u,l,r}_*.png` à l'échelle ×2 (nearest),
+  8 animations `idle_/walk_<dir>` (4 frames bas/haut, 2 gauche/droite) ; utilisé pour Frisk du
+  Dernier Couloir, les échos (fantôme Frisk animé) et les apparitions.
+- **Combat** (`scripts/boss_frisk.gd`) : Frisk est assemblé à partir des parties découpées de
+  `assets/battle/boss/frisk_parts/` et animé partie par partie (`_frisk_anim_pose(t)` +
+  `_draw_frisk_part` : pivots hanches/cou, rotations sinusoïdales). Idle : respiration
+  (`torso_y`), tête qui monte/descend et s'incline (`head_y`, `head_rot`), jambes qui oscillent
+  (`legs_x`, `legs_rot`), torse qui balance. Autres poses : attaque au couteau (penché + `knife`),
+  dégâts, soin avec tarte/nouilles (`bounce` + `FRISK_ITEM`), LOSE, VICTORY, secousses phase 2,
+  dérive glitchée phase 3. Affiché 2× (centre 320, haut −8) et en phase 3 à (72, 36).
+
+## Audio (`assets/audio/`)
+
+- **Musiques : 11 fichiers `.ogg` rendus avec LMMS 1.2.2 via le MCP lmms** (composées par script :
+  accords, mélodies, arpèges, basses, batterie, boucles de 8 ou 16 mesures ; sortie WAV de
+  `lmms_render` puis conversion OGG Vorbis avec `libsndfile`, fondu d'entrée 4 ms pour supprimer
+  le clic de démarrage du rendu et crête ramenée sous −3,7 dBFS avant encodage).
+
+  | Morceau | Instrumentation | Durée | Peak / RMS mesurés (ogg) | Silence tête/queue |
+  | --- | --- | --- | --- | --- |
+  | `title` | mallets + nappe + arpège + basse | 46,83 s | −2,9 / −19,0 dB | 0 / 0 ms |
+  | `ruins` | mallets, nappe, basse, piano | 39,18 s | −2,9 / −19,0 dB | 0 / 0 ms |
+  | `snowdin` | mallets (cloches + arpège), basse, kick/snare/shaker | 31,47 s | −1,5 / −14,6 dB | 0 / 0 ms |
+  | `waterfall` | cloches, arpège, nappe, basse | 41,74 s | −2,0 / −17,2 dB | 0 / 0 ms |
+  | `hotland` | leads carrés + Nescaline, basse drive, arpège, batterie | 29,09 s | −1,3 / −14,0 dB | 0 / 0 ms |
+  | `corridor` | orgue + nappes, basse, cloches, kick cardiaque | 40,85 s | −2,3 / −16,2 dB | 0 / 0 ms |
+  | `boss_mirror` (phase 1) | basse drive, lead carré, arpège, batterie | 25,60 s | −1,2 / −13,1 dB | 0 / 0 ms |
+  | `boss_interface` (phase 2) | arpège 16es, lead doublé, leads, batterie dense | 23,41 s | −0,6 / −12,0 dB | 0 / 0 ms |
+  | `boss_save` (phase 3) | riff 16es, lead doublé, cloches, kick 8es, charley 16es | 21,57 s | −0,8 / −11,3 dB | 0 / 0 ms |
+  | `ending` | piano, cordes, harpe, basse, cloches | 43,64 s | −2,1 / −18,5 dB | 0 / 0 ms |
+  | `gameover` | cloches creuses, nappe sombre | 30,00 s | −4,3 / −16,4 dB | 0 / 0 ms |
+
+  Bouclage : la coupe tombe sur la frontière de mesure (8 ou 16 mesures), la dernière
+  échantillon correspond au début de la boucle suivante ; `Audio.gd` force `loop = true` sur les
+  `AudioStreamOggVorbis` et relance aussi le morceau sur `finished`.
+
+  Plugins LMMS utilisés : `malletsstk` (cloches, piano, harpe), `organic` (nappes, orgue, cordes),
+  `tripleoscillator` (lead carré), `Nescaline` (leads 8 bits), `LB302` (basses), `kicker`
+  (batterie). Dans cette installation, `OpulenZ` (OPL2), `BitInvader`, `watsyn`, `vibedstrings`,
+  `sf2player`, `Drumsynth` et le rendu headless sortent un signal silencieux (−91 dB) ou refusent
+  leurs presets : tous les rôles ont été remappés sur les plugins mesurés audibles (crête et RMS
+  vérifiés sur chaque morceau et sur des stems).
+
+- **SFX : 20 WAV synthétisés** (`tools/generate_audio.py`, conservés) : `blip`, `blip_low`,
+  `select`, `confirm`, `cancel`, `hit`, `hurt`, `slash`, `spare`, `heal`, `save`, `overwrite`,
+  `glitch`, `crack`, `dust`, `encounter`, `frisk_item`, `gameover`, `refuse`, `choir`. Les
+  anciens WAV de musique restent dans le dossier comme secours.
+- `autoloads/Audio.gd` : charge `.ogg` en priorité puis `.wav` (cache), 1 `AudioStreamPlayer`
+  musique (relance à `finished`), 6 `AudioStreamPlayer` SFX en round-robin, volumes réglés par
+  `Settings` (`apply_volumes()`), `play_music(name)` / `play_sfx(name, db)` / `stop_music()`.
+
+## Options
+
+`autoloads/Settings.gd` (autoload) : `music_volume` (0..1, défaut 0.8), `sfx_volume` (0..1,
+0.8), `fullscreen` (false), persistés dans `user://settings.cfg` (clamp 0..1, plein écran ignoré
+en headless). `scripts/options_menu.gd` : panneau OPTIONS (MUSIC VOLUME, SFX VOLUME, FULLSCREEN,
+BACK), ouvert depuis le titre (item OPTIONS) et depuis l'overworld (touche X quand rien n'est à
+portée), flèches pour régler, Z confirmer, X retour.
 
 ## Police
 
