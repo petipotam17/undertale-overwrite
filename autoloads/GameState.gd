@@ -15,6 +15,9 @@ const ITEM_DEFS := {
 
 var player_name := "You"
 var lv := 1
+## EXP thresholds per LV: LV 2 at 10 EXP, LV 3 at 30, LV 4 at 60, LV 5 at 100...
+const XP_TABLE := [0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550, 660, 780, 910, 1050, 1200]
+var xp := 0
 var hp := 20
 var max_hp := 20
 var items: Array = []
@@ -49,6 +52,7 @@ func _default_checkpoint() -> Dictionary:
 func new_run() -> void:
 	player_name = "You"
 	lv = 1
+	xp = 0
 	max_hp = START_MAX_HP
 	hp = max_hp
 	items = ["Monster Candy", "Monster Candy", "Sea Tea"]
@@ -72,6 +76,7 @@ func to_save_dict(pos: Vector2 = Vector2.ZERO) -> Dictionary:
 	return {
 		"name": player_name,
 		"lv": lv,
+		"xp": xp,
 		"hp": hp,
 		"max_hp": max_hp,
 		"items": items.duplicate(),
@@ -96,6 +101,7 @@ func to_save_dict(pos: Vector2 = Vector2.ZERO) -> Dictionary:
 func apply_save_dict(d: Dictionary) -> void:
 	player_name = str(d.get("name", "You"))
 	lv = int(d.get("lv", 1))
+	xp = int(d.get("xp", 0))
 	max_hp = int(d.get("max_hp", START_MAX_HP))
 	hp = clampi(int(d.get("hp", max_hp)), 1, max_hp)
 	items = Array(d.get("items", ["Monster Candy", "Monster Candy", "Sea Tea"])).duplicate()
@@ -118,6 +124,30 @@ func apply_save_dict(d: Dictionary) -> void:
 	}
 	boss_phase = int(cp.get("boss_phase", 1))
 	state_changed.emit()
+
+
+func xp_to_next() -> int:
+	return int(XP_TABLE[clampi(lv, 1, XP_TABLE.size())]) if lv < XP_TABLE.size() else 0
+
+
+func xp_floor() -> int:
+	return int(XP_TABLE[clampi(lv - 1, 0, XP_TABLE.size() - 1)])
+
+
+## Gain EXP (from a defeated monster). Returns {"xp": int, "levels": int, "lv": int}.
+## Each LV gained raises max HP by 4 and heals that amount, like Undertale's LV.
+func add_xp(amount: int) -> Dictionary:
+	var gain := maxi(0, amount)
+	xp += gain
+	var levels := 0
+	while lv < XP_TABLE.size() and xp >= int(XP_TABLE[lv]):
+		lv += 1
+		levels += 1
+		max_hp += 4
+		hp = mini(max_hp, hp + 4)
+	if gain > 0 or levels > 0:
+		state_changed.emit()
+	return {"xp": gain, "levels": levels, "lv": lv}
 
 
 func heal(amount: int) -> int:

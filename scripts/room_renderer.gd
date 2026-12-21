@@ -163,11 +163,39 @@ func _draw() -> void:
 				draw_rect(er, _c("bg"))
 			var pulse := 0.55 + 0.45 * sin(time * 4.0)
 			var cx := er.position.x + er.size.x * 0.5
-			draw_rect(Rect2(cx - 14, er.position.y + 4, 28, 4), Color(1.0, 0.92, 0.5, pulse))
-			if has_bg:
-				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 6 if er.position.y > 60 else er.position.y + 22), str(ex.get("label", "")), 12, Color(1.0, 0.95, 0.6, 0.95), true)
+			var cy := er.position.y + er.size.y * 0.5
+			# Subtle warm light + pulsing ring on every open exit, with a chevron that
+			# points out of the room so the way forward is always readable.
+			var glow := Color(1.0, 0.93, 0.62)
+			draw_circle(Vector2(cx, cy), 26.0, Color(glow.r, glow.g, glow.b, 0.07 + 0.06 * pulse))
+			draw_arc(Vector2(cx, cy), 15.0 + pulse * 3.0, 0.0, TAU, 20, Color(glow.r, glow.g, glow.b, 0.25 + 0.35 * pulse), 2.0)
+			# Direction: rect hugging the left/right edge -> horizontal arrow.
+			var out_x := 0.0
+			var out_y := 0.0
+			if er.position.x <= 30.0:
+				out_x = -1.0
+			elif er.end.x >= 610.0:
+				out_x = 1.0
+			elif er.position.y <= 70.0:
+				out_y = -1.0
 			else:
-				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 8), str(ex.get("label", "")), 12, Color(ec.r, ec.g, ec.b, 0.9), true)
+				out_y = 1.0
+			var ax := cx + out_x * 18.0
+			var ay := cy + out_y * 18.0
+			if out_x != 0.0:
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(ax + out_x * 8.0, ay), Vector2(ax - out_x * 4.0, ay - 7.0), Vector2(ax - out_x * 4.0, ay + 7.0)
+				]), Color(glow.r, glow.g, glow.b, 0.5 + 0.5 * pulse))
+			else:
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(ax, ay + out_y * 8.0), Vector2(ax - 7.0, ay - out_y * 4.0), Vector2(ax + 7.0, ay - out_y * 4.0)
+				]), Color(glow.r, glow.g, glow.b, 0.5 + 0.5 * pulse))
+			draw_rect(Rect2(cx - 14, er.position.y + 4, 28, 4), Color(1.0, 0.92, 0.5, pulse))
+			var label_txt := str(ex.get("label", ""))
+			if has_bg:
+				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 10 if er.position.y > 60 else er.position.y + 24), label_txt, 13, Color(1.0, 0.95, 0.6, 0.98), true)
+			else:
+				UiKit.draw_text_center(self, Vector2(cx, er.position.y - 10), label_txt, 13, Color(ec.r, ec.g, ec.b, 0.95), true)
 
 	# Puzzle devices
 	_draw_puzzle()

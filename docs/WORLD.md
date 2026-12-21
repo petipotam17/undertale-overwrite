@@ -84,3 +84,15 @@ Ordre de jeu d'origine. Pour chaque room : nom d'origine, identifiant, chapitre,
 | 77 | New Home - Throne Room | `throne` | 5 | `throne.png` | `raw/New_Home_location_Throne_Room.png` (historique (rooms.gd)) |
 | 78 | Last Corridor - Dimensional Box | `corridor_box` | 5 | `corridor_box.png` | `raw/Last_Corridor_location_Dimensional_Box.png` (monde (world_rooms.gd)) |
 | 79 | Last Corridor | `corridor` | 5 | `corridor.png` | `raw/Last_Corridor_location.png` (historique (rooms.gd)) |
+
+## Raccords et limites connues (passe 6)
+
+- **Intérieurs** (maison des frères, labo d'Alphys, maison de Toriel, New Home) : les captures wiki ont des marges noires autour de la pièce. Le décor est centré tel quel ; les sorties sont posées sur les bords gauche/droite de la zone visible (bord noir assumé), avec une bande de marche horizontale dégagée entre elles. Le mobilier qui empiète sur cette bande n'est pas bloquant (il est traversé), les autres meubles bloquent.
+- **Cuisine de Toriel** (`ruins_toriel_kitchen`) : composée depuis `bg_kitchen.png` (392×326) posée sur un canevas noir 640×480 ; la pièce est donc plus petite que l'écran et le raccord au cadre est un bord noir, sans dessin à la main.
+- **Laboratoire** (`hotland_lab`) : la capture `Lab_location.png` montre le labo en haut à droite et l'extérieur (lave, rochers) autour. La zone de marche est la bande basse du décor ; Frisk y apparaît sur le rocher sombre à gauche du labo plutôt que dans une pièce encadrée.
+- **Extérieur de Snowdin Town** (`snowdin`) : le décor est la capture de la ville ; l'auberge et la boutique sont des éléments du décor, pas des pièces séparées. La sortie « ← RUINS » est sur le bord gauche, la sortie « → THE FOREST » en bas.
+- **Waterfall** : « Waterfall - The Marsh » réutilise la capture des roseaux/du couloir d'eau, « Waterfall - The Statue » la capture de la statue, « Waterfall - Crystals » la salle des cristaux. Ce sont trois captures distinctes, pas une seule carte continue.
+- **Rooms historiques** (`ruins_entry`, `snowdin`, `waterfall`, `hotland`, `core`, `throne`, `corridor`) : bloqueurs écrits à la main (rectangles) sur des décors recadrés/étirés en 1280×960 ; les murs sont droits, sans masque fin du décor.
+- **Transitions** : chaque room a une sortie gauche vers la précédente et une sortie droite vers la suivante (ou haut/bas), avec une animation de fondu ; les raccords entre deux décors de chapitres différents sont des coupures nettes (pas de continuité visuelle entre les deux images).
+- **Spawns** : placés sur la bande de marche de chaque room (vérifié par `--walktest` et `--speedrun`).
+

@@ -10,6 +10,9 @@ var selected := 0
 var time := 0.0
 var _started := false
 var options: Control
+# The title is often reached by a key press (closing the ending summary or a fade).
+# Ignore input briefly so that same press does not pick BEGIN immediately.
+var _open_guard := 0.15
 
 
 func _ready() -> void:
@@ -35,6 +38,10 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	time += delta
+	if _open_guard > 0.0:
+		_open_guard -= delta
+		queue_redraw()
+		return
 	if _started:
 		return
 	if options != null and options.open:

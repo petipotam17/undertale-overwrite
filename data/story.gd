@@ -13,8 +13,8 @@ const CHAPTERS := {
 const OPENING_LINES := [
 	{"text": "The Underground is quiet. Too quiet.", "effect": "none"},
 	{"text": "Dust settles on a world that forgot how to breathe.", "effect": "glitch"},
-	{"text": "Someone fell here before you. They did not stop to look at what they left behind.", "effect": "none"},
-	{"text": "You did not come to hurt anyone. You have the same red soul, all the same. You just want to understand.", "effect": "none"},
+	{"text": "You are Nova. You woke up after the story was already written. A child named Frisk cut through every chapter and left his SAVE file over the ruins of it.", "effect": "none"},
+	{"text": "You did not come to hurt anyone. You have the same red soul, all the same. You just want to understand, and maybe give everyone a second chance.", "effect": "none"},
 ]
 
 const ENDING_FIGHT_LINES := [

@@ -69,6 +69,19 @@ func _draw() -> void:
 		col = Color(0.35, 0.9, 0.55)
 	draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * ratio, bar.size.y), Color(col.r, col.g, col.b, alpha + 0.2))
 	UiKit.draw_text(self, Vector2(gx + 102, gy + 20), "%d%%" % int(round(_display_stability)), 10, Color(1, 1, 1, alpha), true)
+	# --- Player status (LV, HP, EXP) under the gauge, always readable ---
+	var sx := gx
+	var sy := gy + 28.0
+	var a2 := 0.82
+	draw_rect(Rect2(sx - 4, sy - 1, 168, 44), Color(0, 0, 0, 0.38))
+	UiKit.draw_text(self, Vector2(sx, sy + 12), "LV %d" % GameState.lv, 11, Color(1, 1, 1, a2), true)
+	UiKit.draw_text(self, Vector2(sx + 44, sy + 12), "HP %d/%d" % [GameState.hp, GameState.max_hp], 11, Color(1, 0.85, 0.85, a2), true)
+	var hp_ratio := clampf(float(GameState.hp) / maxf(1.0, float(GameState.max_hp)), 0.0, 1.0)
+	draw_rect(Rect2(sx, sy + 16, 150, 5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(sx, sy + 16, 150 * hp_ratio, 5), Color(0.95, 0.9, 0.25, 0.9))
+	var next_xp := GameState.xp_to_next()
+	var exp_txt := "EXP %d" % GameState.xp if next_xp <= 0 else "EXP %d/%d" % [GameState.xp, next_xp]
+	UiKit.draw_text(self, Vector2(sx + 92, sy + 31), exp_txt, 9, Color(0.75, 0.9, 1.0, 0.85), true)
 
 	# --- Interaction prompt ---
 	if prompt_text != "" and _banner_t >= _banner_duration:

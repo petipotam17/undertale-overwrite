@@ -358,12 +358,14 @@ func _enemy_turn() -> void:
 	state = State.ENEMY_ATTACK
 	attack_duration = float(enemy.get("attack_duration", 7.0))
 	attack_time = 0.0
-	spawn_timer = 0.35
+	# Reaction time: the first bullet only comes after 0.9 s, so the player has
+	# time to see the box, find the soul and move.
+	spawn_timer = 0.9
 	wave_index = 0
 	bullets.clear()
 	soul_pos = Vector2(320, box.position.y + box.size.y * 0.5)
 	soul_visible = true
-	invuln = 0.6
+	invuln = 0.8
 	while attack_time < attack_duration and GameState.hp > 0:
 		await get_tree().process_frame
 	bullets.clear()
@@ -389,16 +391,16 @@ func _update_attack(delta: float) -> void:
 		match attack_name:
 			"wobble":
 				_spawn_wobble()
-				spawn_timer = 0.50
+				spawn_timer = 0.62
 			"tears":
 				_spawn_tears()
-				spawn_timer = 0.26
+				spawn_timer = 0.38
 			"slash_memory":
 				_spawn_slash_memory()
-				spawn_timer = 1.05
+				spawn_timer = 1.25
 			"flutter":
 				_spawn_flutter()
-				spawn_timer = 0.34
+				spawn_timer = 0.46
 			_:
 				_spawn_wobble()
 				spawn_timer = 0.55
@@ -500,7 +502,7 @@ func _spawn_slash_memory() -> void:
 		"vel": Vector2.ZERO,
 		"size": Vector2(24, box.size.y * 0.5),
 		"color": Color(1.0, 0.15, 0.15),
-		"kind": "warn", "life": 0.45, "max_life": 0.45, "dmg": int(enemy.get("atk", 3)) + 1,
+		"kind": "warn", "life": 0.62, "max_life": 0.62, "dmg": int(enemy.get("atk", 3)) + 1,
 	})
 
 
@@ -528,7 +530,8 @@ func _hurt(dmg: int) -> void:
 	if invuln > 0.0:
 		return
 	GameState.damage(dmg)
-	invuln = 1.0
+	# 1.15 s of invulnerability (the soul blinks) so one mistake never chains.
+	invuln = 1.15
 	hurt_flash = 0.25
 	shake_screen = 0.25
 	Audio.play_sfx("hurt")
@@ -547,18 +550,26 @@ func _finish(outcome: String) -> void:
 		finished.emit({"outcome": "dead", "enemy": enemy_id, "npc_id": npc_id})
 		return
 	state = State.WIN
+	var xp_gain := 0
+	var levels := 0
 	match outcome:
 		"spare":
 			line_text = str(enemy.get("spare_line", "* You spared the monster."))
 			Audio.play_sfx("spare")
 			SaveConflict.stability_add(0.0)
 		"kill":
+			xp_gain = int(enemy.get("xp", 10))
+			var res: Dictionary = GameState.add_xp(xp_gain)
+			levels = int(res.levels)
 			line_text = str(enemy.get("kill_line", "* ..."))
+			line_text += "  You earned %d EXP." % xp_gain
+			if levels > 0:
+				line_text += "  Your LOVE rose to %d." % GameState.lv
 			Audio.play_sfx("dust")
 		_:
 			line_text = "* You ran away."
-	await _wait_confirm(1.3)
-	finished.emit({"outcome": outcome, "enemy": enemy_id, "npc_id": npc_id})
+	await _wait_confirm(1.8 if levels > 0 else 1.3)
+	finished.emit({"outcome": outcome, "enemy": enemy_id, "npc_id": npc_id, "xp": xp_gain, "levels": levels})
 
 
 # ----------------------------------------------------------------- process

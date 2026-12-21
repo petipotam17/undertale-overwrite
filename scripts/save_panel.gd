@@ -132,7 +132,7 @@ func _draw() -> void:
 		UiKit.draw_text(self, Vector2(90 + jitter, 244), "FRISK   %s" % SaveConflict.frisk_stats_line(), 18, Color(1.0, 0.25, 0.25))
 		UiKit.draw_text(self, Vector2(90, 266), "his save is still written over this area", 13, Color(0.85, 0.35, 0.35))
 	else:
-		UiKit.draw_text(self, Vector2(90, 244), "You    LV %d    %s" % [GameState.lv, GameState.format_time()], 17, UiKit.WHITE)
+		UiKit.draw_text(self, Vector2(90, 244), "You    LV %d    EXP %d    %s" % [GameState.lv, GameState.xp, GameState.format_time()], 17, UiKit.WHITE)
 		UiKit.draw_text(self, Vector2(90, 266), "Reality stability: %d%%" % int(round(SaveConflict.determination_stability)), 13, UiKit.GREY)
 
 	if _status != "":

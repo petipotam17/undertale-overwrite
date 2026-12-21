@@ -9,6 +9,10 @@ var selected := 0
 var time := 0.0
 var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "FULLSCREEN", "BACK"]
 var _last_vol_tick := 0.0
+# The menu opens on a key press (Z on the title, X in the overworld). Without this
+# guard, the same press would be read by _process on the opening frame and would
+# immediately change a value or close the menu again.
+var _skip_frame := false
 
 
 func _ready() -> void:
@@ -23,6 +27,7 @@ func open_menu() -> void:
 	open = true
 	visible = true
 	selected = 0
+	_skip_frame = true
 	queue_redraw()
 
 
@@ -39,6 +44,10 @@ func _process(delta: float) -> void:
 	if not open:
 		return
 	time += delta
+	if _skip_frame:
+		_skip_frame = false
+		queue_redraw()
+		return
 	if Input.is_action_just_pressed("move_up"):
 		selected = (selected - 1 + rows.size()) % rows.size()
 		Audio.play_sfx("select")

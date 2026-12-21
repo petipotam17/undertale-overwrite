@@ -9,6 +9,7 @@ const DIR_SUFFIX := {"down": "south", "up": "north", "left": "west", "right": "e
 const FRAME_SIZE := 64
 const FEET_OFFSET_Y := -28  # feet sit at y=60 inside the 64x64 frame
 
+var _shadow_t := 0.0
 var facing := "down"
 var can_move := true
 var _anim: AnimatedSprite2D
@@ -71,6 +72,21 @@ func set_facing(dir: String) -> void:
 		facing = dir
 		if _anim != null:
 			_anim.play("idle_" + facing)
+
+
+func _process(delta: float) -> void:
+	_shadow_t += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	# Soft ground shadow under Nova so the character stays visible on bright snow
+	# backgrounds as well as on dark Caves/CORE floors.
+	var bob := 1.0 + 0.12 * sin(_shadow_t * 9.0) if velocity.length() > 1.0 else 1.0
+	draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.42 * bob))
+	draw_circle(Vector2.ZERO, 13.0, Color(0, 0, 0, 0.30))
+	draw_circle(Vector2.ZERO, 8.0, Color(0, 0, 0, 0.28))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _physics_process(delta: float) -> void:

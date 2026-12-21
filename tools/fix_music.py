@@ -26,6 +26,9 @@ TRACKS = ["title", "ruins", "snowdin", "waterfall", "hotland", "corridor",
 PEAK_FIX = {"hotland", "boss_mirror", "boss_interface", "boss_save"}
 LOWPASS = {"snowdin": 13000}
 LONG_XFADE = {"corridor", "ending", "gameover"}
+# Pass 6 loudness balance between zone themes (no other processing).
+GAIN_DB = {"snowdin": -2.5, "hotland": -2.5, "gameover": 2.0}
+LOWPASS_P6 = {"hotland": 13000}
 
 
 def decode(name):
@@ -99,5 +102,27 @@ def main():
             name, before, len(x), n_x / SR, ", ".join(info), 20 * np.log10(np.max(np.abs(x)))))
 
 
+def rebalance():
+    # Pass 6: only apply GAIN_DB to the already-fixed files (no new crossfade).
+    import shutil
+    import soundfile as sf
+    for name, g in GAIN_DB.items():
+        x = decode(name) * (10 ** (g / 20.0))
+        if name in LOWPASS_P6:
+            x = lowpass(x, LOWPASS_P6[name])
+        peak = float(np.max(np.abs(x)))
+        if peak > 0.86:
+            x = x * ((10 ** (-1.5 / 20.0)) / peak)
+        os.makedirs(TMP, exist_ok=True)
+        out = os.path.join(TMP, name + "_gain.ogg")
+        sf.write(out, np.clip(x, -1.0, 1.0).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+        shutil.copyfile(out, os.path.join(AUDIO, name + ".ogg"))
+        print("%-10s %+.1f dB -> peak %.2f dBFS" % (name, g, 20 * np.log10(np.max(np.abs(x)))))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--rebalance" in sys.argv:
+        rebalance()
+    else:
+        main()

@@ -87,6 +87,137 @@ func _run_all() -> void:
 	await _test_ending()
 	await _test_new_content()
 	await _test_world_pass3()
+	_test_pass6()
+
+
+func _wrap_lines(text: String, max_chars: int) -> Array:
+	var out: Array = []
+	for raw in text.split("\n"):
+		var cur := ""
+		for w in raw.split(" "):
+			if cur == "":
+				cur = w
+			elif cur.length() + 1 + w.length() <= max_chars:
+				cur += " " + w
+			else:
+				out.append(cur)
+				cur = w
+		out.append(cur)
+	return out
+
+
+func _dialog_fits(entry: Dictionary, default_speaker: String = "") -> bool:
+	var t := str(entry.get("text", ""))
+	var portrait := str(entry.get("portrait", ""))
+	var speaker := str(entry.get("speaker", default_speaker))
+	var hasp := portrait != "" or speaker != ""
+	var mc := 41 if hasp else 50
+	var lines := _wrap_lines(t, mc)
+	var lim := 4 if (hasp and speaker != "") else 5
+	if lines.size() > lim:
+		return false
+	for l in lines:
+		if str(l).length() > mc:
+			return false
+	return true
+
+
+func _test_pass6() -> void:
+	# --- XP / LV system
+	GameState.new_run()
+	check(GameState.xp == 0 and GameState.lv == 1 and GameState.max_hp == 20, "new_run starts at LV 1, 0 EXP, 20 max HP")
+	var r1: Dictionary = GameState.add_xp(10)
+	check(GameState.lv == 2 and GameState.max_hp == 24 and int(r1.levels) == 1, "10 EXP raises LV to 2 and max HP to 24")
+	var r2: Dictionary = GameState.add_xp(25)
+	check(GameState.lv == 3 and GameState.xp == 35 and GameState.max_hp == 28 and int(r2.levels) == 1, "EXP carries over and raises LV to 3")
+	check(GameState.xp_to_next() == 60 and GameState.xp_floor() == 30, "EXP thresholds per LV")
+	var sd: Dictionary = GameState.to_save_dict(Vector2(10, 20))
+	check(int(sd.get("xp", -1)) == 35, "save dict stores EXP")
+	GameState.new_run()
+	GameState.apply_save_dict(sd)
+	check(GameState.xp == 35 and GameState.lv == 3 and GameState.max_hp == 28, "apply_save_dict restores EXP/LV/max HP")
+	for eid in Enemies.enemy_ids():
+		var en: Dictionary = Enemies.get_enemy(eid)
+		check(int(en.get("xp", 0)) > 0, "enemy %s rewards EXP" % eid)
+	# --- Story clarity: opening names Nova and Frisk, ending music exists.
+	var opening := ""
+	for l in Story.OPENING_LINES:
+		opening += str(l.get("text", "")) + " "
+	check(opening.contains("Nova") and opening.contains("Frisk"), "opening narration names Nova and Frisk")
+	for ch in Story.CHAPTERS:
+		var m := str(Story.CHAPTERS[ch].get("music", ""))
+		check(Audio.MUSIC_NAMES.has(m), "chapter %d uses an existing music theme" % ch)
+	check(Audio.MUSIC_NAMES.has("boss_mirror") and Audio.MUSIC_NAMES.has("gameover") and Audio.MUSIC_NAMES.has("ending"), "boss, gameover and ending themes exist")
+	# --- Every dialog line fits in the dialog box (no truncation/overflow).
+	var bad: Array = []
+	var total := 0
+	for arr in [Story.OPENING_LINES, Story.ENDING_FIGHT_LINES, Story.ENDING_ERASE_LINES, Story.ENDING_RESET_LINES, Story.SANS_LINES, Story.CORRIDOR_LINES, Story.FRISK_BOSS_LINES, Story.BOSS_PHASE2_LINES, Story.BOSS_PHASE3_LINES, Story.BOSS_VICTORY_LINES]:
+		for l in arr:
+			total += 1
+			if not _dialog_fits(l):
+				bad.append(str(l.get("text", "")))
+			if not _dialog_fits(l, ""):
+				bad.append(str(l.get("text", "")))
+	for rid in Rooms.ROOM_ORDER:
+		var room: Dictionary = Rooms.get_room(rid)
+		for n in room.get("npcs", []):
+			for key in ["dialog", "helped_dialog", "repeat_ambient"]:
+				for l in n.get(key, []):
+					total += 1
+					if not _dialog_fits(l, str(n.get("speaker", ""))):
+						bad.append(str(l.get("text", "")))
+		for it in room.get("items", []):
+			for l in it.get("lines", []):
+				total += 1
+				if not _dialog_fits(l):
+					bad.append(str(l.get("text", "")))
+		for e in room.get("echoes", []):
+			for l in e.get("lines", []):
+				total += 1
+				if not _dialog_fits(l):
+					bad.append(str(l.get("text", "")))
+		var pz: Dictionary = room.get("puzzle", {})
+		for l in pz.get("solved_lines", []):
+			total += 1
+			if not _dialog_fits(l):
+				bad.append(str(l.get("text", "")))
+	for eid in Enemies.enemy_ids():
+		var en: Dictionary = Enemies.get_enemy(eid)
+		for key in ["intro", "check", "overwrite_line", "spare_line", "kill_line"]:
+			var ln := _wrap_lines("* " + str(en.get(key, "")), 50)
+			total += 1
+			if ln.size() > 3:
+				bad.append(str(en.get(key, "")))
+	check(total > 150, "dialog audit covers all story text (%d lines)" % total)
+	check(bad.is_empty(), "every dialog line fits the dialog box without truncation %s" % str(bad.slice(0, 3)))
+	# --- Hints: every exit has a visible label; every non-final room has a forward exit.
+	var no_label: Array = []
+	for rid in Rooms.ROOM_ORDER:
+		var room2: Dictionary = Rooms.get_room(rid)
+		for ex in room2.get("exits", []):
+			if str(ex.get("label", "")) == "":
+				no_label.append(rid)
+	check(no_label.is_empty(), "every exit has a visible label/arrow")
+	# --- Player readability: shadow + exit markers exist (source-level checks).
+	var pl_src := FileAccess.get_file_as_string("res://scripts/player.gd")
+	check(pl_src.contains("func _draw()") and pl_src.contains("shadow"), "player draws a ground shadow")
+	var rr_src := FileAccess.get_file_as_string("res://scripts/room_renderer.gd")
+	check(rr_src.contains("Subtle warm light") and rr_src.contains("chevron"), "open exits draw a light, ring and chevron")
+	var hud_src := FileAccess.get_file_as_string("res://scripts/overworld_hud.gd")
+	check(hud_src.contains("LV %d") and hud_src.contains("EXP"), "overworld HUD shows LV, HP and EXP")
+	# Reaction time / i-frames in battle.
+	var bt_src := FileAccess.get_file_as_string("res://scripts/battle.gd")
+	check(bt_src.contains("spawn_timer = 0.9") and bt_src.contains("invuln = 1.15"), "battle gives 0.9 s reaction time and 1.15 s of i-frames")
+	# Speedrun mode is wired in main.gd.
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(main_src.contains("--speedrun") and main_src.contains("func _run_speedrun()"), "full-loop speedrun mode exists")
+	# Options menu: the key that opens it must not act on the menu on the same frame.
+	var opt_src := FileAccess.get_file_as_string("res://scripts/options_menu.gd")
+	check(opt_src.contains("_skip_frame = true") and opt_src.contains("if _skip_frame:"), "options menu ignores the opening key press for one frame")
+	var end_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
+	check(end_src.contains("_summary_guard = 0.35"), "ending summary ignores the key press that closed the epilogue")
+	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
+	check(title_src.contains("_open_guard := 0.15"), "title ignores the key press that led to it")
 
 
 func _test_save_conflict() -> void:
@@ -580,6 +711,7 @@ func _test_ending() -> void:
 	await _tap_until(func(): return e.stage == "summary", 20.0)
 	check(e.stage == "summary", "epilogue reaches the summary")
 	check(SaveConflict.frisk_erased and GameState.ending == "erase", "ERASE choice erases Frisk's save")
+	await _wait(0.5)
 	await _tap("interact")
 	await _wait(0.2)
 	check(done.size() == 1, "ending emits finished")

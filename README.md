@@ -36,6 +36,7 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 | Option | Effet |
 | --- | --- |
 | `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (134 PNG : écrans clés + une capture par room du monde + 3 captures de comparaison de grille), puis fermeture. |
+| `--speedrun` | Boucle de jeu complète en headless avec vraies entrées : titre → nouvelle partie → sauvegarde → options → Toriel → combat tué (EXP/LV) → 4 énigmes → 79 rooms à pied → boss 3 phases → fin → résumé → titre. Journal `[speed]`, code 0 si tout passe (~8 min). |
 | `--walktest` | Traversée à pied des 79 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. `--walktest-from <id>` teste un tronçon à partir d'une room. |
 | `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
 | `--start-at battle` | Démarre directement sur le combat contre Froggit (Ruines). |
@@ -176,7 +177,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1729 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1759 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -200,7 +201,11 @@ recolorée, ou `overworld/chars/*`), 6 ennemis survivants pointés sur leur vari
 79 rooms (13 nouvelles, noms et ordre d'origine dans `docs/WORLD.md`), bloqueurs par room
 (vide noir + mobilier), spawns dans une bande de marche, sorties cohérentes, décos sombres
 éclaircis, non-chevauchement des dialogues (`Dialog.say` à tickets + `_FakeDialogBox`), 11 `.ogg`
-retraités.
+retraités ; et passe 6 : XP/LV (LV 2 à 10 EXP, +4 PV max par LV, EXP sauvegardé et affiché), HUD
+LV/HP/EXP en overworld, ombre du joueur, lumières + chevrons aux sorties, noms des PNJ dans
+l'invite, 0,9 s de temps de réaction et 1,15 s d'invincibilité en combat, texte d'ouverture qui
+nomme Nova et Frisk, audit de tous les dialogues (aucun débordement), `--speedrun`, musiques
+rééquilibrées (snowdin/hotland −2,5 dB + lowpass hotland, gameover +2 dB), analyse de clé/tempo/mesures.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -253,7 +258,10 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   et rendu LMMS.
 - `tools/extract_nova.py` — recadrage 84×84 -> 64×64 des frames Pixellab de Nova.
 - `tools/generate_audio.py` — synthèse des WAV (SFX ; anciennes musiques de secours).
-- `tools/analyze_music.py` / `tools/fix_music.py` — analyse objective et corrections des `.ogg`.
+- `tools/analyze_music.py` / `tools/fix_music.py` — analyse objective (crête, RMS, boucle, spectre,
+  tempo par moitié, clé estimée, durée en mesures) et corrections des `.ogg` (`--rebalance` passe 6).
+- `tools/check_sprites.py` — audit de la grille de pixels et des échelles de tous les sprites
+  (115 textures contrôlées, 0 problème).
 - `tools/build_world_rooms.py` — génère `data/world_rooms.gd` (décos, bloqueurs, sorties, spawns)
   et `docs/WORLD.md`.
 - `tools/process_backgrounds.py` — captures `raw/` → décors 1280×960, dont `lift_dark()` pour
@@ -284,14 +292,18 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 
 ## Limites connues / ce qui reste
 
-- Musiques : rendues et mesurées sans oreille en passe 5 (`tools/analyze_music.py`,
+- Musiques : rendues et mesurées sans oreille en passe 5 et 6 (`tools/analyze_music.py`,
   `docs/MUSIC_ANALYSIS.md` : crête/clipping sur vrais échantillons stéréo, RMS global et par
-  section, boucle, spectre, tempo) et corrigées (`tools/fix_music.py` : plus aucun clipping,
-  crêtes −0,57 à −4,4 dBFS, boucles lissées). **Toujours pas écoutées à l'oreille** : restent à
-  valider par Octave la justesse musicale, le timbre, l'équilibre du mix, la qualité du crossfade
-  de boucle (`corridor`, `ending`, `gameover`), le transitoire de tête de `snowdin` (mesure de
-  saut de boucle 33×, dû au premier coup) et les 5,2 % d'énergie > 14 kHz de `boss_interface`
-  (jugés acceptables mais non écoutés).
+  section, boucle, spectre, tempo global et par moitié, clé estimée, durée en mesures) et
+  corrigées (`tools/fix_music.py` : plus aucun clipping, boucles lissées ; passe 6 : snowdin
+  −2,5 dB, hotland −2,5 dB + lowpass 13 kHz, gameover +2,0 dB → thèmes de zone entre −24 et
+  −19 dBFS, boss −17 à −14 dBFS ; clés estimées cohérentes : Dmin/Amin/Cmaj/Emin/Cmin/Dmaj/Fmaj ;
+  8 morceaux sur 11 tombent sur 16,00 ou 8,00 mesures). **Toujours pas écoutées à l'oreille** :
+  restent à valider par Octave la justesse musicale, le timbre, l'équilibre perçu du mix, la
+  qualité du crossfade de boucle (`corridor`, `ending`, `gameover`), le transitoire de tête de
+  `snowdin` (saut de boucle 32×, dû au premier coup) et les 5,2 % d'énergie > 14 kHz de
+  `boss_interface` (jugés acceptables mais non écoutés) ; la clé estimée et les tempos restent
+  indicatifs.
 - Passe de jeu (`--playtest`) : faite en fenêtre réelle avec entrées simulées (`InputEventAction`)
   et attaques actives — titre → Ruines (marche réelle jusqu'à Froggit) → 6 combats (CHECK pour
   provoquer une vraie attaque, OVERWRITE, SPARE) → boss 3 phases → écran de fin, 250 s au total
@@ -330,4 +342,9 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 - La fenêtre de mort (35/36) est capturée dans la tournée (via `debug_hurt(99)`).
 - Le rendu de la fenêtre peut geler sous macOS si elle est masquée (App Nap) ; utiliser
   `--write-movie` pour la tournée de captures.
+- Passe 6 : la boucle complète est jouée par `--speedrun` en headless (vraies entrées, marche
+  réelle, combats et boss joués par le bot d'esquive, énigmes résolues à la main) ; elle n'est pas
+  rejouée en fenêtre réelle cette passe (le `--playtest` fenêtré de la passe 4 reste disponible).
+  Les raccords approximatifs des décors sont listés dans `docs/WORLD.md` (intérieurs à marges
+  noires, cuisine composée, labo, coupures nettes entre chapitres).
 - Pas de traduction (jeu en anglais, docs en français).

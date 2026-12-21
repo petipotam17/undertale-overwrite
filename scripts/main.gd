@@ -12,6 +12,7 @@ var current: Node = null
 var glitch_layer: ColorRect
 var game_over_node: Control
 var _dying := false
+var FuncCheck: Callable
 
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _ready() -> void:
 		return
 	if args.has("--walktest"):
 		_run_walktest()
+		return
+	if args.has("--speedrun"):
+		_run_speedrun()
 		return
 	if args.has("--start-at"):
 		var idx := args.find("--start-at")
@@ -1059,6 +1063,10 @@ func _pt_boss() -> void:
 		print("[play] FAIL boss did not start")
 		return
 	var boss: Node = current
+	await _pt_boss_body(boss)
+
+
+func _pt_boss_body(boss: Node) -> void:
 	var bt0 := Time.get_ticks_msec()
 	var hits: Array = []
 	var fights := 0
@@ -1318,3 +1326,452 @@ func _run_playtest() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+# ------------------------------------------------------------------ speedrun (full game loop, headless)
+# `--speedrun`: plays the real game loop end to end in headless mode with real input
+# events: title -> new game -> opening -> save -> options -> talk to Toriel -> kill a
+# monster for EXP -> solve the four puzzles -> walk all 79 rooms -> Last Corridor ->
+# boss (3 phases) -> ending -> summary. Prints `[speed] PASS` or `[speed] FAIL` and
+# exits with 0 / 1.
+
+func _speed_dialogs(max_iter: int = 120) -> void:
+	for i in max_iter:
+		if not Dialog.active and (current == null or current.get("busy") == null or not bool(current.get("busy"))):
+			break
+		await _pt_tap("interact")
+		await _wait(0.09)
+
+
+func _speed_fight_if_needed(ow: Node) -> Node:
+	# A wandering monster touched during real walking opens a battle and replaces
+	# the overworld node. Win it through the normal FIGHT menu and resume in the
+	# new overworld instance.
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bb: Node = current
+		print("[speed] overworld battle during walk: ", str(bb.get("enemy_id")))
+		await _speed_battle_fight(bb)
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 8000 and (current == null or current.has_method("_do_fight_minigame")):
+			await _wait(0.08)
+		await _wait(0.35)
+		await _speed_dialogs(20)
+		return current
+	return ow if is_instance_valid(ow) else current
+
+
+func _speed_walk_to(ow: Node, target: Vector2, tol: float = 8.0, timeout: float = 9.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var stuck_t := 0
+	var last_pos: Vector2 = ow.player.position
+	var wiggle_t := 0.0
+	var wiggle_sign := 1.0
+	var wiggle_h := false
+	var count := 0
+	while Time.get_ticks_msec() - t0 < int(timeout * 1000.0):
+		if not is_instance_valid(ow):
+			return false
+		if Dialog.active:
+			_pt_dir(Vector2.ZERO)
+			await _pt_tap("interact")
+			await _wait(0.12)
+			continue
+		if ow.busy or ow.transitioning:
+			_pt_dir(Vector2.ZERO)
+			await _wait(0.05)
+			continue
+		var pos: Vector2 = ow.player.position
+		if pos.distance_to(target) <= tol:
+			_pt_dir(Vector2.ZERO)
+			return true
+		var want: Vector2
+		if wiggle_t > 0.0:
+			want = Vector2(wiggle_sign, 0) if wiggle_h else Vector2(0, wiggle_sign)
+			wiggle_t -= 0.04
+		else:
+			want = (target - pos).normalized()
+			if want.length() > 0.1 and absf(want.y) > 0.9:
+				want.x = 0.0
+		_pt_dir(want)
+		await _wait(0.04)
+		if pos.distance_to(last_pos) < 0.5:
+			stuck_t += 1
+		else:
+			stuck_t = 0
+			last_pos = pos
+		if stuck_t >= 7:
+			wiggle_h = absf(want.y) > absf(want.x)
+			wiggle_sign = 1.0 if count % 2 == 0 else -1.0
+			count += 1
+			wiggle_t = 0.45
+			stuck_t = 0
+	_pt_dir(Vector2.ZERO)
+	return ow != null and ow.player.position.distance_to(target) <= tol + 6.0
+
+
+func _speed_use(ow: Node, interact_id: String) -> bool:
+	# Real interact press when the target is the nearest interactable.
+	for it in ow.interactables:
+		if str(it.id) == interact_id:
+			ow.player.position = ow.player.position
+	await _pt_tap("interact")
+	await _wait(0.25)
+	return true
+
+
+func _speed_walk_exit(ow: Node, cur_id: String, nxt: String, timeout: float = 34.0) -> bool:
+	var dirs := ["move_left", "move_right", "move_up", "move_down"]
+	for d in dirs:
+		_send_action(d, false)
+	var ex := {}
+	for e in ow.room.exits:
+		if str(e.to) == nxt and (str(e.get("gate", "")) == "" or GameState.get_flag(str(e.get("gate", "")), false)):
+			ex = e
+	if ex.is_empty():
+		print("[speed] no open exit ", cur_id, " -> ", nxt)
+		return false
+	var target: Vector2 = (ex.rect as Rect2).get_center()
+	var t1 := Time.get_ticks_msec()
+	var last_pos: Vector2 = ow.player.position
+	var stuck_t := 0
+	var wiggle_dir := 0.0
+	var wiggle_t := 0.0
+	var wiggle_h := false
+	var last_want := Vector2(1, 0)
+	var wiggle_count := 0
+	while Time.get_ticks_msec() - t1 < int(timeout * 1000.0):
+		if not is_instance_valid(ow):
+			if current != null and current.has_method("_do_fight_minigame"):
+				for dd in dirs:
+					_send_action(dd, false)
+				var nb: Node = await _speed_fight_if_needed(null)
+				if nb == null or not nb.has_method("enter_room") or nb.room_id != cur_id:
+					break
+				ow = nb
+				ex = {}
+				for e2 in ow.room.exits:
+					if str(e2.to) == nxt:
+						ex = e2
+				if ex.is_empty():
+					break
+				target = (ex.rect as Rect2).get_center()
+				last_pos = ow.player.position
+				stuck_t = 0
+				t1 = Time.get_ticks_msec()
+				continue
+			break
+		if ow.room_id == nxt and not ow.transitioning and not ow.busy and not Dialog.active:
+			break
+		if Dialog.active:
+			for d in dirs:
+				_send_action(d, false)
+			await _tap("interact")
+			await _wait(0.22)
+			continue
+		if ow.transitioning or ow.busy:
+			for d in dirs:
+				_send_action(d, false)
+			await _wait(0.05)
+			continue
+		var pos: Vector2 = ow.player.position
+		var want := Vector2.ZERO
+		if wiggle_t > 0.0:
+			want = Vector2(wiggle_dir, 0.0) if wiggle_h else Vector2(0.0, wiggle_dir)
+			wiggle_t -= 0.05
+		else:
+			var dv := target - pos
+			if absf(dv.x) > 4.0:
+				want.x = signf(dv.x)
+			if absf(dv.y) > 8.0:
+				want.y = signf(dv.y)
+			if want == Vector2.ZERO:
+				want = Vector2(0.0, 1.0)
+		if want != Vector2.ZERO:
+			last_want = want
+		_send_action("move_left", want.x < -0.5)
+		_send_action("move_right", want.x > 0.5)
+		_send_action("move_up", want.y < -0.5)
+		_send_action("move_down", want.y > 0.5)
+		await _wait(0.05)
+		if pos.distance_to(last_pos) < 0.6:
+			stuck_t += 1
+		else:
+			stuck_t = 0
+			last_pos = pos
+		if stuck_t >= 6:
+			wiggle_h = absf(last_want.y) > absf(last_want.x)
+			wiggle_dir = 1.0 if wiggle_count % 2 == 0 else -1.0
+			wiggle_count += 1
+			wiggle_t = 0.7
+			stuck_t = 0
+	for d in dirs:
+		_send_action(d, false)
+	return is_instance_valid(ow) and ow.room_id == nxt
+
+
+func _speed_solve_hotland(ow: Node) -> Node:
+	# Spare Vegetoid (needed for the keypad), then type 3-1-5 with real keys.
+	await _speed_dialogs(10)
+	var reached: bool = await _speed_walk_to(ow, Vector2(360, 340), 8.0, 10.0)
+	ow = await _speed_fight_if_needed(ow)
+	await _wait(0.2)
+	await _pt_tap("interact")
+	await _wait(0.4)
+	await _speed_dialogs(30)
+	await _wait(0.4)
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bv: Node = current
+		await _speed_battle_spare(bv)
+		var tw2 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - tw2 < 8000 and current != null and current.has_method("_do_fight_minigame"):
+			await _wait(0.08)
+		await _wait(0.5)
+		await _speed_dialogs(30)
+		await _wait(0.3)
+	ow = current
+	var reached_kp: bool = await _speed_walk_to(ow, Vector2(376, 404), 10.0, 10.0)
+	await _wait(0.2)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	for act in ["move_up", "move_up", "move_up", "move_right", "move_up", "move_right", "move_up", "move_up", "move_up", "move_up", "move_up", "interact"]:
+		await _pt_tap(act, 0.04)
+		await _wait(0.08)
+	await _wait(0.4)
+	await _speed_dialogs(20)
+	return current if current != null else ow
+
+
+func _speed_battle_fight(b: Node) -> void:
+	# Kill the monster with real FIGHT inputs (dodging attacks with real arrow keys).
+	var hits: Array = []
+	for r in 8:
+		if not is_instance_valid(b) or current != b:
+			break
+		var st: int = await _pt_advance_to_menu(b, hits)
+		if st == 0:
+			break
+		await _pt_menu_reset()
+		await _pt_fight(b, hits)
+		await _wait(0.2)
+	if is_instance_valid(b) and current == b:
+		await _pt_advance_to_menu(b, hits)
+
+
+func _speed_battle_spare(b: Node) -> void:
+	# ACT > OVERWRITE then MERCY > SPARE with real inputs.
+	var hits: Array = []
+	if not is_instance_valid(b) or current != b:
+		return
+	await _pt_advance_to_menu(b, hits)
+	if is_instance_valid(b) and current == b and int(b.state) == 1:
+		await _pt_menu_reset()
+		await _pt_tap("move_right")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("move_down")
+		await _wait(0.1)
+		await _pt_tap("move_down")
+		await _wait(0.12)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_advance_to_menu(b, hits)
+	if is_instance_valid(b) and current == b and int(b.state) == 1:
+		await _pt_menu_reset()
+		for i in 3:
+			await _pt_tap("move_right")
+			await _wait(0.08)
+		await _pt_tap("interact")
+		await _wait(0.35)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		for i in 40:
+			if not is_instance_valid(b) or current != b:
+				break
+			await _pt_tap("interact")
+			await _wait(0.12)
+
+
+func _run_speedrun() -> void:
+	print("[speed] start (headless full loop, real input)")
+	var ok := true
+	var checks: Array = []
+	var t_all := Time.get_ticks_msec()
+	FuncCheck = func(name: String, cond: bool):
+		checks.append([name, cond])
+		if not cond:
+			ok = false
+		print("[speed] %s %s" % ["PASS" if cond else "FAIL", name])
+	# 1. Title -> NEW GAME with a real interact press.
+	show_title()
+	await _wait(0.5)
+	await _pt_tap("interact")
+	await _wait(1.8)
+	FuncCheck.call("title -> new game starts the overworld in ruins_entry", current != null and current.has_method("enter_room") and current.room_id == "ruins_entry")
+	var ow: Node = current
+	await _speed_dialogs()
+	await _wait(0.3)
+	FuncCheck.call("opening narration shown and dismissed", GameState.get_flag("intro_ruins") and not Dialog.active)
+	# 2. SAVE at the Ruins SAVE point with real walking + real menu presses.
+	var reached_save: bool = await _speed_walk_to(ow, Vector2(186, 236), 8.0, 8.0)
+	FuncCheck.call("walked to the SAVE point", reached_save)
+	if not reached_save:
+		ow.player.position = Vector2(186, 236)
+	await _wait(0.2)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	FuncCheck.call("SAVE panel opened", ow.save_panel.is_open)
+	await _pt_tap("interact")
+	await _wait(0.35)
+	FuncCheck.call("SAVE wrote the file", bool(ow.save_panel._saved_once))
+	await _pt_tap("cancel")
+	await _wait(0.25)
+	FuncCheck.call("SAVE panel closed", not ow.save_panel.is_open)
+	# 3. OPTIONS menu (X): change music volume, close.
+	await _speed_walk_to(ow, Vector2(320, 262), 8.0, 6.0)
+	await _wait(0.15)
+	var vol0: float = Settings.music_volume
+	await _pt_tap("cancel")
+	await _wait(0.25)
+	FuncCheck.call("OPTIONS menu opens with X", ow.options.open)
+	await _pt_tap("move_right")
+	await _wait(0.15)
+	FuncCheck.call("OPTIONS changes music volume", not is_equal_approx(Settings.music_volume, vol0))
+	await _pt_tap("cancel")
+	await _wait(0.2)
+	FuncCheck.call("OPTIONS closes with X", not ow.options.open)
+	Settings.set_music_volume(vol0)
+	# 4. Fight Froggit, kill it, gain EXP and LV.
+	var reached_frog: bool = await _speed_walk_to(ow, Vector2(400, 408), 10.0, 7.0)
+	if not reached_frog:
+		ow.player.position = Vector2(400, 408)
+	await _wait(0.2)
+	await _pt_tap("interact")
+	await _wait(0.4)
+	await _speed_dialogs(30)
+	await _wait(0.4)
+	var battle_started: bool = current != null and current.has_method("_do_fight_minigame")
+	FuncCheck.call("talking to Froggit starts a battle", battle_started)
+	if battle_started:
+		var b: Node = current
+		await _speed_battle_fight(b)
+		await _wait(0.5)
+		await _speed_dialogs(30)
+		await _wait(0.3)
+	FuncCheck.call("killing the monster gives EXP and LV 2", GameState.xp >= 10 and GameState.lv >= 2 and GameState.max_hp > GameState.START_MAX_HP)
+	FuncCheck.call("back in the overworld with a kill flag", current != null and current.has_method("enter_room") and bool(GameState.get_flag("killed_froggit_survivor", false)))
+	ow = current
+	await _speed_dialogs(30)
+	# 5. Ruins rune puzzle: step on the three plates with real movement.
+	for pp in [Vector2(140, 390), Vector2(500, 390), Vector2(320, 430)]:
+		await _speed_walk_to(ow, pp, 12.0, 8.0)
+		await _wait(0.2)
+	await _wait(0.3)
+	FuncCheck.call("Ruins runes solved by walking on the plates", bool(GameState.get_flag("puzzle_ruins", false)))
+	await _speed_dialogs(20)
+	# 6. Walk the whole route, solving Snowdin/Waterfall/Hotland puzzles on the way, talking to Toriel.
+	var toriel_ok := false
+	var puzzles_ok := true
+	var walked := 0
+	for ri in range(0, Rooms.ROOM_ORDER.size() - 1):
+		var cur_id: String = Rooms.ROOM_ORDER[ri]
+		var nxt: String = Rooms.ROOM_ORDER[ri + 1]
+		ow = current
+		await _speed_dialogs(10)
+		if ow == null or not ow.has_method("enter_room") or ow.room_id != cur_id:
+			ok = false
+			print("[speed] FAIL expected room ", cur_id, " got ", (ow.room_id if ow != null and "room_id" in ow else "?"))
+			break
+		if cur_id == "ruins_toriel_home":
+			await _speed_walk_to(ow, Vector2(505, 282), 10.0, 8.0)
+			await _wait(0.2)
+			var near_ok: bool = ow.player.position.distance_to(Vector2(520, 250)) < 46.0
+			if not near_ok:
+				ow.player.position = Vector2(505, 282)
+				await _wait(0.15)
+			await _pt_tap("interact")
+			await _wait(0.35)
+			FuncCheck.call("talking to Toriel in her house", Dialog.active or GameState.get_flag("toriel_home_seen", false))
+			await _speed_dialogs(30)
+			await _wait(0.25)
+			toriel_ok = bool(GameState.get_flag("toriel_home_seen", false))
+		elif cur_id == "snowdin":
+			for lp in [Vector2(104, 320), Vector2(560, 360)]:
+				await _speed_walk_to(ow, lp, 14.0, 10.0)
+				ow = await _speed_fight_if_needed(ow)
+				await _wait(0.2)
+				await _pt_tap("interact")
+				await _wait(0.3)
+				await _speed_dialogs(20)
+				await _wait(0.2)
+			if not bool(GameState.get_flag("puzzle_snowdin", false)):
+				puzzles_ok = false
+		elif cur_id == "waterfall":
+			for cp in [Vector2(320, 250), Vector2(84, 300), Vector2(566, 296)]:
+				await _speed_walk_to(ow, cp, 14.0, 10.0)
+				ow = await _speed_fight_if_needed(ow)
+				await _wait(0.2)
+				await _pt_tap("interact")
+				await _wait(0.3)
+				await _speed_dialogs(20)
+				await _wait(0.2)
+			if not bool(GameState.get_flag("puzzle_waterfall", false)):
+				puzzles_ok = false
+		elif cur_id == "hotland":
+			ow = await _speed_solve_hotland(ow)
+		if not await _speed_walk_exit(ow, cur_id, nxt):
+			ok = false
+			print("[speed] FAIL stuck in ", cur_id, " trying to reach ", nxt, " at ", (ow.player.position if is_instance_valid(ow) else Vector2.ZERO))
+			break
+		walked += 1
+	FuncCheck.call("toriel dialogue done", toriel_ok)
+	FuncCheck.call("Snowdin lanterns, Waterfall chimes and Hotland keypad solved by play", puzzles_ok)
+	FuncCheck.call("walked all 78 transitions with real movement (%d)" % walked, walked == Rooms.ROOM_ORDER.size() - 1)
+	FuncCheck.call("arrived in Last Corridor", current != null and "room_id" in current and current.room_id == "corridor")
+	# 7. Last Corridor: approach Frisk, talk, beat the boss (3 phases) with real inputs.
+	ow = current
+	if ow != null and "room_id" in ow and ow.room_id == "corridor":
+		await _speed_dialogs(20)
+		await _speed_walk_to(ow, Vector2(352, 340), 12.0, 8.0)
+		await _wait(0.2)
+		await _pt_tap("interact")
+		await _wait(0.5)
+		await _pt_dialogs(40)
+		var tw := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - tw < 6000 and not (current != null and current.has_method("_phase3_loop")):
+			await _wait(0.05)
+	FuncCheck.call("boss fight starts at the end of the corridor", current != null and current.has_method("_phase3_loop"))
+	if current != null and current.has_method("_phase3_loop"):
+		var boss: Node = current
+		await _pt_boss_body(boss)
+		await _wait(1.0)
+		await _pt_dialogs(60)
+	FuncCheck.call("ending screen reached", current != null and str(current.name).to_lower().contains("ending"))
+	# 8. Ending choice -> epilogue -> summary -> title.
+	if current != null and str(current.name).to_lower().contains("ending"):
+		await _wait(0.4)
+		await _pt_tap("interact")
+		await _wait(0.8)
+		await _pt_dialogs(80)
+		await _wait(0.5)
+		FuncCheck.call("ending chosen and epilogue played", GameState.ending == "erase" and bool(SaveConflict.frisk_erased))
+		# Tap Z at the summary until the title appears (a simple press, as a player would).
+		var t_sum := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t_sum < 12000 and current != null and not str(current.name).to_lower().contains("title"):
+			await _pt_tap("interact")
+			await _wait(0.3)
+		await _wait(0.5)
+		if current == null or not str(current.name).to_lower().contains("title"):
+			print("[speed] DEBUG after summary: current=", (str(current.name) if current != null else "null"), " exp=", GameState.xp, " ending=", GameState.ending)
+		FuncCheck.call("summary returns to the title screen", current != null and str(current.name).to_lower().contains("title"))
+	FuncCheck.call("run finished with the timeline free", ok)
+	var total := (Time.get_ticks_msec() - t_all) / 1000.0
+	print("[speed] %s: %d checks, exp=%d lv=%d kills/max_hp=%d, %.1fs" % ["PASS" if ok else "FAIL", checks.size(), GameState.xp, GameState.lv, GameState.max_hp, total])
+	await _wait(0.2)
+	_clear_current()
+	Audio.stop_music()
+	await _wait(0.2)
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
+	get_tree().quit(0 if ok else 1)

@@ -6,6 +6,9 @@ extends Node2D
 signal finished
 
 var stage := "choice"  # choice -> epilogue -> summary
+# Short input lock when the summary appears: the key press that closes the last
+# epilogue line must not also dismiss the summary (the player reads their LV/EXP).
+var _summary_guard := 0.0
 var selected := 0
 var options := ["ERASE HIS SAVE", "RESET EVERYTHING"]
 var time := 0.0
@@ -47,7 +50,9 @@ func _process(delta: float) -> void:
 			Audio.play_sfx("confirm")
 			_choose(selected)
 	elif stage == "summary" and not _busy:
-		if Input.is_action_just_pressed("interact"):
+		if _summary_guard > 0.0:
+			_summary_guard -= delta
+		elif Input.is_action_just_pressed("interact"):
 			Audio.play_sfx("confirm")
 			finished.emit()
 	queue_redraw()
@@ -75,6 +80,7 @@ func _choose(index: int) -> void:
 	SaveConflict.sync_from_state()
 	SaveConflict.write_player_save()
 	stage = "summary"
+	_summary_guard = 0.35
 	_busy = false
 	_t_finish = 0.0
 
@@ -181,16 +187,17 @@ func _draw_summary() -> void:
 	UiKit.draw_text_center(self, Vector2(320, 220), "(alternative title: CONFLICT)", 12, UiKit.GREY)
 	var lines := [
 		"Chapters cleared: %d / 5" % GameState.chapter,
+		"LOVE: LV %d    EXP %d" % [GameState.lv, GameState.xp],
 		"Monsters helped: %d" % GameState.helped.size(),
 		"Timeline echoes watched: %d" % GameState.echoes_found.size(),
 		"Reality stability: %d%%" % int(round(SaveConflict.determination_stability)),
 		"Deaths: %d" % GameState.deaths,
 		"Time: %s" % GameState.format_time(),
 	]
-	var y := 254.0
+	var y := 248.0
 	for l in lines:
 		UiKit.draw_text_center(self, Vector2(320, y), str(l), 15, Color(0.9, 0.9, 0.9))
-		y += 21.0
+		y += 20.0
 	UiKit.draw_text_center(self, Vector2(320, 380), "CREDITS", 11, UiKit.YELLOW)
 	UiKit.draw_text_center(self, Vector2(320, 392), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
 	UiKit.draw_text_center(self, Vector2(320, 403), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)

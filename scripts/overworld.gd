@@ -293,10 +293,16 @@ func _battle_result_lines(pending: Dictionary) -> Array:
 			{"text": "Reality stability rises. The colours come back a little.", "effect": "none"},
 		]
 	if outcome == "kill":
-		return [
+		var lines: Array = [
 			{"text": str(enemy.get("kill_line", "* ...")), "effect": "none"},
 			{"text": "The dust settles. The timeline grows colder.", "effect": "none"},
 		]
+		var xp_gain := int(pending.get("xp", 0))
+		if xp_gain > 0:
+			lines.append({"text": "You earned %d EXP." % xp_gain, "effect": "none"})
+		if int(pending.get("levels", 0)) > 0:
+			lines.append({"text": "Your LOVE rose to %d. Max HP is now %d." % [GameState.lv, GameState.max_hp], "effect": "none"})
+		return lines
 	return [{"text": "You ran away. The memory follows you.", "effect": "none"}]
 
 
@@ -379,7 +385,17 @@ func _process(delta: float) -> void:
 			best = d
 			nearest = it
 	if not nearest.is_empty():
-		hud.set_prompt("[Z] " + str(nearest.label))
+		var lab := "[Z] " + str(nearest.label)
+		var pname := ""
+		if str(nearest.kind) == "npc":
+			pname = str(nearest.data.get("name", ""))
+		elif str(nearest.kind) == "item":
+			pname = str(nearest.data.get("name", ""))
+		elif str(nearest.kind) == "gate":
+			pname = "sealed door"
+		if pname != "":
+			lab += "  ·  " + pname.to_upper()
+		hud.set_prompt(lab)
 	else:
 		hud.set_prompt("[X] OPTIONS")
 

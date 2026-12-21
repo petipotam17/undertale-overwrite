@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Objective audio checks on the 11 music loops (pass 5), with no listening.
+"""Objective audio checks on the 11 music loops (pass 5, extended in pass 6), with no listening.
 
 For each assets/audio/<name>.ogg (decoded with ffmpeg to mono float32 at 44.1 kHz):
 - duration, peak, RMS and loudness spread across 6 sections
@@ -7,7 +7,9 @@ For each assets/audio/<name>.ogg (decoded with ffmpeg to mono float32 at 44.1 kH
 - loop seam: sample/energy step between the last 50 ms and the first 50 ms vs the
   track's own average frame-to-frame step, and RMS of the last vs first second
 - stereo balance (left vs right RMS) and high-frequency share (> 8 kHz, > 14 kHz)
-- tempo estimate (onset envelope autocorrelation, 60..200 bpm)
+- tempo estimate (onset envelope autocorrelation, 60..200 bpm) and tempo of each half
+- key estimate (pitch-class chroma from the long-term spectrum, Krumhansl profiles)
+- loop length in bars (duration x bpm / 240) to check the loop lands on a bar line
 - silence at head/tail (RMS < -50 dBFS)
 Writes docs/MUSIC_ANALYSIS.md and prints a summary.
 """
@@ -94,7 +96,42 @@ def analyze(name):
     hi = min(len(ac) - 1, int(60.0 / 60.0 / 0.010))
     lag = lo + int(np.argmax(ac[lo:hi])) if hi > lo else 0
     bpm = 60.0 / (lag * 0.010) if lag else 0.0
+
+    def tempo_of(seg):
+        e = np.array([rms(seg[i:i + win]) for i in range(0, max(1, len(seg) - win + 1), win)])
+        if len(e) < 20:
+            return bpm
+        e = e - e.mean()
+        a = np.correlate(e, e, mode="full")[len(e) - 1:]
+        l0 = int(60.0 / 200.0 / 0.010)
+        h0 = min(len(a) - 1, int(60.0 / 60.0 / 0.010))
+        if h0 <= l0:
+            return bpm
+        lg = l0 + int(np.argmax(a[l0:h0]))
+        return 60.0 / (lg * 0.010) if lg else bpm
+    half = len(x) // 2
+    bpm_a, bpm_b = tempo_of(x[:half]), tempo_of(x[half:])
+    # Key estimate: chroma energy 55..2000 Hz folded to 12 pitch classes.
+    chroma = np.zeros(12)
+    sel = (freqs >= 55.0) & (freqs <= 2000.0)
+    midi = 69.0 + 12.0 * np.log2(np.maximum(freqs[sel], 1e-9) / 440.0)
+    pc = np.round(midi).astype(int) % 12
+    for k in range(12):
+        chroma[k] = float(acc[sel][pc == k].sum())
+    chroma /= (chroma.sum() + 1e-12)
+    maj = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
+    mino = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
+    names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    best_key, best_corr = "?", -2.0
+    for tonic in range(12):
+        for mode, prof in (("maj", maj), ("min", mino)):
+            c = float(np.corrcoef(chroma, np.roll(prof, tonic))[0, 1])
+            if c > best_corr:
+                best_corr, best_key = c, names[tonic] + mode
+    bars = dur * bpm / 240.0
     return {
+        "key": best_key, "key_corr": best_corr, "bars": bars,
+        "bpm_a": bpm_a, "bpm_b": bpm_b, "bpm_delta": abs(bpm_a - bpm_b),
         "name": name, "dur": dur, "peak_db": db(peak), "peak": peak, "clip": clip,
         "rms_db": db(r), "dc": dc, "sec": sec_rms, "spread": max(sec_rms) - min(sec_rms),
         "seam_ratio": seam_ratio, "head1": head1, "tail1": tail1,
@@ -106,7 +143,7 @@ def analyze(name):
 
 def main():
     res = [analyze(n) for n in NAMES]
-    lines = ["# Analyse objective des musiques (passe 5)", "",
+    lines = ["# Analyse objective des musiques (passe 5, étendue passe 6)", "",
              "Généré par `tools/analyze_music.py` (décodage ffmpeg, mesures numpy). Aucune écoute réelle :",
              "ces chiffres ne remplacent pas une écoute à l'oreille.", "",
              "| Morceau | Durée | Crête dBFS | Clipping | RMS dBFS | 6 sections (dBFS) | Écart sections | Siq. boucle x | Fin−début 1 s (dB) | Fin/début silencieux | Centroïde Hz | >8 kHz | >14 kHz | <120 Hz | L−R dB | Tempo est. |",
@@ -114,10 +151,11 @@ def main():
     issues = []
     for r in res:
         sec = " ".join("%.1f" % s for s in r["sec"])
-        lines.append("| `%s` | %.2f s | %.2f | %d | %.2f | %s | %.1f | %.2f | %+.1f | %.0f / %.0f | %.0f | %.1f%% | %.2f%% | %.1f%% | %+.1f | %.0f bpm |" % (
+        lines.append("| `%s` | %.2f s | %.2f | %d | %.2f | %s | %.1f | %.2f | %+.1f | %.0f / %.0f | %.0f | %.1f%% | %.2f%% | %.1f%% | %+.1f | %.0f bpm | %.0f / %.0f | %s (%.2f) | %.2f |" % (
             r["name"], r["dur"], r["peak_db"], r["clip"], r["rms_db"], sec, r["spread"],
             r["seam_ratio"], r["tail_head_delta"], r["head_sil_db"], r["tail_sil_db"],
-            r["centroid"], r["hi8"] * 100, r["hi14"] * 100, r["low"] * 100, r["lr_db"], r["bpm"]))
+            r["centroid"], r["hi8"] * 100, r["hi14"] * 100, r["low"] * 100, r["lr_db"], r["bpm"],
+            r["bpm_a"], r["bpm_b"], r["key"], r["key_corr"], r["bars"]))
         if r["clip"] > 0:
             issues.append("%s: %d échantillons au plafond (clipping)" % (r["name"], r["clip"]))
         if r["peak_db"] > -0.2:
@@ -138,12 +176,20 @@ def main():
             issues.append("%s: %.1f%% d'énergie au-dessus de 14 kHz (harsh/bruit)" % (r["name"], r["hi14"] * 100))
         if r["head_sil_db"] < -50 and r["tail_sil_db"] < -50:
             issues.append("%s: début et fin silencieux (boucle avec blanc)" % r["name"])
+        ratio = max(r["bpm_a"], r["bpm_b"]) / max(1.0, min(r["bpm_a"], r["bpm_b"]))
+        if 1.25 < ratio < 3.0 and not (1.8 <= ratio <= 2.2) and r["bpm_delta"] > 8.0:
+            issues.append("%s: tempo instable entre les deux moitiés (%.0f vs %.0f bpm)" % (r["name"], r["bpm_a"], r["bpm_b"]))
     lines += ["", "## Points signalés automatiquement", ""]
     if issues:
         lines += ["- " + i for i in issues]
     else:
         lines.append("- Aucun problème détecté par les seuils.")
-    lines += ["", "## Ce qui reste à écouter à la main", "",
+    lines += ["", "## Cohérence entre morceaux (passe 6)", "",
+              "- Thèmes de zone (`title`, `ruins`, `snowdin`, `waterfall`, `hotland`, `corridor`, `ending`, `gameover`) : RMS visés entre −24 et −19 dBFS (passe 6 : `snowdin` et `hotland` baissés de 2,5 dB, `gameover` remonté de 2 dB).",
+              "- Boss (`boss_mirror`, `boss_interface`, `boss_save`) : volontairement plus forts (RMS −17 à −14 dBFS) et de plus en plus forts de la phase 1 à la phase 3.",
+              "- La clé estimée est indicative (chroma sur spectre global, corrélation de Krumhansl) : elle sert à repérer un morceau manifestement à côté, pas à juger l'harmonie.",
+              "- La durée en mesures suppose le tempo estimé constant ; un écart à l'entier n'est pas forcément un défaut (tempo estimé).",
+              "", "## Ce qui reste à écouter à la main", "",
               "- Justesse musicale (mélodies, harmonies, timbres du soundfont) : non vérifiable par mesure.",
               "- Agrément du mix (équilibre perçu, côté « Undertale ») : non vérifiable par mesure.",
               "- Les tempos estimés sont indicatifs (autocorrélation d'enveloppe, sans grille de mesures)."]
