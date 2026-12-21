@@ -1,0 +1,93 @@
+extends Control
+## Overworld HUD: subtle reality-stability gauge, interaction prompt, chapter banner.
+
+var prompt_text := ""
+var _stability_flash := 0.0
+var _banner_t := 99.0
+var _banner_duration := 3.0
+var _banner_roman := ""
+var _banner_title := ""
+var _banner_subtitle := ""
+var _display_stability := 35.0
+var _time := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	position = Vector2.ZERO
+	size = Vector2(640, 480)
+	if not SaveConflict.stability_changed.is_connected(_on_stability_changed):
+		SaveConflict.stability_changed.connect(_on_stability_changed)
+
+
+func _on_stability_changed(_value: float) -> void:
+	_stability_flash = 4.0
+
+
+func set_prompt(text: String) -> void:
+	prompt_text = text
+
+
+func show_banner(roman: String, title: String, subtitle: String) -> void:
+	_banner_roman = roman
+	_banner_title = title
+	_banner_subtitle = subtitle
+	_banner_t = 0.0
+	_banner_duration = 3.2
+
+
+func banner_active() -> bool:
+	return _banner_t < _banner_duration
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _stability_flash > 0.0:
+		_stability_flash = maxf(0.0, _stability_flash - delta)
+	_display_stability = lerpf(_display_stability, SaveConflict.determination_stability, clampf(delta * 4.0, 0.0, 1.0))
+	_banner_t += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	# --- Subtle reality stability gauge (top-left) ---
+	var alpha := 0.32
+	if _stability_flash > 0.0:
+		alpha = 0.32 + 0.68 * minf(1.0, _stability_flash)
+	var gx := 14.0
+	var gy := 12.0
+	UiKit.draw_text(self, Vector2(gx, gy + 8), "REALITY STABILITY", 10, Color(1, 1, 1, alpha), true)
+	var bar := Rect2(gx, gy + 13, 96, 7)
+	draw_rect(bar, Color(0, 0, 0, 0.55 * alpha + 0.15))
+	var ratio := clampf(_display_stability / 100.0, 0.0, 1.0)
+	var col := Color(0.95, 0.9, 0.25)
+	if ratio < 0.35:
+		col = Color(0.95, 0.3, 0.3)
+	elif ratio > 0.72:
+		col = Color(0.35, 0.9, 0.55)
+	draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * ratio, bar.size.y), Color(col.r, col.g, col.b, alpha + 0.2))
+	UiKit.draw_text(self, Vector2(gx + 102, gy + 20), "%d%%" % int(round(_display_stability)), 10, Color(1, 1, 1, alpha), true)
+
+	# --- Interaction prompt ---
+	if prompt_text != "" and _banner_t >= _banner_duration:
+		var w := UiKit.font().get_string_size(prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if UiKit.font() else 120.0
+		var px := 320.0 - w * 0.5
+		draw_rect(Rect2(px - 10, 448, w + 20, 24), Color(0, 0, 0, 0.6))
+		UiKit.draw_text(self, Vector2(px, 465), prompt_text, 15, UiKit.WHITE, true)
+
+	# --- Chapter banner ---
+	if _banner_t < _banner_duration:
+		var t := _banner_t
+		var a := 1.0
+		if t < 0.45:
+			a = t / 0.45
+		elif t > _banner_duration - 0.7:
+			a = clampf((_banner_duration - t) / 0.7, 0.0, 1.0)
+		var jitter := 0.0
+		if SaveConflict.get_corruption() > 0.3:
+			jitter = sin(_time * 37.0) * 1.5
+		draw_rect(Rect2(0, 152, 640, 116), Color(0, 0, 0, 0.62 * a))
+		var accent := Color(0.96, 0.93, 0.75, a)
+		UiKit.draw_text_center(self, Vector2(320 + jitter, 188), "CHAPTER %s" % _banner_roman, 15, accent)
+		UiKit.draw_text_center(self, Vector2(320 + jitter, 222), _banner_title, 26, Color(1, 1, 1, a))
+		UiKit.draw_text_center(self, Vector2(320 - jitter, 248), _banner_subtitle, 16, Color(1.0, 0.55, 0.55, a))

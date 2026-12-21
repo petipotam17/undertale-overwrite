@@ -1,0 +1,736 @@
+extends Node2D
+## Classic Undertale-style battle: dynamic box, red soul, FIGHT (critical timing),
+## ACT (with exclusive OVERWRITE), ITEM, MERCY, i-frames and erratic memory attacks.
+
+signal finished(result: Dictionary)
+
+const BOX_FULL := Rect2(32, 250, 576, 140)
+const BOX_TARGET := Rect2(32, 286, 576, 104)
+const BUTTON_X := [30.0, 185.0, 345.0, 500.0]
+const BUTTON_Y := 414.0
+const MENU_LABELS := ["FIGHT", "ACT", "ITEM", "MERCY"]
+const MENU_TEXTURES := [
+	["spr_fightbt_0.png", "spr_fightbt_1.png"],
+	["spr_actbt_center_0.png", "spr_actbt_center_1.png"],
+	["spr_itembt_0.png", "spr_itembt_1.png"],
+	["spr_sparebt_0.png", "spr_sparebt_1.png"],
+]
+
+enum State { INTRO, MENU, ACT_SUB, ITEM_SUB, MERCY_SUB, FIGHT_AIM, ATTACK_ANIM, RESULT, ENEMY_TALK, ENEMY_ATTACK, WIN, LOSE }
+
+var enemy_id := "froggit_survivor"
+var npc_id := ""
+var enemy: Dictionary = {}
+var enemy_hp := 40
+var enemy_max_hp := 40
+var enemy_calmed := false
+var enemy_sprite_tex: Texture2D
+var enemy_sprite2_tex: Texture2D
+var enemy_flash := 0.0
+var enemy_shake := 0.0
+
+var state: int = State.INTRO
+var state_time := 0.0
+var time := 0.0
+var box := BOX_FULL
+var box_target := BOX_FULL
+var soul_pos := Vector2(320, 330)
+var soul_visible := false
+var invuln := 0.0
+var hurt_flash := 0.0
+var shake_screen := 0.0
+var bullets: Array = []
+var menu_index := 0
+var sub_index := 0
+var sub_items: Array = []
+var sub_title := ""
+var aim_x := 40.0
+var aim_done := false
+var attack_name := ""
+var attack_time := 0.0
+var attack_duration := 7.0
+var spawn_timer := 0.0
+var wave_index := 0
+var attack_count := 0
+var line_text := ""
+var damage_number := ""
+var damage_number_pos := Vector2(320, 140)
+var damage_number_time := 0.0
+var result_outcome := ""
+var rng := RandomNumberGenerator.new()
+var _last_attack_line := ""
+var debug_no_attacks := false
+
+
+func _ready() -> void:
+	rng.seed = hash(enemy_id) + 7
+	enemy = Enemies.get_enemy(enemy_id)
+	if enemy.is_empty():
+		enemy = Enemies.get_enemy("froggit_survivor")
+	enemy_hp = int(enemy.get("hp", 40))
+	enemy_max_hp = enemy_hp
+	enemy_sprite_tex = UiKit.tex(str(enemy.get("sprite", "")))
+	enemy_sprite2_tex = UiKit.tex(str(enemy.get("sprite2", "")))
+	line_text = str(enemy.get("intro", "* Something blocks the way."))
+	Audio.play_sfx("encounter")
+	Glitch.pulse(0.5, 0.5)
+	_run_battle()
+
+
+func _run_battle() -> void:
+	# Intro line.
+	state = State.INTRO
+	await _wait(1.5)
+	# Main loop: player turn -> resolve -> enemy turn.
+	while result_outcome == "":
+		var action: Dictionary = await _player_turn()
+		if action.is_empty():
+			continue
+		var res: Dictionary = await _resolve_action(action)
+		if res.has("outcome"):
+			result_outcome = str(res.outcome)
+			break
+		if bool(res.get("skip_enemy", false)):
+			continue
+		await _enemy_turn()
+		if GameState.hp <= 0:
+			result_outcome = "dead"
+			break
+	await _finish(result_outcome)
+
+
+func _wait(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+func _wait_confirm(seconds: float, allow_confirm: bool = true) -> void:
+	var t := 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if allow_confirm and Input.is_action_just_pressed("interact"):
+			break
+
+
+# ------------------------------------------------------------- player turn
+
+func _player_turn() -> Dictionary:
+	state = State.MENU
+	menu_index = 0
+	sub_index = 0
+	line_text = ""
+	if enemy_calmed:
+		line_text = "* %s is calm. You can SPARE it now." % str(enemy.get("name", "The monster"))
+	while true:
+		await get_tree().process_frame
+		if Input.is_action_just_pressed("move_left"):
+			menu_index = (menu_index - 1 + MENU_LABELS.size()) % MENU_LABELS.size()
+			Audio.play_sfx("select")
+		if Input.is_action_just_pressed("move_right"):
+			menu_index = (menu_index + 1) % MENU_LABELS.size()
+			Audio.play_sfx("select")
+		if Input.is_action_just_pressed("interact"):
+			Audio.play_sfx("confirm")
+			match menu_index:
+				0:
+					return {"type": "fight"}
+				1:
+					var a: Dictionary = await _submenu_act()
+					if not a.is_empty():
+						return a
+				2:
+					var b: Dictionary = await _submenu_item()
+					if not b.is_empty():
+						return b
+				3:
+					var c: Dictionary = await _submenu_mercy()
+					if not c.is_empty():
+						return c
+			state = State.MENU
+			line_text = ""
+		queue_redraw()
+	return {}
+
+
+func _submenu_act() -> Dictionary:
+	state = State.ACT_SUB
+	sub_title = "ACT"
+	sub_items = ["Check", "Talk", "OVERWRITE"]
+	for extra in enemy.get("acts", []):
+		if not sub_items.has(extra):
+			sub_items.append(extra)
+	var picked: Dictionary = await _submenu_loop()
+	if picked.is_empty():
+		return {}
+	sub_title = ""
+	Audio.play_sfx("confirm")
+	line_text = ""
+	return {"type": "act", "id": str(picked.id)}
+
+
+func _submenu_item() -> Dictionary:
+	state = State.ITEM_SUB
+	sub_title = "ITEM"
+	sub_items = GameState.items.duplicate()
+	sub_items.append("BACK")
+	var picked: Dictionary = await _submenu_loop()
+	if picked.is_empty() or str(picked.id) == "BACK":
+		sub_title = ""
+		return {}
+	sub_title = ""
+	return {"type": "item", "index": int(picked.id)}
+
+
+func _submenu_mercy() -> Dictionary:
+	state = State.MERCY_SUB
+	sub_title = "MERCY"
+	sub_items = ["Spare", "Flee"]
+	var picked: Dictionary = await _submenu_loop()
+	if picked.is_empty():
+		return {}
+	sub_title = ""
+	return {"type": "mercy", "id": str(picked.id)}
+
+
+func _submenu_loop() -> Dictionary:
+	sub_index = 0
+	while true:
+		await get_tree().process_frame
+		if Input.is_action_just_pressed("move_up"):
+			sub_index = (sub_index - 1 + sub_items.size()) % sub_items.size()
+			Audio.play_sfx("select")
+		if Input.is_action_just_pressed("move_down"):
+			sub_index = (sub_index + 1) % sub_items.size()
+			Audio.play_sfx("select")
+		if Input.is_action_just_pressed("interact"):
+			Audio.play_sfx("confirm")
+			return {"id": sub_items[sub_index]}
+		if Input.is_action_just_pressed("cancel"):
+			Audio.play_sfx("cancel")
+			return {}
+		queue_redraw()
+	return {}
+
+
+func _resolve_action(action: Dictionary) -> Dictionary:
+	var type := str(action.get("type", ""))
+	if type == "fight":
+		var aim: Dictionary = await _do_fight_minigame()
+		var dmg := int(aim.damage)
+		_damage_enemy(dmg)
+		state = State.RESULT
+		await _wait(0.55)
+		if enemy_hp <= 0:
+			return {"outcome": "kill"}
+		return {}
+	if type == "act":
+		var id := str(action.get("id", ""))
+		match id:
+			"Check":
+				line_text = str(enemy.get("check", "* You look closely."))
+				state = State.RESULT
+				await _wait_confirm(2.2)
+				return {}
+			"Talk":
+				var talks: Array = enemy.get("talk", ["The monster does not answer."])
+				line_text = str(talks[rng.randi() % talks.size()])
+				state = State.RESULT
+				await _wait_confirm(1.9)
+				return {}
+			"OVERWRITE":
+				enemy_calmed = true
+				SaveConflict.suppress(9.0)
+				SaveConflict.stability_add(8.0)
+				Glitch.pulse(0.9, 0.6)
+				Audio.play_sfx("overwrite")
+				line_text = str(enemy.get("overwrite_line", "* You overwrite the pain."))
+				state = State.RESULT
+				await _wait_confirm(2.2)
+				return {"skip_enemy": true}
+			_:
+				line_text = "* Nothing happens."
+				state = State.RESULT
+				await _wait_confirm(1.0)
+				return {}
+	if type == "item":
+		var idx := int(action.get("index", -1))
+		var res: Dictionary = GameState.use_item(idx)
+		if bool(res.ok):
+			Audio.play_sfx("heal")
+			line_text = "* You used the %s. Recovered %d HP." % [str(res.item), int(res.healed)]
+		else:
+			line_text = "* You have nothing to use."
+		state = State.RESULT
+		await _wait_confirm(1.5)
+		return {}
+	if type == "mercy":
+		var id2 := str(action.get("id", ""))
+		if id2 == "Spare":
+			if enemy_calmed:
+				return {"outcome": "spare"}
+			line_text = "* The monster is not ready to be spared yet. (Try ACT > OVERWRITE.)"
+			state = State.RESULT
+			await _wait_confirm(1.8)
+			return {}
+		elif id2 == "Flee":
+			result_outcome = ""
+			line_text = "* You ran away."
+			state = State.RESULT
+			await _wait_confirm(0.8)
+			return {"outcome": "flee"}
+	return {}
+
+
+func _do_fight_minigame() -> Dictionary:
+	state = State.FIGHT_AIM
+	box_target = BOX_TARGET
+	aim_x = 44.0
+	aim_done = false
+	line_text = ""
+	# Sweep the white line. Press Z near the centre for a critical hit.
+	var pressed := false
+	while true:
+		await get_tree().process_frame
+		aim_x += 520.0 * get_process_delta_time()
+		if Input.is_action_just_pressed("interact"):
+			pressed = true
+			break
+		if aim_x >= 596.0:
+			aim_x = 596.0
+			break
+	var dist := absf(aim_x - 320.0)
+	var acc := clampf(1.0 - dist / 276.0, 0.0, 1.0)
+	var mult := 0.5 + acc * 1.5
+	var crit := pressed and dist < 12.0
+	if crit:
+		mult *= 1.8
+	var dmg := maxi(1, int(round(8.0 * mult)))
+	if crit:
+		Audio.play_sfx("slash")
+		Glitch.pulse(0.8, 0.4)
+	else:
+		Audio.play_sfx("slash", -8.0)
+	state = State.ATTACK_ANIM
+	box_target = BOX_FULL
+	await _wait(0.25)
+	return {"damage": dmg, "crit": crit}
+
+
+func _damage_enemy(dmg: int) -> void:
+	enemy_hp = maxi(0, enemy_hp - dmg)
+	enemy_flash = 0.25
+	enemy_shake = 0.25
+	damage_number = str(dmg)
+	damage_number_pos = Vector2(320, 146)
+	damage_number_time = 0.9
+	Audio.play_sfx("hit")
+	Glitch.pulse(0.45, 0.25)
+
+
+# -------------------------------------------------------------- enemy turn
+
+func _enemy_turn() -> void:
+	box_target = BOX_FULL
+	if enemy_calmed:
+		state = State.ENEMY_TALK
+		line_text = "* The monster breathes. It is not attacking."
+		await _wait_confirm(1.0)
+		return
+	state = State.ENEMY_TALK
+	var attacks: Array = enemy.get("attacks", ["wobble"])
+	attack_name = str(attacks[attack_count % attacks.size()])
+	var lines: Array = enemy.get("attack_lines", ["The memories lash out."])
+	var al := str(lines[rng.randi() % lines.size()])
+	if al == _last_attack_line and lines.size() > 1:
+		al = str(lines[(lines.find(al) + 1) % lines.size()])
+	_last_attack_line = al
+	line_text = "* " + al
+	attack_count += 1
+	await _wait_confirm(1.35)
+
+	# Attack phase.
+	state = State.ENEMY_ATTACK
+	attack_duration = float(enemy.get("attack_duration", 7.0))
+	attack_time = 0.0
+	spawn_timer = 0.35
+	wave_index = 0
+	bullets.clear()
+	soul_pos = Vector2(320, box.position.y + box.size.y * 0.5)
+	soul_visible = true
+	invuln = 0.6
+	while attack_time < attack_duration and GameState.hp > 0:
+		await get_tree().process_frame
+	bullets.clear()
+	soul_visible = false
+	if GameState.hp > 0:
+		state = State.RESULT
+		await _wait(0.25)
+
+
+func _update_attack(delta: float) -> void:
+	attack_time += delta
+	# Soul movement inside the box.
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	soul_pos += v * 155.0 * delta
+	var inset := 12.0
+	soul_pos.x = clampf(soul_pos.x, box.position.x + inset, box.end.x - inset)
+	soul_pos.y = clampf(soul_pos.y, box.position.y + inset, box.end.y - inset)
+
+	spawn_timer -= delta
+	if debug_no_attacks:
+		spawn_timer = 999.0
+	if spawn_timer <= 0.0:
+		match attack_name:
+			"wobble":
+				_spawn_wobble()
+				spawn_timer = 0.50
+			"tears":
+				_spawn_tears()
+				spawn_timer = 0.26
+			"slash_memory":
+				_spawn_slash_memory()
+				spawn_timer = 1.05
+			_:
+				_spawn_wobble()
+				spawn_timer = 0.55
+
+	# Update bullets.
+	var i := bullets.size() - 1
+	while i >= 0:
+		var b: Dictionary = bullets[i]
+		b.life -= delta
+		b.pos += b.vel * delta
+		if float(b.wob) != 0.0:
+			b.pos.y = b.base.y + sin(attack_time * float(b.wob_freq) + float(b.phase)) * float(b.wob)
+		match str(b.kind):
+			"warn":
+				if b.life <= 0.0:
+					b.kind = "slash"
+					b.life = 0.22
+					b.max_life = 0.22
+					Audio.play_sfx("slash", -8.0)
+			"slash":
+				if b.life <= 0.0:
+					bullets.remove_at(i)
+					i -= 1
+					continue
+		var out_of_bounds := false
+		if str(b.kind) != "warn" and str(b.kind) != "slash":
+			if b.pos.x < box.position.x - 40 or b.pos.x > box.end.x + 40 or b.pos.y < box.position.y - 40 or b.pos.y > box.end.y + 40:
+				out_of_bounds = true
+		if out_of_bounds or b.life <= 0.0:
+			bullets.remove_at(i)
+			i -= 1
+			continue
+		# Collision with the soul.
+		if str(b.kind) == "rect" or str(b.kind) == "circle" or str(b.kind) == "slash":
+			if invuln <= 0.0:
+				var half: Vector2 = b.size
+				var hit := Rect2(b.pos - half, half * 2.0).grow(-1.0).intersects(Rect2(soul_pos - Vector2(4, 4), Vector2(8, 8)))
+				if hit:
+					_hurt(int(b.dmg))
+					if str(b.kind) == "slash":
+						bullets.remove_at(i)
+						i -= 1
+						continue
+		i -= 1
+
+
+func _spawn_bullet(d: Dictionary) -> void:
+	if bullets.size() > 140:
+		return
+	d["phase"] = rng.randf() * TAU
+	d["wob"] = float(d.get("wob", 0.0))
+	d["wob_freq"] = float(d.get("wob_freq", 0.0))
+	d["base"] = d.pos
+	if not d.has("max_life"):
+		d["max_life"] = d.life
+	bullets.append(d)
+
+
+func _spawn_wobble() -> void:
+	# Erratic memory bullets: some cross the box, some jitter in place.
+	var from_left := rng.randf() < 0.5
+	var y := rng.randf_range(box.position.y + 20, box.end.y - 20)
+	var speed := rng.randf_range(85.0, 125.0)
+	_spawn_bullet({
+		"pos": Vector2(box.position.x - 10 if from_left else box.end.x + 10, y),
+		"vel": Vector2(speed if from_left else -speed, 0),
+		"size": Vector2(rng.randf_range(5.0, 8.0), rng.randf_range(5.0, 8.0)),
+		"color": Color(1, 1, 1) if rng.randf() < 0.7 else Color(1.0, 0.55, 0.55),
+		"kind": "rect", "life": 4.0, "dmg": int(enemy.get("atk", 3)),
+		"wob": rng.randf_range(8.0, 26.0), "wob_freq": rng.randf_range(3.0, 7.0),
+	})
+	if rng.randf() < 0.45:
+		var p := Vector2(rng.randf_range(box.position.x + 30, box.end.x - 30), rng.randf_range(box.position.y + 24, box.end.y - 24))
+		var ang := rng.randf() * TAU
+		_spawn_bullet({
+			"pos": p, "vel": Vector2(cos(ang), sin(ang)) * rng.randf_range(35.0, 65.0),
+			"size": Vector2(6, 6), "color": Color(1.0, 0.75, 0.75), "kind": "circle",
+			"life": 2.2, "dmg": int(enemy.get("atk", 3)),
+		})
+
+
+func _spawn_tears() -> void:
+	# Falling memory rain from above the box.
+	var x := rng.randf_range(box.position.x + 14, box.end.x - 14)
+	_spawn_bullet({
+		"pos": Vector2(x, box.position.y - 8), "vel": Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(110.0, 165.0)),
+		"size": Vector2(5, 9), "color": Color(1, 1, 1) if rng.randf() < 0.65 else Color(1.0, 0.65, 0.65),
+		"kind": "rect", "life": 4.0, "dmg": int(enemy.get("atk", 3)),
+	})
+
+
+func _spawn_slash_memory() -> void:
+	# Frisk's signature: a straight vertical slash with a short white warning.
+	var x := rng.randf_range(box.position.x + 46, box.end.x - 46)
+	if absf(x - soul_pos.x) < 46.0:
+		x = clampf(soul_pos.x + (60.0 if soul_pos.x < 320.0 else -60.0), box.position.x + 40, box.end.x - 40)
+	_spawn_bullet({
+		"pos": Vector2(x, box.position.y + box.size.y * 0.5),
+		"vel": Vector2.ZERO,
+		"size": Vector2(24, box.size.y * 0.5),
+		"color": Color(1.0, 0.15, 0.15),
+		"kind": "warn", "life": 0.45, "max_life": 0.45, "dmg": int(enemy.get("atk", 3)) + 1,
+	})
+
+
+func _hurt(dmg: int) -> void:
+	if invuln > 0.0:
+		return
+	GameState.damage(dmg)
+	invuln = 1.0
+	hurt_flash = 0.25
+	shake_screen = 0.25
+	Audio.play_sfx("hurt")
+	Glitch.pulse(0.7, 0.3)
+
+
+# ------------------------------------------------------------------ finish
+
+func _finish(outcome: String) -> void:
+	bullets.clear()
+	soul_visible = false
+	if outcome == "dead":
+		state = State.LOSE
+		Audio.play_sfx("gameover")
+		await _wait(0.4)
+		finished.emit({"outcome": "dead", "enemy": enemy_id, "npc_id": npc_id})
+		return
+	state = State.WIN
+	match outcome:
+		"spare":
+			line_text = str(enemy.get("spare_line", "* You spared the monster."))
+			Audio.play_sfx("spare")
+			SaveConflict.stability_add(0.0)
+		"kill":
+			line_text = str(enemy.get("kill_line", "* ..."))
+			Audio.play_sfx("dust")
+		_:
+			line_text = "* You ran away."
+	await _wait_confirm(1.3)
+	finished.emit({"outcome": outcome, "enemy": enemy_id, "npc_id": npc_id})
+
+
+# ----------------------------------------------------------------- process
+
+func _process(delta: float) -> void:
+	time += delta
+	state_time += delta
+	if invuln > 0.0:
+		invuln = maxf(0.0, invuln - delta)
+	if enemy_flash > 0.0:
+		enemy_flash = maxf(0.0, enemy_flash - delta)
+	if enemy_shake > 0.0:
+		enemy_shake = maxf(0.0, enemy_shake - delta)
+	if hurt_flash > 0.0:
+		hurt_flash = maxf(0.0, hurt_flash - delta)
+	if shake_screen > 0.0:
+		shake_screen = maxf(0.0, shake_screen - delta)
+	if damage_number_time > 0.0:
+		damage_number_time = maxf(0.0, damage_number_time - delta)
+	var f := clampf(delta * 9.0, 0.0, 1.0)
+	box.position = box.position.lerp(box_target.position, f)
+	box.size = box.size.lerp(box_target.size, f)
+	if state == State.ENEMY_ATTACK:
+		_update_attack(delta)
+	queue_redraw()
+
+
+# ------------------------------------------------------------------- draw
+
+func _draw() -> void:
+	var shake := Vector2.ZERO
+	if shake_screen > 0.0:
+		shake = Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)) * (shake_screen / 0.25)
+	draw_rect(Rect2(0, 0, 640, 480), Color(0, 0, 0))
+	# Animated battle background grid.
+	var bg_frame := "battlebg_0.png" if int(time * 2.5) % 2 == 0 else "battlebg_1.png"
+	var bgt := UiKit.tex("res://assets/battle/ui/" + bg_frame)
+	if bgt != null:
+		draw_texture_rect(bgt, Rect2(0, 0, 640, 480), false, Color(1, 1, 1, 0.55))
+	# Hurt vignette
+	if hurt_flash > 0.0:
+		draw_rect(Rect2(0, 0, 640, 480), Color(1.0, 0, 0, 0.12 * (hurt_flash / 0.25)))
+	# Enemy sprite.
+	var et := enemy_sprite_tex
+	if enemy_sprite2_tex != null and int(time * 3.0) % 2 == 0:
+		et = enemy_sprite2_tex
+	if et != null:
+		var es := et.get_size()
+		var scale_f := 112.0 / maxf(es.x, es.y)
+		var w := es.x * scale_f
+		var h := es.y * scale_f
+		var ex := 320.0 - w * 0.5 + (rng.randf_range(-5, 5) if enemy_shake > 0.0 else 0.0) + shake.x
+		var ey := 66.0 + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
+		var mod := Color(1, 1, 1)
+		if enemy_flash > 0.0:
+			mod = Color(1.0, 0.4, 0.4, 0.75)
+		if enemy_calmed:
+			mod = Color(0.75, 0.95, 1.0, 0.92)
+		if not (invuln <= 0.0 and rng.randf() < 0.0):
+			draw_texture_rect(et, Rect2(ex, ey, w, h), false, mod)
+		# Enemy name + HP bar.
+		UiKit.draw_text(self, Vector2(200, 204), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
+		UiKit.draw_hp_bar(self, Vector2(408, 192), enemy_hp, enemy_max_hp, 110)
+		if enemy_calmed:
+			UiKit.draw_text(self, Vector2(528, 204), "CALM", 12, UiKit.CYAN)
+
+	# Damage number.
+	if damage_number_time > 0.0:
+		var rise := (0.9 - damage_number_time) * 18.0
+		UiKit.draw_text_center(self, Vector2(damage_number_pos.x, damage_number_pos.y - rise), damage_number, 26, Color(1, 0.35, 0.35), true)
+
+	# Battle box.
+	UiKit.draw_battle_box(self, box, UiKit.WHITE, 4.0)
+
+	# Box text / menus.
+	if line_text != "" and state != State.WIN:
+		_draw_wrapped("* " + line_text if not line_text.begins_with("*") else line_text, box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.WHITE)
+	if state == State.MENU and enemy_calmed:
+		_draw_wrapped("* %s is calm." % str(enemy.get("name", "")), box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.CYAN)
+	if state == State.ACT_SUB or state == State.ITEM_SUB or state == State.MERCY_SUB:
+		_draw_submenu()
+	if state == State.FIGHT_AIM:
+		# Target arena: white sweep line + centre marker.
+		UiKit.draw_text(self, Vector2(box.position.x + 10, box.position.y - 8), str(enemy.get("name", "")), 14, UiKit.WHITE, true)
+		UiKit.draw_text(self, Vector2(box.end.x - 150, box.position.y - 8), "[Z] STRIKE", 12, UiKit.GREY)
+		for k in 9:
+			draw_rect(Rect2(320 - 1, box.position.y + 12 + k * 10, 2, 5), Color(1, 1, 1, 0.45))
+		draw_rect(Rect2(aim_x - 2, box.position.y + 8, 4, box.size.y - 16), UiKit.WHITE)
+		draw_rect(Rect2(aim_x - 6, box.position.y + 8, 12, 3), UiKit.YELLOW)
+		draw_rect(Rect2(aim_x - 6, box.end.y - 11, 12, 3), UiKit.YELLOW)
+	if state == State.WIN:
+		_draw_wrapped(line_text if line_text.begins_with("*") else "* " + line_text, box.position.x + 18, box.position.y + 34, box.size.x - 36, 17, UiKit.WHITE)
+
+	# Bullets.
+	for b in bullets:
+		_draw_bullet(b, shake)
+
+	# Soul.
+	if soul_visible:
+		var blink := invuln > 0.0 and int(invuln * 16.0) % 2 == 0
+		if not blink:
+			var ht := UiKit.tex("res://assets/battle/ui/heart_red_0.png")
+			var sp := soul_pos + shake
+			if ht != null:
+				draw_texture_rect(ht, Rect2(sp.x - 8, sp.y - 8, 16, 16), false)
+			else:
+				UiKit.draw_heart(self, sp, UiKit.RED, 2)
+
+	# Bottom area: buttons during player turn, HP bar during enemy turn.
+	var in_menu := state == State.MENU or state == State.ACT_SUB or state == State.ITEM_SUB or state == State.MERCY_SUB or state == State.FIGHT_AIM
+	if in_menu:
+		for i in 4:
+			var sel := (state == State.MENU and i == menu_index)
+			var tex := UiKit.tex("res://assets/battle/ui/" + MENU_TEXTURES[i][1 if sel else 0])
+			var bx: float = BUTTON_X[i]
+			if tex != null:
+				draw_texture_rect(tex, Rect2(bx, BUTTON_Y, 110, 42), false)
+			else:
+				UiKit.draw_text(self, Vector2(bx + 14, BUTTON_Y + 28), MENU_LABELS[i], 18, UiKit.YELLOW if sel else UiKit.ORANGE)
+			if sel:
+				UiKit.draw_heart(self, Vector2(bx - 16, BUTTON_Y + 21), UiKit.RED, 2)
+	else:
+		_draw_player_hp()
+
+
+func _draw_player_hp() -> void:
+	UiKit.draw_text(self, Vector2(32, 442), "YOU", 14, UiKit.WHITE)
+	UiKit.draw_text(self, Vector2(76, 442), "LV %d" % GameState.lv, 14, UiKit.WHITE)
+	UiKit.draw_hp_bar(self, Vector2(140, 433), GameState.hp, GameState.max_hp, 110)
+	UiKit.draw_text(self, Vector2(258, 443), "%d / %d" % [GameState.hp, GameState.max_hp], 14, UiKit.WHITE)
+
+
+func _draw_submenu() -> void:
+	var f := UiKit.font()
+	var x := box.position.x + 26
+	var y := box.position.y + 28
+	UiKit.draw_text(self, Vector2(box.end.x - 110, box.position.y + 24), sub_title, 13, UiKit.DIM)
+	if sub_items.is_empty():
+		UiKit.draw_text(self, Vector2(x, y), "* (empty)", 16, UiKit.GREY)
+		return
+	for i in mini(sub_items.size(), 5):
+		var label := "* " + str(sub_items[i])
+		if sub_title == "ITEM":
+			label += "  x%d" % _count_item(str(sub_items[i]))
+		var col := UiKit.YELLOW if i == sub_index else UiKit.WHITE
+		UiKit.draw_text(self, Vector2(x + 18, y + i * 22), label, 16, col)
+		if i == sub_index:
+			UiKit.draw_heart(self, Vector2(x + 2, y + i * 22 - 6), UiKit.RED, 2)
+	UiKit.draw_text(self, Vector2(box.end.x - 90, box.end.y - 12), "X: BACK", 11, UiKit.DIM)
+
+
+func _count_item(name: String) -> int:
+	if name == "BACK":
+		return 0
+	return GameState.items.count(name)
+
+
+func _draw_bullet(b: Dictionary, shake: Vector2) -> void:
+	var p: Vector2 = b.pos + shake
+	var c: Color = b.color
+	match str(b.kind):
+		"rect":
+			draw_rect(Rect2(p - b.size, b.size * 2.0), c)
+		"circle":
+			draw_circle(p, b.size.x, c)
+		"warn":
+			var flash := 0.45 + 0.45 * absf(sin(time * 30.0))
+			draw_rect(Rect2(p.x - 2, p.y - b.size.y, 4, b.size.y * 2.0), Color(1, 1, 1, flash))
+			draw_rect(Rect2(p.x - b.size.x, p.y - b.size.y, b.size.x * 2.0, b.size.y * 2.0), Color(1, 0.4, 0.4, 0.10))
+		"slash":
+			var a := clampf(b.life / maxf(0.01, b.max_life), 0.0, 1.0)
+			draw_rect(Rect2(p.x - b.size.x, p.y - b.size.y, b.size.x * 2.0, b.size.y * 2.0), Color(1, 0.12, 0.12, 0.75 * (0.4 + 0.6 * a)))
+			draw_rect(Rect2(p.x - 4, p.y - b.size.y, 8, b.size.y * 2.0), Color(1, 1, 1, 0.9 * a))
+			var knife := UiKit.tex("res://assets/battle/boss/spr_slice_o_0.png")
+			if knife != null:
+				draw_set_transform(Vector2(p.x, p.y), 0.0, Vector2(1.6, 0.9))
+				draw_texture(knife, Vector2(-13, -55))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_wrapped(text: String, x: float, y: float, width: float, size: int, color: Color) -> void:
+	var f := UiKit.font()
+	if f == null:
+		return
+	var max_chars := int(width / (size * 0.58))
+	var words := text.split(" ")
+	var lines: Array = []
+	var cur := ""
+	for w in words:
+		if cur == "":
+			cur = w
+		elif cur.length() + 1 + w.length() <= max_chars:
+			cur += " " + w
+		else:
+			lines.append(cur)
+			cur = w
+	lines.append(cur)
+	var ly := y
+	for i in mini(lines.size(), 5):
+		UiKit.draw_text(self, Vector2(x, ly), str(lines[i]), size, color)
+		ly += size + 5.0

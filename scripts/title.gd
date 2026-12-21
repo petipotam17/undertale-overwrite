@@ -1,0 +1,95 @@
+extends Node2D
+## Title screen: UNDERTALE: OVERWRITE (alternative title flickers to CONFLICT).
+
+signal start_new
+signal continue_game
+signal quit_game
+
+var menu_items: Array = []
+var selected := 0
+var time := 0.0
+var _started := false
+
+
+func _ready() -> void:
+	Audio.play_music("title")
+	GameState.time_running = false
+	menu_items = ["BEGIN"]
+	if SaveConflict.has_continue_save():
+		menu_items.append("CONTINUE")
+	menu_items.append("QUIT")
+	selected = 0
+	Glitch.pulse(0.5, 0.6)
+
+
+func _process(delta: float) -> void:
+	time += delta
+	if _started:
+		return
+	if Input.is_action_just_pressed("move_up"):
+		selected = (selected - 1 + menu_items.size()) % menu_items.size()
+		Audio.play_sfx("select")
+	if Input.is_action_just_pressed("move_down"):
+		selected = (selected + 1) % menu_items.size()
+		Audio.play_sfx("select")
+	if Input.is_action_just_pressed("interact"):
+		_started = true
+		Audio.play_sfx("confirm")
+		match str(menu_items[selected]):
+			"BEGIN":
+				start_new.emit()
+			"CONTINUE":
+				continue_game.emit()
+			_:
+				quit_game.emit()
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 640, 480), Color(0, 0, 0))
+
+	# Faint background grid, like a save file waiting to be written.
+	for x in range(0, 640, 40):
+		draw_line(Vector2(x, 0), Vector2(x, 480), Color(1, 1, 1, 0.025), 1.0)
+	for y in range(0, 480, 40):
+		draw_line(Vector2(0, y), Vector2(640, y), Color(1, 1, 1, 0.025), 1.0)
+
+	# Original title logo from the assets, with occasional chromatic ghost.
+	var logo := UiKit.tex("res://assets/battle/ui/undertale_title.png")
+	var glitch_on := SaveConflict.get_corruption() > 0.25 and int(time * 7.0) % 9 == 0
+	var jitter := Vector2(sin(time * 31.0) * 2.0, 0) if glitch_on else Vector2.ZERO
+	if logo != null:
+		if glitch_on:
+			draw_texture_rect(logo, Rect2(160 - 4, 34, 320, 240), false, Color(1.0, 0.2, 0.2, 0.45))
+			draw_texture_rect(logo, Rect2(160 + 4, 34, 320, 240), false, Color(0.2, 0.8, 1.0, 0.35))
+		draw_texture_rect(logo, Rect2(160 + jitter.x, 34, 320, 240), false)
+	else:
+		UiKit.draw_text_center(self, Vector2(320, 140), "UNDERTALE", 46, UiKit.WHITE)
+
+	# Subtitle flickers between OVERWRITE and the alternative title CONFLICT.
+	var alt := int(time / 2.6) % 4 == 3
+	var subtitle_text := "CONFLICT" if alt else "OVERWRITE"
+	var sub_col := Color(1.0, 0.25, 0.25) if alt else UiKit.ORANGE
+	var sub_x := 320.0 + (sin(time * 47.0) * 1.5 if alt else 0.0)
+	UiKit.draw_text_center(self, Vector2(sub_x, 306), subtitle_text, 40, Color(0.5, 0.1, 0.1, 0.6))
+	UiKit.draw_text_center(self, Vector2(320, 304), subtitle_text, 40, sub_col)
+	UiKit.draw_text_center(self, Vector2(320, 330), "an UNDERTALE fangame  ·  after the neutral ending", 13, UiKit.GREY)
+
+	# Menu.
+	var base_y := 368.0
+	for i in menu_items.size():
+		var y := base_y + i * 28.0
+		var col := UiKit.YELLOW if i == selected else UiKit.WHITE
+		var jx := 0.0
+		if i == selected and SaveConflict.get_corruption() > 0.3:
+			jx = sin(time * 40.0) * 1.0
+		UiKit.draw_text_center(self, Vector2(320 + jx, y), str(menu_items[i]), 19, col)
+		if i == selected:
+			var w := UiKit.font().get_string_size(str(menu_items[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x if UiKit.font() else 60.0
+			UiKit.draw_heart(self, Vector2(320 - w * 0.5 - 22, y - 7), UiKit.RED, 2)
+
+	UiKit.draw_text_center(self, Vector2(320, 458), "Z / ENTER: confirm    ARROWS / ZQSD (AZERTY) / WASD: move    X: back", 11, UiKit.DIM)
+	if SaveConflict.frisk_erased:
+		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: ERASED", 11, UiKit.CYAN)
+	else:
+		UiKit.draw_text(self, Vector2(14, 20), "frisk_save: %s" % SaveConflict.frisk_stats_line(), 11, Color(1.0, 0.3, 0.3, 0.75))
