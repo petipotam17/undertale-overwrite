@@ -708,6 +708,12 @@ func _run_tour() -> void:
 	await _shot("34_ending_summary")
 	print("[tour] done")
 	await _wait(0.2)
+	_clear_current()
+	Audio.stop_music()
+	await _wait(0.2)
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
 	get_tree().quit()
 
 
@@ -1153,4 +1159,10 @@ func _run_playtest() -> void:
 	print("[play] end: current=%s hp=%d items=%d total=%.1fs" % [str(current.name) if current != null else "null", GameState.hp, GameState.items.size(), (Time.get_ticks_msec() - pt0) / 1000.0])
 	print("[play] done")
 	await _wait(0.3)
+	_clear_current()
+	Audio.stop_music()
+	await _wait(0.2)
+	UiKit.clear_cache()
+	for i in 6:
+		await get_tree().process_frame
 	get_tree().quit()

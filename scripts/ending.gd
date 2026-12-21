@@ -187,11 +187,12 @@ func _draw_summary() -> void:
 		"Deaths: %d" % GameState.deaths,
 		"Time: %s" % GameState.format_time(),
 	]
-	var y := 272.0
+	var y := 254.0
 	for l in lines:
 		UiKit.draw_text_center(self, Vector2(320, y), str(l), 15, Color(0.9, 0.9, 0.9))
-		y += 24.0
-	UiKit.draw_text_center(self, Vector2(320, 400), "CREDITS", 11, UiKit.YELLOW)
-	UiKit.draw_text_center(self, Vector2(320, 412), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
-	UiKit.draw_text_center(self, Vector2(320, 424), "Sprites, portraits & captures: Undertale wiki, Octave's Assets. Music: LMMS 1.2.2 + UNDERTALE SoundFont. Engine: Godot 4.6.", 10, UiKit.GREY)
+		y += 21.0
+	UiKit.draw_text_center(self, Vector2(320, 380), "CREDITS", 11, UiKit.YELLOW)
+	UiKit.draw_text_center(self, Vector2(320, 392), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 403), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 414), "Music: LMMS 1.2.2 + UNDERTALE SoundFont (local). Engine: Godot 4.6.", 10, UiKit.GREY)
 	UiKit.draw_text_center(self, Vector2(320, 450), "Z / ENTER: return to title", 13, UiKit.DIM if int(time * 2.0) % 3 != 0 else UiKit.WHITE)
