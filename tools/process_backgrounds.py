@@ -15,6 +15,7 @@ Frisk-pressure values.
 Output: assets/backgrounds/<room>.png (1280x960).
 """
 import os
+import math
 import random
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
@@ -57,6 +58,9 @@ WORLD = {
     "ruins_mousehole": ("Ruins_location_Mouse_Hole.png", 1108, 1.05, None, None),
     # Toriel's house interior, from the project Assets/ folder (320x240 room bg, x4).
     "ruins_toriel_home": ("Mansion_bg_livingroom.png", 1109, 1.12, None, 0.12),
+    "ruins_toriel_hall": ("Toriel_Home_location.png", 1110, 1.15, None, 0.10),
+    "ruins_toriel_kitchen": ("Toriel_kitchen_bg.png", 1111, 1.15, None, 0.08),
+    "ruins_toriel_room": ("Toriel_Home_location_toriel_room.png", 1112, 1.15, None, 0.10),
     # Snowdin
     "snowdin_forest_doghouse": ("Snowdin_Forest_location_Dog_House.png", 1201, 1.05, None, None),
     "snowdin_sculptures": ("Snowdin_Forest_location_Papyrus_and_Sans_sculptures.png", 1202, 1.05, None, None),
@@ -72,6 +76,12 @@ WORLD = {
     "snowdin_ice_field": ("Snowdin_location_ice_field.png", 1212, 1.05, None, None),
     "snowdin_north_river": ("Snowdin_Town_location_north_river.png", 1213, 1.05, None, None),
     "snowdin_library_ext": ("Snowdin_Library_location_exterior.png", 1214, 1.05, None, None),
+    "snowdin_brothers_ext": ("Papyrus_Sans_House_location.png", 1201, 1.08, None, None),
+    "snowdin_brothers_int": ("Papyrus_Sans_House_location_interior.png", 1202, 1.12, None, None),
+    "snowdin_brothers_kitchen": ("Papyrus_Sans_House_location_kitchen.png", 1203, 1.12, None, None),
+    "snowdin_papyrus_room": ("Papyrus_Sans_House_location_papyrus_room.png", 1204, 1.12, None, None),
+    "snowdin_sans_room": ("Papyrus_Sans_House_location_sans_room.png", 1205, 1.12, None, None),
+    "snowdin_workshop": ("Papyrus_Sans_House_location_workshop.png", 1206, 1.15, None, None),
     "snowdin_library_int": ("Snowdin_Library_location_interior.png", 1215, 1.08, None, None),
     # Waterfall
     "waterfall_rain_room": ("Waterfall_location_rain_room.png", 1301, 1.22, None, None),
@@ -99,6 +109,7 @@ WORLD = {
     "hotland_shoot1_right": ("Hotland_location_shooting_puzzle_1_right.png", 1405, 1.06, None, None),
     "hotland_shoot2_north": ("Hotland_location_shooting_puzzle_2_north.png", 1406, 1.06, None, None),
     "hotland_shoot2_south": ("Hotland_location_shooting_puzzle_2_south.png", 1407, 1.06, None, None),
+    "hotland_lab": ("Lab_location.png", 1401, 1.05, None, None),
     "hotland_core_view": ("Hotland_location_Core_View_SAVE_Point.png", 1408, 1.06, None, None),
     # CORE
     "core_lobby": ("CORE_location_lobby.png", 1501, 0.95, None, None),
@@ -110,6 +121,9 @@ WORLD = {
     "newhome_elevator": ("New_Home_location_Castle_Elevator.png", 1602, 1.08, None, None),
     # Asgore's (New Home) living room interior, from Assets/ (320x240 room bg, x4).
     "newhome_living": ("Mansion_bg_asgore_livingroom.png", 1603, 1.12, None, 0.08),
+    "newhome_foyer": ("Asgore_Home_location_foyer.png", 1604, 1.12, None, None),
+    "newhome_hallway": ("Asgore_Home_location_hallway.png", 1605, 1.12, (480, 0, 640, 480), None),
+    "newhome_asgore_room": ("Asgore_Home_location_asgore_room.png", 1606, 1.12, None, None),
     "newhome_the_end": ("New_Home_location_The_End.png", 1603, 1.10, None, None),
     "newhome_throne_entrance": ("New_Home_location_Throne_Entrance.png", 1604, 1.08, None, None),
     # Last Corridor
@@ -228,6 +242,25 @@ def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0
     return im
 
 
+def lift_dark(im: Image.Image) -> Image.Image:
+    """Brighten very dark captures (mean luminance < 55) with a gamma lift and
+    a mild contrast/saturation touch, so floors and walls stay readable while
+    keeping the room's colours and style. Bright rooms are returned unchanged."""
+    import numpy as np
+    arr = np.asarray(im.convert("RGB")).astype(np.float32)
+    lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+    mean = float(lum.mean())
+    if mean >= 55.0:
+        return im
+    target = 68.0
+    gamma = max(0.35, min(0.95, math.log(target / 255.0) / math.log(max(1.0, mean) / 255.0)))
+    lut = [int(round(255.0 * ((i / 255.0) ** gamma))) for i in range(256)]
+    out = im.point(lut * 3)
+    out = ImageEnhance.Contrast(out).enhance(1.08)
+    out = ImageEnhance.Color(out).enhance(1.10)
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = {**ROOMS, **EXTRA, **WORLD}
@@ -241,6 +274,7 @@ def main():
             cx, cy, cw, ch = crop
             im = im.crop((cx, cy, cx + cw, cy + ch))
         out = decay(im, seed, 1.0, bright, warm or 0.0)
+        out = lift_dark(out)
         k = max(1, 1280 // out.width)
         out = out.resize((out.width * k, out.height * k), Image.NEAREST)
         dst = os.path.join(OUT, room + ".png")
