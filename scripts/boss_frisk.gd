@@ -896,6 +896,80 @@ func _process(delta: float) -> void:
 
 # =================================================================== DRAW
 
+func _frisk_anim_pose(t_override: float = -1.0) -> Dictionary:
+	# Per-frame animation of the separate Frisk parts (legs / torso / head / knife).
+	# Idle: breathing, arms and legs sway, head bobs. Other states: attack lunge, hurt,
+	# heal (item), phase 2 fever shake and phase 3 glitch drift.
+	var t: float = time if t_override < 0.0 else t_override
+	var breathe := sin(t * 2.2)
+	var pose := {
+		"legs": "legs_b",
+		"legs_x": sin(t * 1.1 + 0.3) * 1.2,
+		"legs_rot": sin(t * 1.1 + 0.9) * 0.010,
+		"torso_y": breathe * 1.8,
+		"torso_rot": sin(t * 2.2 + 0.4) * 0.022,
+		"head_y": breathe * 1.8 + sin(t * 2.2 + 0.8) * 1.4,
+		"head_rot": sin(t * 2.2 + 1.2) * 0.040,
+		"lunge": 0.0,
+		"bounce": 0.0,
+		"knife": 0.0,
+	}
+	match state:
+		State.FIGHT_AIM:
+			pose.legs = "legs_a"
+			pose.lunge = -4.0 + sin(t * 20.0) * 1.5
+			pose.torso_rot = -0.07
+			pose.head_rot = -0.05
+			pose.torso_y = 2.0
+			pose.knife = -0.25 + sin(t * 18.0) * 0.08
+		State.ATTACK_ANIM:
+			pose.legs = "legs_a"
+			pose.lunge = -22.0 * clampf(attack_time / 0.25, 0.0, 1.0)
+			pose.torso_rot = -0.10
+			pose.head_rot = -0.07
+			pose.torso_y = 2.5
+			pose.knife = 0.35
+		State.LOSE:
+			pose.legs = "legs_a"
+			pose.torso_rot = 0.05
+			pose.head_rot = 0.10
+			pose.torso_y = 5.0
+			pose.head_y = 7.0
+		State.FRISK_ITEM:
+			pose.bounce = absf(sin(t * 7.0)) * 3.5
+			pose.head_rot = 0.10 + sin(t * 5.0) * 0.06
+			pose.torso_rot = 0.03
+			pose.knife = 0.5 + sin(t * 7.0) * 0.2
+		State.ENEMY_TALK:
+			pose.head_rot = sin(t * 3.4) * 0.06
+			pose.torso_rot = sin(t * 3.4 + 0.5) * 0.02
+		State.VICTORY:
+			pose.torso_y = -1.5
+			pose.head_rot = -0.06
+	if state != State.FIGHT_AIM and state != State.ATTACK_ANIM:
+		pose.knife = sin(t * 2.2 + 1.6) * 0.07
+	if phase == 2:
+		pose.torso_rot += sin(t * 9.0) * 0.030
+		pose.head_rot += sin(t * 11.0) * 0.045
+		pose.legs_x += sin(t * 13.0) * 1.6
+		pose.torso_y += sin(t * 8.0 + 1.0) * 1.0
+	if phase == 3:
+		pose.torso_rot += sin(t * 17.0) * 0.035
+		pose.head_rot += sin(t * 19.0) * 0.05
+	if boss_flash > 0.0:
+		pose.torso_rot += 0.08
+		pose.head_rot += 0.10
+	return pose
+
+
+func _draw_frisk_part(tex: Texture2D, spr_off: Vector2, spr_size: Vector2, pivot: Vector2, angle: float, origin: Vector2, scale_f: float, mod: Color) -> void:
+	if tex == null:
+		return
+	draw_set_transform(origin + pivot * scale_f, angle, Vector2.ONE)
+	draw_texture_rect(tex, Rect2((spr_off - pivot) * scale_f, spr_size * scale_f), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _draw_frisk(pos_center_x: float, top_y: float, scale_f: float, head_name: String, knife_angle: float, alpha: float = 1.0, jitter: Vector2 = Vector2.ZERO) -> void:
 	var origin := Vector2(pos_center_x - 36.0 * scale_f, top_y) + jitter
 	var mod := Color(1, 1, 1, alpha)
@@ -903,19 +977,27 @@ func _draw_frisk(pos_center_x: float, top_y: float, scale_f: float, head_name: S
 		mod = Color(1.0, 0.35, 0.35, alpha)
 	# Red aura behind him.
 	draw_circle(Vector2(pos_center_x, top_y + 100.0 * scale_f), 62.0 * scale_f, Color(1.0, 0.1, 0.1, 0.07 + 0.05 * absf(sin(time * 3.0))))
-	var legs := UiKit.tex(PARTS + "legs_b.png")
-	var torso := UiKit.tex(PARTS + "torso_knife.png")
-	var head := UiKit.tex(PARTS + head_name + ".png")
-	if legs != null:
-		draw_texture_rect(legs, Rect2(origin + Vector2(6, 100) * scale_f, Vector2(62, 46) * scale_f), false, mod)
-	if torso != null:
-		draw_texture_rect(torso, Rect2(origin + Vector2(4, 52) * scale_f, Vector2(66, 52) * scale_f), false, mod)
-	if head != null:
-		draw_texture_rect(head, Rect2(origin + Vector2(0, 0) * scale_f, Vector2(72, 62) * scale_f), false, mod)
+	var pose := _frisk_anim_pose()
+	var lunge: float = float(pose.lunge)
+	var torso_y: float = float(pose.torso_y)
+	var bounce: float = float(pose.bounce)
+	var legs_tex := UiKit.tex(PARTS + str(pose.legs) + ".png")
+	var torso_tex := UiKit.tex(PARTS + "torso_knife.png")
+	var head_tex := UiKit.tex(PARTS + head_name + ".png")
+	var body_origin := origin + Vector2(lunge, 0.0)
+	# Legs pivot around the hips, tiny sway.
+	_draw_frisk_part(legs_tex, Vector2(6, 100), Vector2(62, 46), Vector2(37, 103), float(pose.legs_rot), body_origin + Vector2(float(pose.legs_x), bounce * 0.4), scale_f, mod)
+	# Torso pivots around the hips and rises/falls with the breath.
+	var torso_origin := body_origin + Vector2(0.0, torso_y - bounce)
+	_draw_frisk_part(torso_tex, Vector2(4, 52), Vector2(66, 52), Vector2(37, 103), float(pose.torso_rot), torso_origin, scale_f, mod)
+	# Head pivots around the neck.
+	var head_origin := torso_origin + Vector2(0.0, float(pose.head_y) - torso_y)
+	_draw_frisk_part(head_tex, Vector2(0, 0), Vector2(72, 62), Vector2(36, 60), float(pose.head_rot), head_origin, scale_f, mod)
+	# Knife in the hand, follows the torso.
 	var knife := UiKit.tex("res://assets/battle/boss/spr_strike_0.png")
 	if knife != null:
-		var hand := origin + Vector2(60, 78) * scale_f
-		draw_set_transform(hand, knife_angle, Vector2(scale_f * 0.9, scale_f * 0.9))
+		var hand := torso_origin + Vector2(60, 78) * scale_f
+		draw_set_transform(hand, knife_angle + float(pose.knife), Vector2(scale_f * 0.9, scale_f * 0.9))
 		draw_texture(knife, Vector2(-13, -55), mod)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -959,7 +1041,7 @@ func _draw() -> void:
 	var jitter := Vector2.ZERO
 	if boss_shake > 0.0:
 		jitter = Vector2(rng.randf_range(-5, 5), rng.randf_range(-3, 3))
-	_draw_frisk(320.0 + shake.x, 20.0 + shake.y, 1.35, head_name, knife_angle, 1.0, jitter)
+	_draw_frisk(320.0 + shake.x, -8.0 + shake.y, 2.0, head_name, knife_angle, 1.0, jitter)
 
 	# Boss name + HP.
 	UiKit.draw_text(self, Vector2(34, 22), "FRISK", 20, UiKit.WHITE)
@@ -1155,7 +1237,7 @@ func _draw_phase3(shake: Vector2) -> void:
 
 	# Frisk on the left, still holding the knife.
 	var head_name := "head_blood_red" if int(time * 2.2) % 2 == 0 else "head_smile_red"
-	_draw_frisk(72.0 + shake.x, 44.0 + shake.y * 0.3, 1.0, head_name, 0.45 + sin(time * 3.0) * 0.1, 0.95)
+	_draw_frisk(72.0 + shake.x, 36.0 + shake.y * 0.3, 2.0, head_name, 0.45 + sin(time * 3.0) * 0.1, 0.95)
 
 	# Giant SAVE button in the middle.
 	var pulse := 0.5 + 0.5 * sin(time * 5.0)

@@ -1,13 +1,13 @@
 extends Node2D
 ## Overworld controller: room loading, collisions, interactions, timeline echoes,
-## unstable save points, Frisk proximity corruption and chapter transitions.
+## unstable save points, Frisk proximity corruption, chapter puzzles and transitions.
 
 signal battle_requested(enemy_id: String, npc_id: String)
 signal boss_requested
 signal title_requested
 
 var initial_room := "ruins_entry"
-var initial_spawn := Vector2(320, 92)
+var initial_spawn := Vector2(320, 280)
 
 var room: Dictionary = {}
 var room_id := ""
@@ -18,7 +18,9 @@ var camera: Camera2D
 var hud: Control
 var dialog_box: Control
 var save_panel: Control
+var options: Control
 var fade_rect: ColorRect
+var frisk_actor: AnimatedSprite2D
 
 var interactables: Array = []
 var nearest: Dictionary = {}
@@ -29,6 +31,10 @@ var ambient_cooldown := 2.5
 var _shown_chapter := -1
 var _fleeing := false
 var _ready_done := false
+
+var puzzle: Dictionary = {}
+var puzzle_state: Dictionary = {}
+var _gate_msg_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -43,6 +49,12 @@ func _ready() -> void:
 	walls_body.collision_layer = 1
 	walls_body.collision_mask = 0
 	add_child(walls_body)
+
+	frisk_actor = load("res://scripts/frisk_actor.gd").new()
+	frisk_actor.name = "FriskActor"
+	frisk_actor.z_index = 6
+	frisk_actor.visible = false
+	add_child(frisk_actor)
 
 	player = load("res://scripts/player.gd").new()
 	player.name = "Player"
@@ -76,6 +88,10 @@ func _ready() -> void:
 	save_panel.name = "SavePanel"
 	ui.add_child(save_panel)
 
+	options = load("res://scripts/options_menu.gd").new()
+	options.name = "Options"
+	ui.add_child(options)
+
 	var fade_layer := CanvasLayer.new()
 	fade_layer.name = "Fade"
 	fade_layer.layer = 60
@@ -103,9 +119,36 @@ func enter_room(id: String, spawn: Vector2) -> void:
 
 	renderer.set_room(room)
 	renderer.npc_gone = {"mk_flee": bool(GameState.get_flag("mk_fled", false))}
+	renderer.npc_offset = {}
 	renderer.item_taken = {}
 	for it in room.get("items", []):
 		renderer.item_taken[str(it.id)] = bool(GameState.get_flag("item_" + str(it.id), false))
+
+	# Puzzle state for this room.
+	puzzle = room.get("puzzle", {})
+	puzzle_state = {}
+	if not puzzle.is_empty():
+		var ptype := str(puzzle.get("type", ""))
+		match ptype:
+			"runes":
+				puzzle_state = {"on": [false, false, false]}
+			"lanterns":
+				puzzle_state = {"on": (puzzle.get("start", [0, 0, 0]) as Array).duplicate()}
+			"chimes":
+				puzzle_state = {"seq": []}
+			"code":
+				puzzle_state = {"digits": [0, 0, 0], "cursor": 0, "active": false, "msg": "", "digits_n": int(puzzle.get("digits", 6))}
+	renderer.puzzle = puzzle
+	renderer.puzzle_state = puzzle_state
+	renderer.code_state = puzzle_state
+
+	# Frisk overworld actor (Last Corridor).
+	if room.has("frisk"):
+		frisk_actor.visible = true
+		frisk_actor.position = room.frisk.pos
+		frisk_actor.face("left")
+	else:
+		frisk_actor.visible = false
 
 	player.position = spawn
 	player.set_facing("right" if id == "corridor" else "down")
@@ -113,6 +156,7 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	_rebuild_colliders()
 	_build_interactables()
 	nearest = {}
+	_gate_msg_cooldown = 0.0
 	hud.set_prompt("")
 
 	var ch := int(room.chapter)
@@ -127,28 +171,49 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	_run_room_events()
 
 
+func _puzzle_solved() -> bool:
+	var flag := str(puzzle.get("flag", ""))
+	return flag == "" or GameState.get_flag(flag, false)
+
+
 func _rebuild_colliders() -> void:
 	for c in walls_body.get_children():
 		c.queue_free()
-	for wr in room.get("walls", []):
-		var r: Rect2 = wr
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = r.size
-		shape.shape = rect
-		shape.position = r.position + r.size * 0.5
-		walls_body.add_child(shape)
+	var blockers: Array = room.get("blockers", room.get("walls", []))
+	for wr in blockers:
+		_add_blocker(wr)
+	# Sealed exits get a solid barrier.
+	for ex in room.get("exits", []):
+		var gate := str(ex.get("gate", ""))
+		if gate != "" and not GameState.get_flag(gate, false):
+			var er: Rect2 = ex.rect
+			_add_blocker(Rect2(er.position.x, er.position.y - 2, er.size.x, er.size.y))
+	# NPC bodies (bigger characters -> bigger footprints).
 	for n in room.get("npcs", []):
 		if renderer.npc_gone.get(n.id, false):
 			continue
 		if n.has("drawn") or str(n.get("id", "")) == "scarf" or n.get("flee", false):
 			continue
+		if n.has("battle") and GameState.has_helped(str(n.id)):
+			# Spared monsters step aside (and stop blocking the way).
+			renderer.npc_offset[str(n.id)] = n.get("helped_offset", Vector2(96, 0))
+			continue
 		var ns := CollisionShape2D.new()
 		var nr := RectangleShape2D.new()
-		nr.size = Vector2(20, 12)
+		var w: float = float(n.get("size", [20, 30])[0])
+		nr.size = Vector2(clampf(w * 0.6, 20.0, 44.0), 16)
 		ns.shape = nr
-		ns.position = n.pos + Vector2(0, -6)
+		ns.position = n.pos + Vector2(0, -8)
 		walls_body.add_child(ns)
+
+
+func _add_blocker(r: Rect2) -> void:
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = r.size
+	shape.shape = rect
+	shape.position = r.position + r.size * 0.5
+	walls_body.add_child(shape)
 
 
 func _build_interactables() -> void:
@@ -156,7 +221,10 @@ func _build_interactables() -> void:
 	for n in room.get("npcs", []):
 		if renderer.npc_gone.get(n.id, false):
 			continue
-		interactables.append({"kind": "npc", "id": str(n.id), "pos": n.pos, "label": "TALK", "data": n})
+		var npos: Vector2 = n.pos
+		if renderer.npc_offset.has(str(n.id)):
+			npos += renderer.npc_offset[str(n.id)]
+		interactables.append({"kind": "npc", "id": str(n.id), "pos": npos, "label": "TALK", "data": n})
 	for sv in room.get("saves", []):
 		interactables.append({"kind": "save", "id": str(sv.id), "pos": sv.pos, "label": "SAVE", "data": sv})
 	for e in room.get("echoes", []):
@@ -168,6 +236,24 @@ func _build_interactables() -> void:
 		interactables.append({"kind": "item", "id": str(it.id), "pos": it.pos, "label": "TAKE", "data": it})
 	if room.has("frisk"):
 		interactables.append({"kind": "frisk", "id": "frisk", "pos": room.frisk.pos, "label": "APPROACH", "data": room.frisk})
+	# Puzzle devices.
+	if not puzzle.is_empty() and not _puzzle_solved():
+		match str(puzzle.get("type", "")):
+			"lanterns":
+				var items: Array = puzzle.get("items", [])
+				for i in items.size():
+					interactables.append({"kind": "puzzle", "id": "lantern_%d" % i, "pos": items[i], "label": "LIGHT", "data": {"index": i}})
+			"chimes":
+				for it2 in puzzle.get("items", []):
+					interactables.append({"kind": "puzzle", "id": "chime_" + str(it2.id), "pos": it2.pos, "label": "RING", "data": {"chime": str(it2.id)}})
+			"code":
+				interactables.append({"kind": "puzzle", "id": "keypad", "pos": puzzle.pos, "label": "USE", "data": {}})
+	# Sealed exits can be examined for the riddle.
+	for ex in room.get("exits", []):
+		var gate := str(ex.get("gate", ""))
+		if gate != "" and not GameState.get_flag(gate, false):
+			var er: Rect2 = ex.rect
+			interactables.append({"kind": "gate", "id": "gate_" + gate, "pos": er.position + er.size * 0.5, "label": "EXAMINE", "data": {"gate": gate}})
 
 
 func _run_room_events() -> void:
@@ -235,12 +321,27 @@ func _update_pressure() -> void:
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
+	_gate_msg_cooldown = maxf(0.0, _gate_msg_cooldown - delta)
+	if options != null and options.open:
+		player.can_move = false
+		_update_pressure()
+		return
+	# CORE keypad mini-UI.
+	if bool(puzzle_state.get("active", false)):
+		player.can_move = false
+		_update_pressure()
+		_code_input_frame()
+		renderer.code_state = puzzle_state
+		return
 	if busy or transitioning or Dialog.active or save_panel.is_open:
 		player.can_move = false
 		_update_pressure()
 		return
 	player.can_move = true
 	_update_pressure()
+
+	# Effects of a just-spared monster (colliders / offsets).
+	_sync_spared_npcs()
 
 	# Fleeing NPC (Snowdin): runs away as soon as the player gets close.
 	if not _fleeing and not GameState.get_flag("mk_fled"):
@@ -257,6 +358,9 @@ func _process(delta: float) -> void:
 				ambient_cooldown = 7.0
 				_play_ambient(n)
 				return
+
+	# Ruins rune plates: step on each one.
+	_check_plates()
 
 	# Exits (walk-in zones).
 	for ex in room.get("exits", []):
@@ -277,10 +381,23 @@ func _process(delta: float) -> void:
 	if not nearest.is_empty():
 		hud.set_prompt("[Z] " + str(nearest.label))
 	else:
-		hud.set_prompt("")
+		hud.set_prompt("[X] OPTIONS")
+
+	# Options (X / Escape) when nothing is close enough to talk to.
+	if nearest.is_empty() and Input.is_action_just_pressed("cancel") and options != null:
+		options.open_menu()
+		return
 
 	if not nearest.is_empty() and Input.is_action_just_pressed("interact"):
 		_interact(nearest)
+
+
+func _sync_spared_npcs() -> void:
+	for n in room.get("npcs", []):
+		if n.has("battle") and GameState.has_helped(str(n.id)) and not renderer.npc_offset.has(str(n.id)):
+			_rebuild_colliders()
+			_build_interactables()
+			return
 
 
 func _interact(target: Dictionary) -> void:
@@ -299,9 +416,175 @@ func _interact(target: Dictionary) -> void:
 			await _do_npc(target.data)
 		"frisk":
 			await _do_frisk()
+		"puzzle":
+			await _do_puzzle(target)
+		"gate":
+			await _do_gate(target)
 	busy = false
 	player.can_move = true
 
+
+# ------------------------------------------------------------------ puzzles
+
+func _check_plates() -> void:
+	if str(puzzle.get("type", "")) != "runes" and str(puzzle.get("type", "")) != "lanterns":
+		return
+	if str(puzzle.get("type", "")) == "runes" and not _puzzle_solved():
+		var plates: Array = puzzle.get("plates", [])
+		var on: Array = puzzle_state.get("on", [false, false, false])
+		var changed := false
+		for i in plates.size():
+			if not bool(on[i]) and player.position.distance_to(plates[i]) < 20.0:
+				on[i] = true
+				changed = true
+				Audio.play_sfx("select")
+				Glitch.pulse(0.25, 0.3)
+				SaveConflict.stability_add(1.5)
+		if changed:
+			puzzle_state["on"] = on
+			var all_on := true
+			for v in on:
+				if not bool(v):
+					all_on = false
+			if all_on:
+				_solve_puzzle()
+
+
+func _do_puzzle(target: Dictionary) -> void:
+	if _puzzle_solved():
+		return
+	var id := str(target.data.get("chime", ""))
+	match str(puzzle.get("type", "")):
+		"lanterns":
+			var idx := int(target.data.get("index", 0))
+			var on: Array = puzzle_state.get("on", [0, 0, 0])
+			for k in [idx - 1, idx, idx + 1]:
+				if k >= 0 and k < on.size():
+					on[k] = 1 - int(on[k])
+			puzzle_state["on"] = on
+			Audio.play_sfx("select")
+			Glitch.pulse(0.3, 0.35)
+			var target_arr: Array = puzzle.get("target", [1, 1, 1])
+			var ok := true
+			for k in target_arr.size():
+				if int(on[k]) != int(target_arr[k]):
+					ok = false
+			if ok:
+				await _solve_puzzle()
+		"chimes":
+			var seq: Array = puzzle_state.get("seq", [])
+			var order: Array = puzzle.get("order", [])
+			seq.append(id)
+			var prefix_ok := true
+			for k in seq.size():
+				if k >= order.size() or str(seq[k]) != str(order[k]):
+					prefix_ok = false
+					break
+			if not prefix_ok:
+				Audio.play_sfx("glitch")
+				Glitch.pulse(0.5, 0.5)
+				puzzle_state["seq"] = []
+			else:
+				Audio.play_sfx("select")
+				puzzle_state["seq"] = seq
+				if seq.size() == order.size():
+					await _solve_puzzle()
+		"code":
+			if not GameState.has_helped("vegetoid_hotland"):
+				await Dialog.say([{"text": str(puzzle.get("locked_line", "The keypad is blocked.")), "effect": "none"}])
+				return
+			puzzle_state["active"] = true
+			puzzle_state["cursor"] = 0
+			puzzle_state["msg"] = ""
+			puzzle_state["digits"] = [0, 0, 0]
+
+
+func _do_gate(target: Dictionary) -> void:
+	var flag := str(target.data.get("gate", ""))
+	if flag == "" or GameState.get_flag(flag, false):
+		return
+	Audio.play_sfx("glitch")
+	Glitch.pulse(0.4, 0.5)
+	await Dialog.say([
+		{"text": str(puzzle.get("title", "THE WAY IS SEALED")) + ".", "effect": "glitch"},
+		{"text": str(puzzle.get("hint", "Something in this room still waits.")), "effect": "none"},
+	])
+
+
+func _code_input_frame() -> void:
+	if Input.is_action_just_pressed("move_left"):
+		_code_input("left")
+	elif Input.is_action_just_pressed("move_right"):
+		_code_input("right")
+	elif Input.is_action_just_pressed("move_up"):
+		_code_input("up")
+	elif Input.is_action_just_pressed("move_down"):
+		_code_input("down")
+	elif Input.is_action_just_pressed("interact"):
+		_code_input("interact")
+	elif Input.is_action_just_pressed("cancel"):
+		_code_input("cancel")
+
+
+func _code_input(action: String) -> void:
+	if not bool(puzzle_state.get("active", false)):
+		return
+	var digits: Array = puzzle_state.get("digits", [0, 0, 0])
+	var cursor := int(puzzle_state.get("cursor", 0))
+	var maxd := int(puzzle_state.get("digits_n", 6))
+	match action:
+		"left":
+			puzzle_state["cursor"] = (cursor - 1 + digits.size()) % digits.size()
+			Audio.play_sfx("select")
+		"right":
+			puzzle_state["cursor"] = (cursor + 1) % digits.size()
+			Audio.play_sfx("select")
+		"up":
+			digits[cursor] = (int(digits[cursor]) + 1) % maxd
+			puzzle_state["digits"] = digits
+			puzzle_state["msg"] = ""
+			Audio.play_sfx("select")
+		"down":
+			digits[cursor] = (int(digits[cursor]) - 1 + maxd) % maxd
+			puzzle_state["digits"] = digits
+			puzzle_state["msg"] = ""
+			Audio.play_sfx("select")
+		"interact":
+			var code: Array = puzzle.get("code", [])
+			var ok := code.size() == digits.size()
+			if ok:
+				for k in code.size():
+					if int(digits[k]) != int(code[k]):
+						ok = false
+			if ok:
+				puzzle_state["active"] = false
+				_solve_puzzle()
+			else:
+				puzzle_state["msg"] = "ACCESS DENIED"
+				puzzle_state["digits"] = [0, 0, 0]
+				puzzle_state["cursor"] = 0
+				Audio.play_sfx("glitch")
+				Glitch.pulse(0.5, 0.5)
+		"cancel":
+			puzzle_state["active"] = false
+			Audio.play_sfx("confirm")
+
+
+func _solve_puzzle() -> void:
+	var flag := str(puzzle.get("flag", ""))
+	if flag == "" or GameState.get_flag(flag, false):
+		return
+	GameState.set_flag(flag)
+	Audio.play_sfx("confirm")
+	Glitch.pulse(0.8, 0.9)
+	SaveConflict.stability_add(5.0)
+	_rebuild_colliders()
+	_build_interactables()
+	SaveConflict.update_checkpoint("overworld", room_id, player.position)
+	await Dialog.say(puzzle.get("solved_lines", [{"text": "The seal breaks.", "effect": "none"}]))
+
+
+# ------------------------------------------------------------------ interactions
 
 func _do_echo(e: Dictionary) -> void:
 	var first := not GameState.has_echo(str(e.id))
@@ -355,6 +638,11 @@ func _do_npc(n: Dictionary) -> void:
 		return
 	# Scarf, Frisk's will, generic NPCs.
 	await Dialog.say(n.get("dialog", []))
+	# Frisk's will reacts to the Frisk proximity: calm down after the talk.
+	if str(n.get("drawn", "")) == "frisk_will":
+		current_echo_id = ""
+		SaveConflict.set_frisk_pressure(0.0)
+		Glitch.pulse(0.4, 0.5)
 	if not GameState.get_flag(str(n.id) + "_seen"):
 		GameState.set_flag(str(n.id) + "_seen")
 		if str(n.id) == "scarf":
@@ -404,6 +692,13 @@ func _play_ambient(n: Dictionary) -> void:
 func _travel(ex: Dictionary) -> void:
 	if transitioning:
 		return
+	var gate := str(ex.get("gate", ""))
+	if gate != "" and not GameState.get_flag(gate, false):
+		# Should not happen (barrier), but never let a sealed exit pass.
+		if _gate_msg_cooldown <= 0.0:
+			_gate_msg_cooldown = 2.0
+			Audio.play_sfx("glitch")
+		return
 	transitioning = true
 	player.can_move = false
 	Audio.play_sfx("confirm")
@@ -429,6 +724,8 @@ func debug_interact(id: String) -> void:
 func debug_close_overlays() -> void:
 	if save_panel.is_open:
 		save_panel.close()
+	if options != null and options.open:
+		options.close_menu()
 	if dialog_box.active:
 		dialog_box.advance()
 
@@ -437,3 +734,16 @@ func debug_skip_busy() -> void:
 	busy = false
 	_fleeing = false
 	player.can_move = true
+
+
+func debug_press(action: String) -> void:
+	_code_input(action)
+
+
+func debug_check_plates() -> void:
+	_check_plates()
+
+
+func debug_rebuild() -> void:
+	_rebuild_colliders()
+	_build_interactables()

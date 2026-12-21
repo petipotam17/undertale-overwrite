@@ -501,6 +501,12 @@ func _spawn_slash_memory() -> void:
 	})
 
 
+func debug_hurt(dmg: int) -> void:
+	# Test / capture-tour helper: apply one real hit, ignoring invulnerability.
+	invuln = 0.0
+	_hurt(dmg)
+
+
 func _hurt(dmg: int) -> void:
 	if invuln > 0.0:
 		return
@@ -584,23 +590,28 @@ func _draw() -> void:
 		et = enemy_sprite2_tex
 	if et != null:
 		var es := et.get_size()
-		var scale_f := 112.0 / maxf(es.x, es.y)
-		var w := es.x * scale_f
-		var h := es.y * scale_f
+		# Imposing, crisp enemies: integer 2x nearest scaling on the base sprite size.
+		var w := es.x * 2.0
+		var h := es.y * 2.0
+		if h > 220.0:
+			var k := floorf(220.0 / h)
+			w = es.x * k
+			h = es.y * k
 		var ex := 320.0 - w * 0.5 + (rng.randf_range(-5, 5) if enemy_shake > 0.0 else 0.0) + shake.x
-		var ey := 66.0 + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
+		var ey := 34.0 + (216.0 - h) * 0.5 + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
+		var bob := sin(time * 2.6) * 3.0
+		draw_circle(Vector2(320.0 + shake.x, ey + h - 4.0), w * 0.32, Color(0, 0, 0, 0.35))
 		var mod := Color(1, 1, 1)
 		if enemy_flash > 0.0:
 			mod = Color(1.0, 0.4, 0.4, 0.75)
 		if enemy_calmed:
 			mod = Color(0.75, 0.95, 1.0, 0.92)
-		if not (invuln <= 0.0 and rng.randf() < 0.0):
-			draw_texture_rect(et, Rect2(ex, ey, w, h), false, mod)
-		# Enemy name + HP bar.
-		UiKit.draw_text(self, Vector2(200, 204), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
-		UiKit.draw_hp_bar(self, Vector2(408, 192), enemy_hp, enemy_max_hp, 110)
+		draw_texture_rect(et, Rect2(ex, ey + bob, w, h), false, mod)
+		# Enemy name + HP bar under the sprite, just above the battle box.
+		UiKit.draw_text(self, Vector2(196, 288), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
+		UiKit.draw_hp_bar(self, Vector2(404, 276), enemy_hp, enemy_max_hp, 110)
 		if enemy_calmed:
-			UiKit.draw_text(self, Vector2(528, 204), "CALM", 12, UiKit.CYAN)
+			UiKit.draw_text(self, Vector2(524, 288), "CALM", 12, UiKit.CYAN)
 
 	# Damage number.
 	if damage_number_time > 0.0:
@@ -637,10 +648,11 @@ func _draw() -> void:
 	if soul_visible:
 		var blink := invuln > 0.0 and int(invuln * 16.0) % 2 == 0
 		if not blink:
-			var ht := UiKit.tex("res://assets/battle/ui/heart_red_0.png")
+			# Pixellab soul sprite (32x32) drawn small and crisp over the hitbox.
+			var ht := UiKit.tex("res://assets/battle/ui/soul_heart.png")
 			var sp := soul_pos + shake
 			if ht != null:
-				draw_texture_rect(ht, Rect2(sp.x - 8, sp.y - 8, 16, 16), false)
+				draw_texture_rect(ht, Rect2(sp.x - 11, sp.y - 11, 22, 22), false)
 			else:
 				UiKit.draw_heart(self, sp, UiKit.RED, 2)
 

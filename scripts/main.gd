@@ -41,14 +41,14 @@ func _ready() -> void:
 				return
 			"boss":
 				GameState.current_room = "corridor"
-				SaveConflict.update_checkpoint("boss", "corridor", Vector2(540, 290), 1)
+				SaveConflict.update_checkpoint("boss", "corridor", Vector2(344, 340), 1)
 				start_boss(1)
 				return
 			"ending":
 				show_ending()
 				return
 			_:
-				start_overworld("ruins_entry", Vector2(320, 92))
+				start_overworld("ruins_entry", Vector2(320, 280))
 				return
 	show_title()
 
@@ -78,7 +78,7 @@ func show_title() -> void:
 func start_new_game() -> void:
 	GameState.new_run()
 	SaveConflict.frisk_pressure = 0.0
-	start_overworld("ruins_entry", Vector2(320, 92))
+	start_overworld("ruins_entry", Vector2(320, 280))
 
 
 func continue_game() -> void:
@@ -90,7 +90,7 @@ func continue_game() -> void:
 	var room: String = str(cp.get("room", GameState.current_room))
 	if not Rooms.room_exists(room):
 		room = "ruins_entry"
-	var spawn: Vector2 = cp.get("spawn", Vector2(320, 92))
+	var spawn: Vector2 = cp.get("spawn", Vector2(320, 280))
 	if str(cp.get("mode", "overworld")) == "boss":
 		start_boss(int(cp.get("boss_phase", 1)))
 	else:
@@ -146,7 +146,7 @@ func _on_battle_finished(result: Dictionary) -> void:
 	GameState.set_flag("pending_battle_result", result)
 	var cp: Dictionary = GameState.checkpoint
 	var room := str(cp.get("room", GameState.current_room))
-	var spawn: Vector2 = cp.get("spawn", Vector2(320, 92))
+	var spawn: Vector2 = cp.get("spawn", Vector2(320, 280))
 	start_overworld(room, spawn)
 
 
@@ -200,7 +200,7 @@ func _handle_death() -> void:
 	if str(cp.get("mode", "overworld")) == "boss":
 		start_boss(int(cp.get("boss_phase", 1)))
 	else:
-		start_overworld(str(cp.get("room", "ruins_entry")), cp.get("spawn", Vector2(320, 92)))
+		start_overworld(str(cp.get("room", "ruins_entry")), cp.get("spawn", Vector2(320, 280)))
 
 
 func show_ending() -> void:
@@ -264,10 +264,21 @@ func _run_tour() -> void:
 	show_title()
 	await _wait(0.8)
 	await _shot("01_title")
+	# Options overlay: music/SFX volume, fullscreen.
+	if current != null and current.get("options") != null:
+		current.options.open_menu()
+		await _wait(0.3)
+		current.options.debug_press("down")
+		current.options.debug_press("right")
+		await _wait(0.25)
+		await _shot("01b_options_menu")
+		current.options.close_menu()
+		Settings.set_sfx_volume(0.8)
+		await _wait(0.3)
 
 	# New game: ruins + opening dialogue.
 	GameState.new_run()
-	start_overworld("ruins_entry", Vector2(320, 92))
+	start_overworld("ruins_entry", Vector2(320, 280))
 	await _wait(2.2)
 	await _shot("02_ruins_opening_dialog")
 	# Advance all opening lines.
@@ -279,19 +290,33 @@ func _run_tour() -> void:
 	await _wait(0.6)
 	await _shot("03_ruins_room")
 
-	# Echo (timeline tear) with ghost of Frisk.
 	var ow: Node = current
+	# Ruins puzzle: wake the three rune plates on the floor.
+	ow.player.position = Vector2(140, 390)
+	await _wait(0.35)
+	ow.player.position = Vector2(500, 390)
+	await _wait(0.35)
+	await _shot("03b_ruins_runes_two_lit")
+	ow.player.position = Vector2(320, 430)
+	await _wait(0.5)
+	await _tap("interact")
+	await _wait(0.5)
+	await _shot("03c_ruins_runes_solved")
+	await _tour_dialog(30)
+	await _wait(0.4)
+	# Echo (timeline tear) with ghost of Frisk.
+	ow.player.position = Vector2(486, 304)
+	await _wait(0.2)
 	ow.debug_interact("echo_ruins")
 	await _wait(1.6)
 	await _shot("04_ruins_echo_ghost")
-	for i in 4:
-		await _tap("interact")
-		await _wait(0.3)
-		await _tap("interact")
-		await _wait(0.3)
-	await _wait(0.5)
+	# Advance the whole echo dialogue and wait until the overworld is free again.
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.4)
 
 	# Save point (unstable save panel: Frisk stats flicker).
+	ow.player.position = Vector2(186, 236)
+	await _wait(0.2)
 	ow.debug_interact("save_ruins")
 	await _wait(0.25)
 	await _shot("05_save_panel_frisk_flicker")
@@ -302,7 +327,8 @@ func _run_tour() -> void:
 	await _wait(0.4)
 
 	# Froggit survivor dialogue + battle.
-	ow.player.position = Vector2(330, 310)
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 8.0, "interact")
+	ow.player.position = Vector2(400, 372)
 	await _wait(0.2)
 	ow.debug_interact("froggit_ruins")
 	await _wait(1.0)
@@ -361,7 +387,7 @@ func _run_tour() -> void:
 
 	# Other rooms.
 	if current == null or not current.has_method("enter_room") or str(current.room.get("id", "")) != "snowdin":
-		start_overworld("snowdin", Vector2(320, 120))
+		start_overworld("snowdin", Vector2(320, 300))
 	ow = current
 	GameState.set_flag("intro_ruins")
 	await _wait(1.0)
@@ -369,41 +395,87 @@ func _run_tour() -> void:
 	ow.debug_interact("echo_snowdin")
 	await _wait(1.4)
 	await _shot("15_snowdin_echo")
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.4)
+	# Snowdin puzzle: light the three frozen lanterns (each toggles its neighbours).
+	ow.debug_interact("lantern_0")
+	await _wait(0.35)
+	ow.debug_interact("lantern_2")
+	await _wait(0.5)
+	await _tap("interact")
+	await _wait(0.5)
+	await _shot("15b_snowdin_lanterns_solved")
 	await _tour_dialog(30)
 	await _wait(0.4)
 
-	start_overworld("waterfall", Vector2(320, 100))
+	start_overworld("waterfall", Vector2(320, 250))
 	await _wait(1.2)
 	await _shot("16_waterfall")
 	ow = current
+	ow.player.position = Vector2(300, 190)
 	ow.debug_interact("echo_flower_2")
 	await _wait(1.3)
 	await _shot("17_waterfall_echo_flower")
-	await _tour_dialog(30)
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.3)
+	# Waterfall puzzle: ring the chimes in the right order (pale, cyan, rose).
+	ow.player.position = Vector2(320, 230)
+	ow.debug_interact("chime_pale")
+	await _wait(0.35)
+	ow.player.position = Vector2(84, 270)
+	ow.debug_interact("chime_cyan")
+	await _wait(0.35)
+	await _shot("17b_waterfall_chimes_two")
+	ow.player.position = Vector2(566, 258)
+	ow.debug_interact("chime_rose")
+	await _wait(0.5)
+	await _tap("interact")
+	await _wait(0.5)
+	await _shot("17c_waterfall_chimes_solved")
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
 	await _wait(0.3)
 
 	start_overworld("hotland", Vector2(320, 100))
 	await _wait(1.2)
 	await _shot("18_hotland")
 	ow = current
-	ow.player.position = Vector2(150, 310)
+	ow.player.position = Vector2(140, 250)
 	ow.debug_interact("sans")
 	await _wait(2.2)
 	await _shot("19_sans_dialog")
 	await _tour_dialog(60)
 	await _wait(0.5)
+	# Hotland puzzle: the CORE keypad (3-1-5).Vegetoid first has to be spared.
+	GameState.mark_helped("vegetoid_hotland")
+	ow.debug_rebuild()
+	await _wait(0.4)
+	await _shot("19a_hotland_vegetoid_aside")
+	ow.player.position = Vector2(376, 404)
+	await _wait(0.25)
+	ow.debug_interact("keypad")
+	await _wait(0.35)
+	await _shot("19b_hotland_keypad")
+	for act in ["up", "up", "up", "right", "up", "right", "up", "up", "up", "up", "up"]:
+		ow.debug_press(act)
+	await _wait(0.35)
+	await _shot("19c_hotland_keypad_code")
+	ow.debug_press("interact")
+	await _wait(0.5)
+	await _shot("19d_hotland_keypad_unlocked")
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.3)
 
-	start_overworld("corridor", Vector2(90, 300))
+	start_overworld("corridor", Vector2(244, 352))
 	await _wait(1.2)
-	await _tour_dialog(30)
+	ow = current
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
 	await _wait(0.4)
 	await _shot("20_corridor_start")
 	# Approach Frisk: corruption rises.
-	ow = current
-	ow.player.position = Vector2(430, 300)
+	ow.player.position = Vector2(330, 340)
 	await _wait(1.3)
 	await _shot("21_corridor_frisk_glitch")
-	ow.player.position = Vector2(470, 300)
+	ow.player.position = Vector2(352, 340)
 	await _wait(0.4)
 	ow.debug_interact("frisk")
 	await _wait(1.2)
@@ -469,6 +541,32 @@ func _run_tour() -> void:
 		await _wait(1.6)
 		await _shot("31_boss_phase3_save_war")
 		await _wait(0.3)
+
+	# Death capture: a real enemy turn, the soul stays still, HP 1 -> GAME OVER,
+	# timeline conflict, then "* But it refused." (Determination LOADs the save).
+	await _tour_dialog(30)
+	start_battle("froggit_survivor", "froggit_ruins")
+	await _wait(0.6)
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bd: Node = current
+		bd.debug_no_attacks = true
+		await _tour_until(func(): return bd.state == 1, 10.0, "")
+		bd.debug_no_attacks = false
+		await _tap("interact")  # FIGHT
+		await _tour_until(func(): return bd.state == 5, 2.0, "")
+		await _tap("interact")  # strike (not lethal)
+		await _tour_until(func(): return bd.state == 8, 10.0, "")
+		await _tap("interact")  # skip the enemy talk -> attack starts
+		await _tour_until(func(): return bd.state == 9, 4.0, "")
+		await _wait(0.6)
+		GameState.hp = 1
+		bd.debug_hurt(99)
+		await _tour_until(func(): return game_over_node != null and game_over_node._t >= 1.35, 30.0, "")
+		await _shot("35_death_timeline_conflict")
+		await _tour_until(func(): return game_over_node != null and game_over_node._t >= 3.85, 30.0, "")
+		await _shot("36_death_but_it_refused")
+		await _tour_until(func(): return game_over_node == null and current != null, 25.0, "")
+		await _wait(0.5)
 
 	# Ending screen.
 	show_ending()

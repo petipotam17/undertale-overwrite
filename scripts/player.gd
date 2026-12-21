@@ -1,8 +1,13 @@
 extends CharacterBody2D
-## Overworld player (Frisk-like new human). 4-direction movement, collisions and animations.
+## Overworld player: Nova, the Pixellab-generated human. 64x64 frames shown 1:1
+## (bigger than Frisk's 20x30 sprites at 2x), AnimatedSprite2D with idle and walk
+## in the 4 directions from the Pixellab animation set.
 
-const SPEED := 112.0
-const SPRITE_DIR := "res://assets/overworld/frisk/"
+const SPEED := 118.0
+const SPRITE_DIR := "res://assets/player/nova/"
+const DIR_SUFFIX := {"down": "south", "up": "north", "left": "west", "right": "east"}
+const FRAME_SIZE := 64
+const FEET_OFFSET_Y := -28  # feet sit at y=60 inside the 64x64 frame
 
 var facing := "down"
 var can_move := true
@@ -16,13 +21,14 @@ func _ready() -> void:
 	z_index = 5
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(14, 10)
+	rect.size = Vector2(18, 12)
 	shape.shape = rect
-	shape.position = Vector2(0, -5)
+	shape.position = Vector2(0, -6)
 	add_child(shape)
 
 	_anim = AnimatedSprite2D.new()
-	_anim.position = Vector2(0, -15)
+	_anim.name = "Nova"
+	_anim.position = Vector2(0, FEET_OFFSET_Y)
 	_anim.sprite_frames = _build_frames()
 	add_child(_anim)
 	_play_idle()
@@ -32,36 +38,39 @@ func _build_frames() -> SpriteFrames:
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
-	var sets := {
-		"down": ["spr_maincharad_0", "spr_maincharad_1", "spr_maincharad_2", "spr_maincharad_3"],
-		"up": ["spr_maincharau_0", "spr_maincharau_1", "spr_maincharau_2", "spr_maincharau_3"],
-		"left": ["spr_maincharal_0", "spr_maincharal_1"],
-		"right": ["spr_maincharar_0", "spr_maincharar_1"],
-	}
-	for dir in sets.keys():
-		sf.add_animation(dir)
-		sf.set_animation_speed(dir, 7.0)
-		sf.set_animation_loop(dir, true)
-		for name in sets[dir]:
-			var path: String = SPRITE_DIR + name + ".png"
-			if ResourceLoader.exists(path):
-				sf.add_frame(dir, load(path))
+	for dir in ["down", "up", "left", "right"]:
+		var suffix: String = DIR_SUFFIX[dir]
+		for anim in ["idle", "walk"]:
+			var anim_name: String = anim + "_" + dir
+			sf.add_animation(anim_name)
+			sf.set_animation_speed(anim_name, 6.0 if anim == "idle" else 11.0)
+			sf.set_animation_loop(anim_name, true)
+			var count := 5 if anim == "idle" else 8
+			for i in count:
+				var path := "%s%s_%s_%d.png" % [SPRITE_DIR, anim, suffix, i]
+				if ResourceLoader.exists(path):
+					sf.add_frame(anim_name, load(path))
+			if sf.get_frame_count(anim_name) == 0:
+				# Fallback: the static rotation frame.
+				var rot := "%srotation_%s.png" % [SPRITE_DIR, suffix]
+				if ResourceLoader.exists(rot):
+					sf.add_frame(anim_name, load(rot))
 	return sf
 
 
 func _play_idle() -> void:
 	if _anim == null:
 		return
-	_anim.stop()
-	_anim.animation = facing
-	_anim.frame = 0
+	var want := "idle_" + facing
+	if _anim.animation != want or not _anim.is_playing():
+		_anim.play(want)
 
 
 func set_facing(dir: String) -> void:
 	if dir in ["down", "up", "left", "right"]:
 		facing = dir
 		if _anim != null:
-			_play_idle()
+			_anim.play("idle_" + facing)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,13 +85,14 @@ func _physics_process(delta: float) -> void:
 			facing = "right" if v.x > 0 else "left"
 		else:
 			facing = "down" if v.y > 0 else "up"
-		if _anim.animation != facing or not _anim.is_playing():
-			_anim.play(facing)
+		var want := "walk_" + facing
+		if _anim.animation != want or not _anim.is_playing():
+			_anim.play(want)
 		walk_time += delta
 	else:
 		velocity = Vector2.ZERO
 		_play_idle()
 	move_and_slide()
 	# Safety clamp inside the screen.
-	position.x = clampf(position.x, 8.0, 632.0)
-	position.y = clampf(position.y, 8.0, 474.0)
+	position.x = clampf(position.x, 18.0, 622.0)
+	position.y = clampf(position.y, 24.0, 474.0)

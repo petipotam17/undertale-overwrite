@@ -15,6 +15,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Settings="*res://autoloads/Settings.gd"
 GameState="*res://autoloads/GameState.gd"
 SaveConflict="*res://autoloads/SaveConflict.gd"
 Audio="*res://autoloads/Audio.gd"

@@ -74,7 +74,12 @@ func _draw() -> void:
 	if prompt_text != "" and _banner_t >= _banner_duration:
 		var w := UiKit.font().get_string_size(prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if UiKit.font() else 120.0
 		var px := 320.0 - w * 0.5
-		draw_rect(Rect2(px - 10, 448, w + 20, 24), Color(0, 0, 0, 0.6))
+		# Pixellab cracked plate as prompt backdrop, resized around the text.
+		var plate := UiKit.tex("res://assets/battle/ui/cracked_button.png")
+		if plate != null:
+			draw_texture_rect(plate, Rect2(px - 22, 445, w + 44, 30), false, Color(1, 1, 1, 0.92))
+		else:
+			draw_rect(Rect2(px - 10, 448, w + 20, 24), Color(0, 0, 0, 0.6))
 		UiKit.draw_text(self, Vector2(px, 465), prompt_text, 15, UiKit.WHITE, true)
 
 	# --- Chapter banner ---

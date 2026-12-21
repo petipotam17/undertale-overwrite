@@ -9,6 +9,7 @@ var menu_items: Array = []
 var selected := 0
 var time := 0.0
 var _started := false
+var options: Control
 
 
 func _ready() -> void:
@@ -17,8 +18,12 @@ func _ready() -> void:
 	menu_items = ["BEGIN"]
 	if SaveConflict.has_continue_save():
 		menu_items.append("CONTINUE")
+	menu_items.append("OPTIONS")
 	menu_items.append("QUIT")
 	selected = 0
+	options = load("res://scripts/options_menu.gd").new()
+	options.name = "Options"
+	add_child(options)
 	# The title screen stays almost clean; the corruption belongs to the world.
 	Glitch.base_override = 0.05
 	Glitch.pulse(0.3, 0.35)
@@ -31,6 +36,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	time += delta
 	if _started:
+		return
+	if options != null and options.open:
 		return
 	if Input.is_action_just_pressed("move_up"):
 		selected = (selected - 1 + menu_items.size()) % menu_items.size()
@@ -46,6 +53,9 @@ func _process(delta: float) -> void:
 				start_new.emit()
 			"CONTINUE":
 				continue_game.emit()
+			"OPTIONS":
+				_started = false
+				options.open_menu()
 			_:
 				quit_game.emit()
 	queue_redraw()

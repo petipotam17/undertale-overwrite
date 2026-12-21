@@ -9,8 +9,8 @@ const KILL_WORDS := {"toriel": "TORIEL", "papyrus": "PAPYRUS", "undyne": "UNDYNE
 const ENEMIES := {
 	"froggit_survivor": {
 		"name": "FROGGIT",
-		"sprite": "res://assets/battle/enemies/spr_froggit_0.png",
-		"sprite2": "res://assets/battle/enemies/spr_froggit_1.png",
+		"sprite": "res://assets/battle/enemies/mob_froggit.png",
+		"sprite2": "res://assets/battle/enemies/mob_froggit.png",
 		"hp": 40, "atk": 3, "def": 0,
 		"intro": "* FROGGIT blocks the way, trembling.",
 		"check": "* FROGGIT — ATK 3 DEF 0. It keeps glancing at the exit.",
@@ -28,8 +28,8 @@ const ENEMIES := {
 	},
 	"migosp_survivor": {
 		"name": "MIGOSP",
-		"sprite": "res://assets/battle/enemies/spr_migosp_0.png",
-		"sprite2": "res://assets/battle/enemies/spr_migosp_0.png",
+		"sprite": "res://assets/battle/enemies/mob_migosp.png",
+		"sprite2": "res://assets/battle/enemies/mob_migosp.png",
 		"hp": 45, "atk": 4, "def": 0,
 		"intro": "* MIGOSP heard your footsteps and froze.",
 		"check": "* MIGOSP — ATK 4 DEF 0. It thinks every step is the first human coming back.",
@@ -47,8 +47,8 @@ const ENEMIES := {
 	},
 	"loox_survivor": {
 		"name": "LOOX",
-		"sprite": "res://assets/battle/enemies/spr_loox_0.png",
-		"sprite2": "res://assets/battle/enemies/spr_loox_1.png",
+		"sprite": "res://assets/battle/enemies/mob_loox.png",
+		"sprite2": "res://assets/battle/enemies/mob_loox.png",
 		"hp": 55, "atk": 4, "def": 0,
 		"intro": "* LOOX will not look at you.",
 		"check": "* LOOX — ATK 4 DEF 0. It saw what happened to everyone. It does not want to see anything again.",
@@ -66,8 +66,8 @@ const ENEMIES := {
 	},
 	"vegetoid_survivor": {
 		"name": "VEGETOID",
-		"sprite": "res://assets/battle/enemies/spr_vegetoid_1.png",
-		"sprite2": "res://assets/battle/enemies/spr_vegetoid_0.png",
+		"sprite": "res://assets/battle/enemies/mob_vegetoid.png",
+		"sprite2": "res://assets/battle/enemies/mob_vegetoid.png",
 		"hp": 50, "atk": 4, "def": 0,
 		"intro": "* VEGETOID grew around the CORE door and refuses to move.",
 		"check": "* VEGETOID — ATK 4 DEF 0. It feeds on the heat. It is still hungry for a kinder world.",

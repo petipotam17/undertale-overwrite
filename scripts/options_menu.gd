@@ -1,0 +1,148 @@
+extends Control
+## Simple options overlay: music volume, SFX volume, fullscreen, back.
+## Used by the title screen and the overworld (X / Escape).
+
+signal closed
+
+var open := false
+var selected := 0
+var time := 0.0
+var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "FULLSCREEN", "BACK"]
+var _last_vol_tick := 0.0
+
+
+func _ready() -> void:
+	position = Vector2.ZERO
+	size = Vector2(640, 480)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	set_process(true)
+
+
+func open_menu() -> void:
+	open = true
+	visible = true
+	selected = 0
+	queue_redraw()
+
+
+func close_menu() -> void:
+	if not open:
+		return
+	open = false
+	visible = false
+	Audio.play_sfx("confirm")
+	closed.emit()
+
+
+func _process(delta: float) -> void:
+	if not open:
+		return
+	time += delta
+	if Input.is_action_just_pressed("move_up"):
+		selected = (selected - 1 + rows.size()) % rows.size()
+		Audio.play_sfx("select")
+	elif Input.is_action_just_pressed("move_down"):
+		selected = (selected + 1) % rows.size()
+		Audio.play_sfx("select")
+	elif Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"):
+		var dir := 1.0 if Input.is_action_just_pressed("move_right") else -1.0
+		_adjust(selected, dir)
+	elif Input.is_action_just_pressed("cancel"):
+		close_menu()
+		return
+	elif Input.is_action_just_pressed("interact"):
+		if selected == 2:
+			Settings.set_fullscreen(not Settings.fullscreen)
+			Audio.play_sfx("confirm")
+		elif selected == 3:
+			close_menu()
+			return
+		elif selected == 0:
+			_adjust(0, 1.0)
+		elif selected == 1:
+			_adjust(1, 1.0)
+	queue_redraw()
+
+
+func _adjust(row: int, dir: float) -> void:
+	if row == 0:
+		var before := Settings.music_volume
+		Settings.set_music_volume(snappedf(Settings.music_volume + dir * 0.1, 0.1))
+		if not is_equal_approx(before, Settings.music_volume):
+			Audio.play_sfx("select")
+	elif row == 1:
+		var before2 := Settings.sfx_volume
+		Settings.set_sfx_volume(snappedf(Settings.sfx_volume + dir * 0.1, 0.1))
+		if not is_equal_approx(before2, Settings.sfx_volume):
+			Audio.play_sfx("select")
+	elif row == 2:
+		Settings.set_fullscreen(not Settings.fullscreen)
+		Audio.play_sfx("confirm")
+
+
+func debug_press(action: String) -> void:
+	# Test helper: emulate one menu input without the Input singleton.
+	if not open:
+		return
+	match action:
+		"up":
+			selected = (selected - 1 + rows.size()) % rows.size()
+		"down":
+			selected = (selected + 1) % rows.size()
+		"left":
+			_adjust(selected, -1.0)
+		"right":
+			_adjust(selected, 1.0)
+		"interact":
+			if selected == 2:
+				Settings.set_fullscreen(not Settings.fullscreen)
+			elif selected == 3:
+				open = false
+				visible = false
+				closed.emit()
+			else:
+				_adjust(selected, 1.0)
+		"cancel":
+			open = false
+			visible = false
+			closed.emit()
+
+
+func _draw() -> void:
+	if not open:
+		return
+	draw_rect(Rect2(0, 0, 640, 480), Color(0.0, 0.0, 0.02, 0.82))
+	var bx := 140.0
+	var by := 108.0
+	var bw := 360.0
+	var bh := 270.0
+	draw_rect(Rect2(bx, by, bw, bh), Color(0.02, 0.02, 0.04, 0.96))
+	draw_rect(Rect2(bx, by, bw, bh), UiKit.WHITE, false, 2.0)
+	UiKit.draw_text_center(self, Vector2(320, by + 34), "OPTIONS", 24, UiKit.YELLOW)
+	for i in rows.size():
+		var y := by + 86.0 + i * 40.0
+		var label := str(rows[i])
+		var col := UiKit.YELLOW if i == selected else UiKit.WHITE
+		var jx := (sin(time * 36.0) * 1.5) if i == selected else 0.0
+		UiKit.draw_text(self, Vector2(bx + 40 + jx, y), label, 16, col)
+		var val := ""
+		if i == 0:
+			val = _bar(Settings.music_volume)
+		elif i == 1:
+			val = _bar(Settings.sfx_volume)
+		elif i == 2:
+			val = "ON" if Settings.fullscreen else "OFF"
+		if val != "":
+			UiKit.draw_text(self, Vector2(bx + 214, y), val, 16, col)
+		if i == selected:
+			UiKit.draw_heart(self, Vector2(bx + 20, y - 7), UiKit.RED, 2)
+	UiKit.draw_text_center(self, Vector2(320, by + bh - 18), "ARROWS: change    Z: confirm    X: back", 11, UiKit.GREY)
+
+
+func _bar(v: float) -> String:
+	var n := int(round(v * 10.0))
+	var s := ""
+	for k in 10:
+		s += "■" if k < n else "□"
+	return s + " %d%%" % int(round(v * 100.0))
