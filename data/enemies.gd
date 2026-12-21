@@ -2,7 +2,7 @@ class_name Enemies
 extends RefCounted
 ## Secondary monsters (survivors of Frisk's run) and their attack patterns.
 ## Attacks: "wobble" (erratic memory bullets), "tears" (falling memory rain),
-## "slash_memory" (memory of Frisk's knife slash).
+## "slash_memory" (memory of Frisk's knife slash), "flutter" (fast zigzag fall).
 
 const KILL_WORDS := {"toriel": "TORIEL", "papyrus": "PAPYRUS", "undyne": "UNDYNE", "mettaton": "METTATON", "asgore": "ASGORE"}
 
@@ -82,6 +82,44 @@ const ENEMIES := {
 		"spare_line": "* You spared VEGETOID. It lets the CORE door open.",
 		"kill_line": "* You cut VEGETOID down. Its roots curl up in the heat.",
 		"helped_id": "vegetoid_hotland",
+	},
+	"moldsmal_survivor": {
+		"name": "MOLDSMAL",
+		"sprite": "res://assets/battle/enemies/mob_moldsmal.png",
+		"sprite2": "res://assets/battle/enemies/mob_moldsmal.png",
+		"hp": 60, "atk": 4, "def": 0,
+		"intro": "* MOLDSMAL oozes out of the CORE vent, leaving a green trail.",
+		"check": "* MOLDSMAL — ATK 4 DEF 0. It hid in the cooling pipes when the hall went quiet. The heat scarred it.",
+		"talk": ["Moldsmal wobbles. A scar runs across its back where a blade touched it.", "Moldsmal: \"...not dinner. not dust. just... warm.\""],
+		"overwrite_line": "* You overwrite the scar in its memory. Moldsmal jiggles, almost like a laugh.",
+		"attack_lines": [
+			"Moldsmal remembers being cut. It throws the memory back at you.",
+			"Drops of memory rain down from the pipes above.",
+		],
+		"attacks": ["tears", "wobble"],
+		"attack_duration": 8.0,
+		"spare_line": "* You spared MOLDSMAL. It oozes back toward the warm pipes.",
+		"kill_line": "* You cut MOLDSMAL down. Green dust mixes with the steam.",
+		"helped_id": "moldsmal_core",
+	},
+	"whimsun_survivor": {
+		"name": "WHIMSUN",
+		"sprite": "res://assets/battle/enemies/mob_whimsun.png",
+		"sprite2": "res://assets/battle/enemies/mob_whimsun.png",
+		"hp": 45, "atk": 4, "def": 0,
+		"intro": "* WHIMSUN flutters above the golden flowers, too scared to land.",
+		"check": "* WHIMSUN — ATK 4 DEF 0. It survived because it hid behind the throne. It cries when it flies.",
+		"talk": ["Whimsun: \"i'm sorry... i'm sorry i hid... i should have helped...\"", "Whimsun's wings fold. It waits for a blow that does not come."],
+		"overwrite_line": "* You overwrite the guilt. Whimsun's wings open, light as paper.",
+		"attack_lines": [
+			"Whimsun panics. Its memories flutter down like torn paper.",
+			"A memory of the knife flickers between its wings.",
+		],
+		"attacks": ["flutter", "slash_memory"],
+		"attack_duration": 8.5,
+		"spare_line": "* You spared WHIMSUN. It lands on the flowers, finally breathing.",
+		"kill_line": "* You cut WHIMSUN down. Pale dust settles on the petals.",
+		"helped_id": "whimsun_throne",
 	},
 }
 

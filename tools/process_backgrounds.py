@@ -23,29 +23,41 @@ RAW = os.path.join(ROOT, "assets", "backgrounds", "raw")
 OUT = os.path.join(ROOT, "assets", "backgrounds")
 
 # room -> raw capture picked for it, seed, and brightness lift (dark captures need more)
+# each entry: (raw capture, seed, brightness, crop (x, y, w, h) or None, warm tint 0..1 or None)
 ROOMS = {
-    "ruins_entry": ("Ruins_location_Home.png", 101, 1.08),
-    "snowdin": ("Snowdin_Town_location.png", 202, 1.06),
-    "waterfall": ("Waterfall_location_crystal.png", 303, 1.22),
-    "hotland": ("Hotland_location.png", 404, 1.06),
-    "corridor": ("Last_Corridor_location.png", 505, 1.38),
+    "ruins_entry": ("Ruins_location_Home.png", 101, 1.08, None, None),
+    "snowdin": ("Snowdin_Town_location.png", 202, 1.06, None, None),
+    "waterfall": ("Waterfall_location_crystal.png", 303, 1.22, None, None),
+    "hotland": ("Hotland_location.png", 404, 1.06, None, None),
+    "core": ("CORE_location.png", 808, 0.92, None, None),
+    # The playable throne room uses the real Throne Room capture (640x1200): the
+    # 640x480 slice that holds the arch, the SAVE star, the throne and the flowers.
+    "throne": ("New_Home_location_Throne_Room.png", 606, 1.02, (0, 200, 640, 480), None),
+    "corridor": ("Last_Corridor_location.png", 505, 1.38, None, None),
 }
-# Optional extra art (used by the title / ending screens).
+# Optional extra art (title / epilogue screens). The epilogue shows New Home from
+# outside, warmed up as the colours come back, so it no longer shares the throne room art.
 EXTRA = {
-    "title_ruins": ("Ruins_location_beginning.png", 606, 1.05),
-    "ending_hall": ("New_Home_location_Throne_Room.png", 707, 1.15),
+    "title_ruins": ("Ruins_location_beginning.png", 606, 1.05, None, None),
+    "ending_hall": ("New_Home_location.png", 707, 1.12, None, 0.55),
 }
 
 
-def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0) -> Image.Image:
+def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0, warm: float = 0.0) -> Image.Image:
     rnd = random.Random(seed)
     w, h = im.size
     im = im.convert("RGB")
 
-    # 1. Old, drained colours.
+    # 1. Old, drained colours (or warmed up when colours are coming back: epilogue).
     im = ImageEnhance.Color(im).enhance(0.64)
     im = ImageEnhance.Contrast(im).enhance(0.90)
     im = ImageEnhance.Brightness(im).enhance(0.86 * bright)
+    if warm > 0.0:
+        wr, wg, wb = im.split()
+        wr = wr.point(lambda v: min(255, int(v * (1.0 + 0.55 * warm))))
+        wg = wg.point(lambda v: min(255, int(v * (1.0 + 0.30 * warm))))
+        wb = wb.point(lambda v: min(255, int(v * (1.0 - 0.30 * warm))))
+        im = Image.merge("RGB", (wr, wg, wb))
 
     px = im.load()
 
@@ -145,16 +157,16 @@ def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = {**ROOMS, **EXTRA}
-    for room, (raw_name, seed, bright) in jobs.items():
+    for room, (raw_name, seed, bright, crop, warm) in jobs.items():
         path = os.path.join(RAW, raw_name)
         if not os.path.exists(path):
             print("missing raw", raw_name)
             continue
         im = Image.open(path).convert("RGB")
-        if room == "ending_hall":
-            # 640x1200 capture: keep the central 640x480 slice around the thrones.
-            im = im.crop((0, 420, 640, 900))
-        out = decay(im, seed, 1.0, bright)
+        if crop is not None:
+            cx, cy, cw, ch = crop
+            im = im.crop((cx, cy, cx + cw, cy + ch))
+        out = decay(im, seed, 1.0, bright, warm or 0.0)
         out = out.resize((out.width * 2, out.height * 2), Image.NEAREST)
         dst = os.path.join(OUT, room + ".png")
         out.save(dst)

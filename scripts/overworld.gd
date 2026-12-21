@@ -649,7 +649,7 @@ func _do_npc(n: Dictionary) -> void:
 			GameState.set_flag("scarf_seen")
 			SaveConflict.stability_add(6.0)
 		else:
-			SaveConflict.stability_add(3.0)
+			SaveConflict.stability_add(float(n.get("stability", 3.0)))
 		SaveConflict.update_checkpoint("overworld", room_id, player.position)
 
 

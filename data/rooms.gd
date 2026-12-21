@@ -1,13 +1,14 @@
 class_name Rooms
 extends RefCounted
-## World data for the five chapters. All rooms are one 640x480 screen.
+## World data for the five chapters (seven rooms: Ruins, Snowdin, Waterfall, Hotland, CORE,
+## Throne Room, Last Corridor). All rooms are one 640x480 screen.
 ## Positions are "feet" positions for characters (like the player).
 ## Every room now uses an authentic Undertale capture (assets/backgrounds/raw/)
 ## that was aged/glitched by tools/process_backgrounds.py into assets/backgrounds/<id>.png.
 ## `blockers` are the solid rectangles aligned on the art of that capture; the old
 ## procedural `props`/`palette` stay as a safety fallback.
 
-const ROOM_ORDER := ["ruins_entry", "snowdin", "waterfall", "hotland", "corridor"]
+const ROOM_ORDER := ["ruins_entry", "snowdin", "waterfall", "hotland", "core", "throne", "corridor"]
 
 const ROOMS := {
 	"ruins_entry": {
@@ -233,7 +234,105 @@ const ROOMS := {
 				{"text": "3 - 1 - 5. The keypad turns green. The stairs to the CORE unlock.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(280, 448, 48, 32), "to": "corridor", "spawn": Vector2(244, 352), "label": "→ CORE", "gate": "puzzle_hotland"}],
+		"exits": [{"rect": Rect2(280, 448, 48, 32), "to": "core", "spawn": Vector2(322, 446), "label": "→ CORE", "gate": "puzzle_hotland"}],
+	},
+
+	"core": {
+		"id": "core",
+		"chapter": 4,
+		"name": "The CORE — The Last Witness",
+		"bg": "res://assets/backgrounds/core.png",
+		"palette": {"bg": "02040a", "floor": "1d3f8a", "floor2": "16336f", "wall": "05070f", "accent": "4fc3ff", "detail": "bfe9ff"},
+		# CORE_location.png: the blue central platform (x 204..440, y 200..470), machine at the top.
+		"floor_rect": Rect2(204, 200, 236, 270),
+		"walls": [Rect2(0, 0, 204, 480), Rect2(440, 0, 200, 480), Rect2(204, 0, 236, 200)],
+		"blockers": [Rect2(0, 0, 204, 480), Rect2(440, 0, 200, 480), Rect2(204, 0, 236, 200)],
+		"spawn": Vector2(322, 446),
+		"props": [],
+		"particle_style": "core",
+		"saves": [{"id": "save_core", "pos": Vector2(232, 438)}],
+		"echoes": [{
+			"id": "echo_core", "pos": Vector2(408, 252),
+			"lines": [
+				{"text": "[LOG] CORE COOLANT: 12% — NO TECHNICIAN ON SITE", "effect": "glitch"},
+				{"text": "[GHOST] He walked through the CORE like it was a corridor. He never read a single panel.", "effect": "glitch"},
+				{"text": "Hint found: when the box breaks, move first. The SAVE button is the only thing he wants.", "effect": "none"},
+			],
+			"hint": "Reach the SAVE button before Frisk.",
+			"ghost": {"pos": Vector2(376, 262), "slash": true},
+		}],
+		"npcs": [
+			{"id": "flowey_core", "name": "Flowey", "pos": Vector2(394, 360), "texture": "res://assets/overworld/chars/flowey.png", "size": [50, 50],
+				"speaker": "FLOWEY", "portrait": "", "stability": 5.0,
+				"dialog": [
+					{"text": "Howdy. Don't look so surprised. Even I got bored of watching the same hallway.", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+					{"text": "The kid with the knife emptied the Ruins, Snowdin, Waterfall... then he got to the CORE and started deleting names off the panels.", "effect": "glitch", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+					{"text": "Rumor says his SAVE file is sitting right under the throne. Asgore's chair. Real poetic.", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+					{"text": "The old goat lady is up there, you know. She came back for the flowers. She thinks nobody deserves to be alone. Tch.", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+					{"text": "Go on. Walk down the hall. I'll be watching. I'm always watching.", "effect": "glitch", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+				]},
+			{"id": "moldsmal_core", "name": "Moldsmal Survivor", "pos": Vector2(268, 322), "texture": "res://assets/battle/enemies/mob_moldsmal.png", "size": [102, 84],
+				"dialog": [
+					{"text": "A Moldsmal clings to the cold edge of the platform. Its back is scarred.", "effect": "none"},
+					{"text": "It oozes slowly toward you. It is not sure if you are him.", "effect": "none"},
+				],
+				"battle": "moldsmal_survivor", "speaker": "", "portrait": "",
+				"helped_offset": Vector2(0, -78),
+				"helped_dialog": [{"text": "Moldsmal wobbles happily against the warm vent. \"...warm. warm.\"", "effect": "none"}]},
+		],
+		"items": [
+			{"id": "sea_tea", "pos": Vector2(222, 366), "name": "Sea Tea", "texture": "",
+				"lines": [
+					{"text": "A cup of Sea Tea sits on a console. It is still lukewarm.", "effect": "none"},
+					{"text": "Someone left it for the night shift at the CORE. The night shift never came.", "effect": "none"},
+					{"text": "You take the Sea Tea. It tastes like the sea, if the sea were afraid.", "effect": "none"},
+				]},
+		],
+		"exits": [{"rect": Rect2(286, 186, 68, 30), "to": "throne", "spawn": Vector2(320, 150), "label": "→ NEW HOME"}],
+	},
+
+	"throne": {
+		"id": "throne",
+		"chapter": 5,
+		"name": "New Home — The Throne Room",
+		"bg": "res://assets/backgrounds/throne.png",
+		"palette": {"bg": "0a0803", "floor": "c9a227", "floor2": "b08a1e", "wall": "1a1408", "accent": "ffe066", "detail": "ffffff"},
+		# New_Home_location_Throne_Room.png cropped: arch wall at the top (y<84), flowers below,
+		# the throne in the middle (blocker), SAVE star at the top centre.
+		"floor_rect": Rect2(26, 86, 588, 376),
+		"walls": [Rect2(0, 0, 640, 86), Rect2(0, 0, 26, 480), Rect2(612, 0, 28, 480), Rect2(0, 462, 288, 18), Rect2(352, 462, 288, 18)],
+		"blockers": [Rect2(0, 0, 640, 86), Rect2(0, 0, 26, 480), Rect2(612, 0, 28, 480), Rect2(0, 462, 288, 18), Rect2(352, 462, 288, 18), Rect2(300, 250, 64, 86)],
+		"spawn": Vector2(320, 150),
+		"props": [],
+		"particle_style": "gold",
+		"saves": [{"id": "save_throne", "pos": Vector2(318, 118)}],
+		"echoes": [],
+		"npcs": [
+			{"id": "toriel_throne", "name": "Toriel", "pos": Vector2(150, 330), "texture": "res://assets/overworld/chars/toriel.png", "size": [64, 116],
+				"speaker": "TORIEL", "portrait": "toriel_neutral", "stability": 8.0,
+				"dialog": [
+					{"text": "Oh. You are not him. Forgive me, I had to be sure.", "effect": "none", "speaker": "TORIEL", "portrait": "toriel_neutral"},
+					{"text": "I came back when the hall went quiet. The flowers were dying of thirst. I could not leave them.", "effect": "none", "speaker": "TORIEL", "portrait": "toriel_neutral"},
+					{"text": "He took my child's soul. My students. My husband. And yet the flowers still bloom. Do you see? They do not ask who deserves it.", "effect": "none", "speaker": "TORIEL", "portrait": "toriel_neutral"},
+					{"text": "I do not know what you will do when you reach him. But I know you have not hurt anyone in this room.", "effect": "none", "speaker": "TORIEL", "portrait": "toriel_neutral"},
+					{"text": "If you can, bring him back to us. Not in a file. In the hall. Where I can read him a lesson.", "effect": "none", "speaker": "TORIEL", "portrait": "toriel_neutral"},
+				]},
+			{"id": "dummy_throne", "name": "Training Dummy", "pos": Vector2(486, 246), "texture": "res://assets/overworld/chars/dummy.png", "size": [40, 60],
+				"speaker": "", "portrait": "", "stability": 3.0,
+				"dialog": [
+					{"text": "The training dummy stands beside the throne. Nobody trains on it anymore.", "effect": "none"},
+					{"text": "Someone has tucked a fresh golden flower into the cotton at its chest.", "effect": "none"},
+				]},
+			{"id": "whimsun_throne", "name": "Whimsun Survivor", "pos": Vector2(530, 320), "texture": "res://assets/battle/enemies/mob_whimsun.png", "size": [104, 104],
+				"dialog": [
+					{"text": "Whimsun hides behind the flowers. \"i'm sorry... i hid...\"", "effect": "none"},
+				],
+				"battle": "whimsun_survivor", "speaker": "", "portrait": "",
+				"helped_offset": Vector2(-104, 0),
+				"helped_dialog": [{"text": "Whimsun lands gently on the petals. \"thank you... for not being him.\"", "effect": "none"}]},
+		],
+		"items": [],
+		"exits": [{"rect": Rect2(286, 448, 68, 30), "to": "corridor", "spawn": Vector2(244, 352), "label": "→ LAST CORRIDOR"}],
 	},
 
 	"corridor": {

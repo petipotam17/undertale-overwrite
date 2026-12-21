@@ -7,7 +7,7 @@ const CHAPTERS := {
 	2: {"roman": "II", "title": "SNOWDIN", "subtitle": "THE PARANOIA", "music": "snowdin"},
 	3: {"roman": "III", "title": "WATERFALL", "subtitle": "THE TRUTH", "music": "waterfall"},
 	4: {"roman": "IV", "title": "HOTLAND & THE CORE", "subtitle": "THE LAST WITNESS", "music": "hotland"},
-	5: {"roman": "V", "title": "THE LAST CORRIDOR", "subtitle": "THE CLASH", "music": "corridor"},
+	5: {"roman": "V", "title": "NEW HOME & THE LAST CORRIDOR", "subtitle": "THE CLASH", "music": "corridor"},
 }
 
 const OPENING_LINES := [

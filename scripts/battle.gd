@@ -396,6 +396,9 @@ func _update_attack(delta: float) -> void:
 			"slash_memory":
 				_spawn_slash_memory()
 				spawn_timer = 1.05
+			"flutter":
+				_spawn_flutter()
+				spawn_timer = 0.34
 			_:
 				_spawn_wobble()
 				spawn_timer = 0.55
@@ -499,6 +502,20 @@ func _spawn_slash_memory() -> void:
 		"color": Color(1.0, 0.15, 0.15),
 		"kind": "warn", "life": 0.45, "max_life": 0.45, "dmg": int(enemy.get("atk", 3)) + 1,
 	})
+
+
+func _spawn_flutter() -> void:
+	# Whimsun's memory: fast zigzag "wings" falling from the top of the box.
+	var x := rng.randf_range(box.position.x + 18, box.end.x - 18)
+	var col := Color(0.86, 0.78, 1.0) if rng.randf() < 0.6 else Color(1.0, 0.7, 0.9)
+	for side in ([-1.0, 1.0] if rng.randf() < 0.45 else [0.0]):
+		_spawn_bullet({
+			"pos": Vector2(x + side * 10.0, box.position.y - 8),
+			"vel": Vector2(side * rng.randf_range(26.0, 46.0), rng.randf_range(96.0, 132.0)),
+			"size": Vector2(5, 8), "color": col, "kind": "rect", "life": 4.0,
+			"dmg": int(enemy.get("atk", 3)),
+			"wob": rng.randf_range(10.0, 22.0), "wob_freq": rng.randf_range(5.0, 9.0),
+		})
 
 
 func debug_hurt(dmg: int) -> void:

@@ -291,6 +291,18 @@ func _run_tour() -> void:
 	await _shot("03_ruins_room")
 
 	var ow: Node = current
+	# Corruption at low stability (and Frisk pressure) vs high stability: same room, same shader.
+	var st_keep: float = SaveConflict.determination_stability
+	SaveConflict.determination_stability = 4.0
+	SaveConflict.set_frisk_pressure(74.0)
+	await _wait(0.7)
+	await _shot("03a_ruins_corruption_low_stability")
+	SaveConflict.determination_stability = 96.0
+	SaveConflict.set_frisk_pressure(0.0)
+	await _wait(0.7)
+	await _shot("03b_ruins_high_stability")
+	SaveConflict.determination_stability = st_keep
+	await _wait(0.5)
 	# Ruins puzzle: wake the three rune plates on the floor.
 	ow.player.position = Vector2(140, 390)
 	await _wait(0.35)
@@ -464,6 +476,106 @@ func _run_tour() -> void:
 	await _shot("19d_hotland_keypad_unlocked")
 	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
 	await _wait(0.3)
+
+	# CORE: playable room (Flowey, echo, Sea Tea, Moldsmal survivor battle).
+	start_overworld("core", Vector2(322, 446))
+	await _wait(1.2)
+	ow = current
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.4)
+	await _shot("19e_core_room")
+	ow.player.position = Vector2(394, 360)
+	await _wait(0.3)
+	ow.debug_interact("flowey_core")
+	await _wait(1.4)
+	await _shot("19f_core_flowey_dialog")
+	await _tour_dialog(60)
+	await _wait(0.4)
+	# New monster: Moldsmal survivor (menu, ACT > OVERWRITE line, MERCY > SPARE).
+	ow.player.position = Vector2(268, 322)
+	await _wait(0.3)
+	ow.debug_interact("moldsmal_core")
+	await _wait(1.0)
+	await _tap("interact")
+	await _wait(0.7)
+	await _tour_dialog(30)
+	await _wait(0.4)
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bm: Node = current
+		bm.debug_no_attacks = true
+		await _tour_until(func(): return bm.state == 1, 6.0, "")
+		await _wait(0.3)
+		await _shot("19g_battle_moldsmal_menu")
+		await _tap("move_right")
+		await _tap("interact")
+		await _wait(0.2)
+		await _tap("move_down")
+		await _tap("move_down")
+		await _wait(0.2)
+		await _tap("interact")
+		await _wait(0.55)
+		await _shot("19h_battle_moldsmal_overwrite")
+		await _tap("interact")
+		await _tour_until(func(): return bm.state == 9, 5.0, "")
+		await _tap("interact")
+		await _tour_until(func(): return bm.state == 1, 16.0, "")
+		await _wait(0.25)
+		await _tap("move_right")
+		await _tap("move_right")
+		await _tap("move_right")
+		await _tap("interact")
+		await _wait(0.25)
+		await _tap("interact")
+		await _wait(0.75)
+		await _shot("19i_battle_moldsmal_spared")
+		await _tap("interact")
+		await _tour_until(func(): return current == null or not current.has_method("_do_fight_minigame"), 6.0, "")
+		await _wait(0.8)
+		await _tour_dialog(30)
+		await _wait(0.4)
+
+	# NEW HOME: the throne room (Toriel, dummy, Whimsun survivor, SAVE star, exit to the corridor).
+	start_overworld("throne", Vector2(320, 150))
+	await _wait(1.2)
+	ow = current
+	await _tour_until(func(): return not ow.busy and not Dialog.active, 16.0, "interact")
+	await _wait(0.4)
+	await _shot("19j_throne_room")
+	ow.player.position = Vector2(150, 330)
+	await _wait(0.3)
+	ow.debug_interact("toriel_throne")
+	await _wait(1.4)
+	await _shot("19k_throne_toriel_dialog")
+	await _tour_dialog(60)
+	await _wait(0.4)
+	ow.player.position = Vector2(530, 320)
+	await _wait(0.3)
+	ow.debug_interact("whimsun_throne")
+	await _wait(1.0)
+	await _tap("interact")
+	await _wait(0.7)
+	await _tour_dialog(30)
+	await _wait(0.4)
+	if current != null and current.has_method("_do_fight_minigame"):
+		var bw: Node = current
+		bw.debug_no_attacks = true
+		await _tour_until(func(): return bw.state == 1, 6.0, "")
+		await _wait(0.3)
+		await _shot("19l_battle_whimsun_menu")
+		bw.enemy_calmed = true
+		await _tap("move_right")
+		await _tap("move_right")
+		await _tap("move_right")
+		await _tap("interact")
+		await _wait(0.25)
+		await _tap("interact")
+		await _wait(0.75)
+		await _shot("19m_battle_whimsun_spared")
+		await _tap("interact")
+		await _tour_until(func(): return current == null or not current.has_method("_do_fight_minigame"), 6.0, "")
+		await _wait(0.8)
+		await _tour_dialog(30)
+		await _wait(0.4)
 
 	start_overworld("corridor", Vector2(244, 352))
 	await _wait(1.2)

@@ -88,8 +88,23 @@ func _process(delta: float) -> void:
 
 func _update_particles(delta: float) -> void:
 	var ch := int(room.get("chapter", 1))
+	var style := str(room.get("particle_style", ""))
 	for p in particles:
 		var pos: Vector2 = p.pos
+		if style == "core":
+			pos += Vector2(sin(time * 2.2 + p.phase) * 10.0, -34.0 - p.size * 8.0) * delta
+			if pos.y < -4.0:
+				pos.y = 484.0
+				pos.x = _rng.randf_range(0, 640)
+			p.pos = pos
+			continue
+		if style == "gold":
+			pos += Vector2(sin(time * 1.4 + p.phase) * 18.0 + 6.0, 22.0 + p.size * 5.0) * delta
+			if pos.y > 484.0:
+				pos.y = -4.0
+				pos.x = _rng.randf_range(0, 640)
+			p.pos = pos
+			continue
 		match ch:
 			1:  # Ruins: drifting ash and dust
 				pos += Vector2(-8.0 + sin(time + p.phase) * 6.0, 12.0 + (p.size * 2.0)) * delta
@@ -537,7 +552,12 @@ func _draw_item(it: Dictionary) -> void:
 		draw_circle(Vector2(pos.x, pos.y - 14 + bob), 18.0, Color(1.0, 0.9, 0.5, 0.10 + 0.05 * sin(time * 4.0)))
 		draw_texture_rect(tex, Rect2(pos.x - 16, pos.y - 32 + bob, 32, 32), false)
 		return
-	if it.id == "burnt_pie":
+	if it.id == "sea_tea":
+		draw_rect(Rect2(pos.x - 7, pos.y - 14, 14, 14), UiKit.sat(Color("e8f2f6"), _sat_factor()))
+		draw_rect(Rect2(pos.x - 7, pos.y - 14, 14, 4), UiKit.sat(Color("4a86c9"), _sat_factor()))
+		draw_rect(Rect2(pos.x - 7, pos.y - 15, 14, 2), Color(1, 1, 1, 0.75))
+		draw_rect(Rect2(pos.x - 1, pos.y - 23, 2, 8), Color(0.9, 0.9, 0.95, 0.55))
+	elif it.id == "burnt_pie":
 		draw_circle(pos, 11.0, UiKit.sat(Color("b07a3a"), _sat_factor()))
 		draw_circle(pos, 7.5, UiKit.sat(Color("241812"), _sat_factor()))
 		draw_line(pos + Vector2(-4, -2), pos + Vector2(2, -5), Color(0.45, 0.35, 0.28), 1.5)
@@ -627,9 +647,22 @@ func _draw_particles() -> void:
 		3: col = Color(0.35, 0.95, 0.95, 0.55)
 		4: col = Color(1.0, 0.55, 0.2, 0.8)
 		_: col = Color(1.0, 0.92, 0.5, 0.5)
+	var style := str(room.get("particle_style", ""))
 	for p in particles:
 		var s: int = p.size
-		draw_rect(Rect2(round(p.pos.x), round(p.pos.y), s, s), col)
+		if style == "core":
+			# Coolant sparks drifting up from the CORE vents.
+			var tw := 0.4 + 0.5 * absf(sin(time * 3.0 + p.pos.y * 0.11))
+			draw_rect(Rect2(round(p.pos.x), round(p.pos.y), s, s), Color(0.35, 0.8, 1.0, tw))
+			draw_rect(Rect2(round(p.pos.x) - 1, round(p.pos.y) + s - 1, s + 2, 2), Color(0.2, 0.5, 0.9, 0.25 * tw))
+		elif style == "gold":
+			# Golden flower petals tumbling down in the throne room.
+			var sway := sin(time * 1.7 + p.pos.y * 0.08) * 4.0
+			var pc := Color(1.0, 0.86, 0.32, 0.85) if int(p.pos.x + p.pos.y) % 3 != 0 else Color(1.0, 0.95, 0.6, 0.8)
+			draw_rect(Rect2(round(p.pos.x + sway), round(p.pos.y), s + 1, s), pc)
+			draw_rect(Rect2(round(p.pos.x + sway) + 1, round(p.pos.y) - 1, s - 1, 2), Color(0.85, 0.6, 0.1, 0.8))
+		else:
+			draw_rect(Rect2(round(p.pos.x), round(p.pos.y), s, s), col)
 
 
 func _draw_corruption(corrupt: float) -> void:
@@ -647,5 +680,64 @@ func _draw_corruption(corrupt: float) -> void:
 		var off := (fmod(hsh * 53.0, 1.0) - 0.5) * 30.0 * corrupt
 		draw_rect(Rect2(off, by, 640, bh), Color(1.0, 0.1, 0.1, 0.16 * corrupt))
 		draw_rect(Rect2(-off, fmod(by + 97.0, 480.0), 640, 1), Color(0, 0, 0, 0.4 * corrupt))
+	# --- Corrupted fragments (code + existing art, no Pixellab): glitch tile tears,
+	# --- torn save-file cards, broken UI pieces, drifting save/debug text and cracks.
+	var tile := UiKit.tex("res://assets/fx/glitch_tile.png")
+	var card := UiKit.tex("res://assets/fx/save_fragment.png")
+	var tb: float = floor(time * 8.0)
+	var amount := int(clampf(round(corrupt * 6.0), 1.0, 6.0))
+	for i in amount:
+		var h1: float = absf(fmod(sin(float(i) * 12.9898 + tb * 1.7) * 43758.5453, 1.0))
+		var h2: float = absf(fmod(sin(float(i) * 78.233 + tb * 2.3) * 9173.5453, 1.0))
+		var fx: float = h1 * 520.0 + 20.0
+		var fy: float = h2 * 400.0 + 14.0
+		var fx2: float = absf(fmod(sin(float(i) * 4.51 + tb * 0.9) * 3571.33, 1.0))
+		var fy2: float = absf(fmod(sin(float(i) * 9.87 + tb * 1.1) * 7137.19, 1.0))
+		match i % 3:
+			0:
+				if tile != null:
+					var sw: float = 24.0 + floorf(h1 * 56.0)
+					var sh: float = 8.0 + floorf(h2 * 18.0)
+					var off: float = sin(time * 26.0 + float(i)) * 3.0 * corrupt
+					draw_texture_rect_region(tile, Rect2(fx + off, fy, sw, sh), Rect2(0, 0, sw, sh), Color(1, 1, 1, 0.4 + 0.5 * corrupt))
+			1:
+				if card != null:
+					draw_texture_rect(card, Rect2(fx2 * 500.0 + 16.0, fy2 * 370.0 + 14.0, 144, 56), false, Color(1, 1, 1, 0.35 + 0.55 * corrupt))
+			2:
+				# Torn piece of UI (button corner / menu rail).
+				var uw: float = 30.0 + floorf(h1 * 50.0)
+				var uh: float = 12.0 + floorf(h2 * 10.0)
+				var ux: float = fx2 * 520.0 + 20.0
+				var uy: float = fy2 * 390.0 + 16.0
+				var ucol := Color(1.0, 0.78, 0.25, 0.35 + 0.4 * corrupt) if i % 2 == 0 else Color(1.0, 0.3, 0.3, 0.3 + 0.4 * corrupt)
+				draw_rect(Rect2(ux, uy, uw, uh), Color(0.02, 0.02, 0.04, 0.55))
+				draw_rect(Rect2(ux, uy, uw, 2), ucol)
+				draw_rect(Rect2(ux + uw - 2, uy, 2, uh), ucol)
+				draw_rect(Rect2(ux, uy + uh - 2, uw, 2), ucol)
+	# Drifting save / debug text fragments.
+	var frags := ["frisk_save.json", "LOAD", "RESET", "LV 15  0:42:18", "player_save", "ERR 0x00FF", "OVERWRITE?"]
+	var nfr := int(clampf(round(corrupt * 4.0), 0.0, 4.0))
+	for i in nfr:
+		var ftxt: String = str(frags[(i * 2 + int(tb)) % frags.size()])
+		var tx: float = absf(fmod(sin(float(i) * 21.31 + tb * 1.9) * 4375.53, 1.0)) * 440.0 + 10.0
+		var ty: float = absf(fmod(sin(float(i) * 33.77 + tb * 2.7) * 7133.17, 1.0)) * 410.0 + 18.0
+		var jx: float = sin(time * 41.0 + float(i) * 2.0) * 2.0 * corrupt
+		var tcol := Color(1.0, 0.35, 0.4, 0.35 + 0.45 * corrupt) if i % 2 == 0 else Color(0.4, 0.9, 1.0, 0.3 + 0.45 * corrupt)
+		UiKit.draw_text(self, Vector2(tx + jx, ty), ftxt, 10, tcol, true)
+	# Timeline cracks spreading from the top / bottom edges.
+	if corrupt > 0.3:
+		var nc := int(clampf(round(corrupt * 5.0), 1.0, 5.0))
+		for i in nc:
+			var h1c: float = absf(fmod(sin(float(i) * 17.13 + tb * 1.3) * 4375.53, 1.0))
+			var h2c: float = absf(fmod(sin(float(i) * 63.71 + tb * 1.1) * 9173.17, 1.0))
+			var from_top := i % 2 == 0
+			var cur := Vector2(h1c * 600.0 + 20.0, 2.0 if from_top else 478.0)
+			var pts := PackedVector2Array([cur])
+			for k in 4:
+				cur += Vector2((h2c - 0.5) * 34.0 + sin(float(k) * 2.1 + time * 3.0 + float(i)) * 8.0,
+					(1.0 if from_top else -1.0) * (10.0 + h1c * 12.0))
+				pts.append(cur)
+			draw_polyline(pts, Color(1.0, 0.3, 0.35, 0.3 + 0.4 * corrupt), 1.5)
+			draw_polyline(pts, Color(0.4, 0.9, 1.0, 0.15 + 0.3 * corrupt), 1.0)
 	if corrupt > 0.55 and fmod(time, 0.4) < 0.05:
 		draw_rect(Rect2(0, 0, 640, 480), Color(1.0, 0.15, 0.15, 0.05))

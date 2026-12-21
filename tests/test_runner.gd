@@ -82,6 +82,7 @@ func _run_all() -> void:
 	await _test_boss_phase3()
 	await _test_ending()
 	await _test_new_content()
+	await _test_world_pass3()
 
 
 func _test_save_conflict() -> void:
@@ -204,10 +205,11 @@ func _test_data_integrity() -> void:
 	for eid in Enemies.enemy_ids():
 		var e := Enemies.get_enemy(eid)
 		for atk in e.attacks:
-			check(str(atk) in ["wobble", "tears", "slash_memory"], "enemy %s attack %s valid" % [eid, atk])
+			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter"], "enemy %s attack %s valid" % [eid, atk])
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
 		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
-	check(Rooms.ROOM_ORDER.size() == 5, "5 rooms in ROOM_ORDER")
+	check(Rooms.ROOM_ORDER.size() == 7, "7 rooms in ROOM_ORDER")
+	check(Rooms.ROOM_ORDER == ["ruins_entry", "snowdin", "waterfall", "hotland", "core", "throne", "corridor"], "room order goes Ruins -> ... -> CORE -> Throne -> Corridor")
 
 
 func _test_assets() -> void:
@@ -753,6 +755,184 @@ func _test_new_content() -> void:
 	await _wait_until(func(): return go_done.size() == 1, 8.0)
 	check(go_done.size() == 1 and go._finished and go._refuse_played, "death window reaches 'But it refused.' and finishes")
 	go.queue_free()
+	await _wait(0.2)
+	SaveConflict.reset_for_new_game()
+	GameState.new_run()
+
+
+func _test_world_pass3() -> void:
+	# --- Pass 3: CORE + Throne Room, two trauma monsters, new NPCs, FX fragments ---
+	for rid in ["core", "throne"]:
+		var r := Rooms.get_room(rid)
+		check(not r.is_empty(), "pass3 room %s defined" % rid)
+		check(str(r.bg) != "res://assets/backgrounds/ending_hall.png", "pass3 room %s has its own background" % rid)
+		check(FileAccess.file_exists(str(r.palette.get("bg", "x"))) == false, "pass3 room %s palette is colours" % rid)
+		check(r.npcs.size() >= 2, "pass3 room %s has at least 2 NPCs" % rid)
+		check(r.saves.size() >= 1, "pass3 room %s has a save point" % rid)
+	# Full route with no hole: every room exit points to the next room in ROOM_ORDER.
+	var order: Array = Rooms.ROOM_ORDER
+	for i in order.size() - 1:
+		var rr := Rooms.get_room(str(order[i]))
+		var found := false
+		for ex in rr.exits:
+			if str(ex.to) == str(order[i + 1]):
+				found = true
+		check(found, "route: %s exits to %s" % [order[i], order[i + 1]])
+	check(FileAccess.file_exists("res://assets/backgrounds/core.png"), "core background png exists")
+	check(FileAccess.file_exists("res://assets/backgrounds/throne.png"), "throne background png exists")
+	check(FileAccess.file_exists("res://assets/fx/glitch_tile.png"), "glitch tile png exists")
+	check(FileAccess.file_exists("res://assets/fx/save_fragment.png"), "save fragment png exists")
+	var gt: Texture2D = load("res://assets/fx/glitch_tile.png")
+	var sf: Texture2D = load("res://assets/fx/save_fragment.png")
+	check(gt != null and gt.get_width() == 64 and gt.get_height() == 64, "glitch tile is 64x64")
+	check(sf != null and sf.get_width() == 72 and sf.get_height() == 28, "save fragment is 72x28")
+	# The two new trauma monsters: full data + recoloured sprites (no new Pixellab call).
+	for eid in ["moldsmal_survivor", "whimsun_survivor"]:
+		var e := Enemies.get_enemy(eid)
+		check(not e.is_empty(), "pass3 enemy %s defined" % eid)
+		check(FileAccess.file_exists(str(e.sprite)), "pass3 enemy %s sprite exists" % eid)
+		check(int(e.hp) > 0 and int(e.atk) > 0, "pass3 enemy %s stats valid" % eid)
+		check(e.attacks.size() >= 2, "pass3 enemy %s has at least 2 attacks" % eid)
+		check(e.talk.size() >= 2, "pass3 enemy %s has ACT Talk lines" % eid)
+		check(str(e.overwrite_line).begins_with("*"), "pass3 enemy %s has an OVERWRITE line" % eid)
+		check(str(e.spare_line).begins_with("*") and str(e.kill_line).begins_with("*"), "pass3 enemy %s has spare/kill lines" % eid)
+		check(str(e.helped_id) != "", "pass3 enemy %s tied to an NPC" % eid)
+	check(str(Enemies.get_enemy("moldsmal_survivor").sprite) != str(Enemies.get_enemy("froggit_survivor").sprite), "survivors use their own sprites")
+	# NPC dialogues tell the after-Frisk story and carry a stability weight.
+	var flow_npc := {}
+	for n in Rooms.get_room("core").npcs:
+		if str(n.id) == "flowey_core":
+			flow_npc = n
+	check(not flow_npc.is_empty() and (flow_npc.dialog as Array).size() >= 4, "Flowey CORE has a full after-Frisk dialogue")
+	check(str(flow_npc.get("speaker", "")) == "FLOWEY", "Flowey CORE has a speaker name")
+	var tor_npc := {}
+	for n in Rooms.get_room("throne").npcs:
+		if str(n.id) == "toriel_throne":
+			tor_npc = n
+	check(not tor_npc.is_empty() and (tor_npc.dialog as Array).size() >= 4, "Toriel throne dialogue exists")
+	check(str(tor_npc.get("portrait", "")) == "toriel_neutral", "Toriel uses her portrait")
+	check(float(tor_npc.get("stability", 0.0)) > 3.0, "Toriel talks weigh on stability")
+	var dummy_found := false
+	for n in Rooms.get_room("throne").npcs:
+		if str(n.id) == "dummy_throne":
+			dummy_found = true
+	check(dummy_found, "training dummy NPC in the throne room")
+	# Sea Tea item in the CORE.
+	var tea_found := false
+	for it in Rooms.get_room("core").items:
+		if str(it.id) == "sea_tea" and str(it.name) == "Sea Tea":
+			tea_found = true
+	check(tea_found, "Sea Tea item defined in the CORE")
+
+	# --- Overworld: walkable rooms, interactions, item pickup, stability ---
+	SaveConflict.reset_for_new_game()
+	GameState.new_run()
+	GameState.set_flag("intro_ruins", true)
+	var ow: Node = preload("res://scenes/Overworld.tscn").instantiate()
+	ow.initial_room = "core"
+	ow.initial_spawn = Vector2(322, 446)
+	add_child(ow)
+	await _wait(0.5)
+	ow.debug_skip_busy()
+	check(str(ow.room.get("id", "")) == "core", "overworld starts in the CORE")
+	check((Rooms.get_room("core").blockers as Array).size() >= 3, "CORE has blockers (machine + side walls)")
+	check((Rooms.get_room("core").floor_rect as Rect2).has_point(Vector2(322, 446)) and (Rooms.get_room("core").floor_rect as Rect2).has_point(Vector2(268, 322)), "CORE floor is walkable where NPCs stand")
+	# Goal door of the CORE is not sealed: no gate needed after the Hotland keypad.
+	var core_gate := false
+	for it in ow.interactables:
+		if str(it.kind) == "gate":
+			core_gate = true
+	check(not core_gate, "CORE exit is open (no gate)")
+	var st0 := SaveConflict.determination_stability
+	ow.debug_interact("flowey_core")
+	await _wait(0.25)
+	check(Dialog.active, "Flowey CORE dialogue opens")
+	await _tap_until(func(): return not Dialog.active, 20.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	check(SaveConflict.determination_stability > st0, "talking to Flowey raises stability")
+	check(not GameState.get_flag("item_sea_tea", false), "Sea Tea not picked up yet")
+	ow.debug_interact("sea_tea")
+	await _wait(0.25)
+	await _tap_until(func(): return not Dialog.active, 20.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	check(GameState.get_flag("item_sea_tea", false) and GameState.items.has("Sea Tea"), "Sea Tea is added to the inventory")
+	# Throne room: Toriel with portrait, dummy, Whimsun survivor, exit to the corridor.
+	ow.enter_room("throne", Vector2(320, 150))
+	await _wait(0.5)
+	ow.debug_skip_busy()
+	check(str(ow.room.get("id", "")) == "throne", "throne room loads")
+	check((Rooms.get_room("throne").blockers as Array).size() >= 5, "throne room has blockers (walls + throne)")
+	var has_whimsun := false
+	for n in Rooms.get_room("throne").npcs:
+		if str(n.id) == "whimsun_throne" and str(n.get("battle", "")) == "whimsun_survivor":
+			has_whimsun = true
+	check(has_whimsun, "Whimsun survivor is in the throne room")
+	var st1 := SaveConflict.determination_stability
+	ow.debug_interact("toriel_throne")
+	await _wait(0.25)
+	check(Dialog.active, "Toriel dialogue opens")
+	await _tap_until(func(): return not Dialog.active, 25.0)
+	await _wait(0.2)
+	ow.debug_skip_busy()
+	check(SaveConflict.determination_stability > st1, "talking to Toriel raises stability")
+	ow.queue_free()
+	await _wait(0.2)
+
+	# --- New monster battles: Whimsun survivor + new "flutter" memory attack ---
+	SaveConflict.reset_for_new_game()
+	GameState.new_run()
+	var b: Node = preload("res://scenes/Battle.tscn").instantiate()
+	b.enemy_id = "whimsun_survivor"
+	b.npc_id = "whimsun_throne"
+	var res := []
+	b.finished.connect(func(r): res.append(r))
+	add_child(b)
+	b.debug_no_attacks = true
+	await _wait_until(func(): return b.state == 1, 5.0)
+	check(b.state == 1 and b.enemy_max_hp == 45, "Whimsun survivor battle reaches MENU with 45 HP")
+	b.bullets.clear()
+	b._spawn_flutter()
+	check(b.bullets.size() >= 1, "flutter attack spawns falling bullets")
+	for bl in b.bullets:
+		check(float(bl.vel.y) > 0.0, "flutter bullets fall down")
+		for atk_bl in b.bullets:
+			check((atk_bl.pos as Vector2).x > b.box.position.x and (atk_bl.pos as Vector2).x < b.box.end.x, "flutter bullets spawn inside the box width")
+			break
+		break
+	b.bullets.clear()
+	# ACT > OVERWRITE then MERCY > SPARE on the new monster.
+	await _tap("move_right")
+	await _tap("interact")
+	await _wait(0.25)
+	await _tap("move_down")
+	await _tap("move_down")
+	await _tap("interact")
+	await _wait(0.4)
+	check(b.enemy_calmed, "Whimsun survivor can be calmed by OVERWRITE")
+	await _tap_until(func(): return b.state == 1, 8.0)
+	await _tap("move_right")
+	await _tap("move_right")
+	await _tap("move_right")
+	await _tap("interact")
+	await _wait(0.25)
+	await _tap("interact")
+	await _wait(0.4)
+	await _tap_until(func(): return res.size() > 0, 8.0)
+	check(res.size() == 1 and str(res[0].get("outcome", "")) == "spare", "Whimsun survivor spared through ACT + MERCY")
+	b.queue_free()
+	await _wait(0.2)
+	var b2: Node = preload("res://scenes/Battle.tscn").instantiate()
+	b2.enemy_id = "moldsmal_survivor"
+	b2.npc_id = "moldsmal_core"
+	add_child(b2)
+	b2.debug_no_attacks = true
+	await _wait_until(func(): return b2.state == 1, 5.0)
+	check(b2.enemy_max_hp == 60, "Moldsmal survivor battle loads 60 HP")
+	b2._damage_enemy(999)
+	check(b2.enemy_hp == 0, "Moldsmal survivor dies at 0 HP (kill path reachable)")
+	b2.queue_free()
 	await _wait(0.2)
 	SaveConflict.reset_for_new_game()
 	GameState.new_run()
