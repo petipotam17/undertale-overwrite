@@ -494,6 +494,12 @@ func _run_tour() -> void:
 		boss.debug_no_attacks = true
 		await _wait(0.4)
 		await _shot("24_boss_phase1_menu")
+		# Two successive idle frames of Frisk (~0.5 s apart) to show the limb animation:
+		# breathing torso, bobbing head, swaying legs.
+		await _wait(0.45)
+		await _shot("24a_boss_idle_a")
+		await _wait(0.5)
+		await _shot("24b_boss_idle_b")
 		# Phase 1: one critical FIGHT crosses the floor (166 - 28 = 138 <= 160).
 		boss.boss_hp = 166
 		await _tour_boss_fight(boss, "25_boss_phase1_slash")

@@ -52,7 +52,7 @@ UndertaleAfter/
 │   ├── vhs_glitch.gdshader       déchirures, aberration chromatique, scanlines, grain, vignette
 │   └── room_bg.gdshader          corruption du décor (corrupt, sat, t, seed) selon stabilité/pression
 ├── assets/                       voir docs/ASSETS.md
-├── screenshots/                  46 PNG 1280×960 générés par --tour
+├── screenshots/                  48 PNG 1280×960 générés par --tour
 ├── tests/
 │   ├── TestRunner.tscn
 │   └── test_runner.gd            suite headless (401 assertions)
@@ -207,6 +207,6 @@ avec FIGHT, ACT > OVERWRITE, MERCY > SPARE, Snowdin, Waterfall, Hotland/Sans, Co
 fin) en pilotant le jeu avec `Input.parse_input_event` (événements d'action) et en attendant les états
 (le timing de la barre de visée est piloté par `boss.aim_x`). Chaque capture attend
 `RenderingServer.frame_post_draw` (avec délai de garde de 900 ms) puis lit la texture du viewport
-(1280×960) et l'écrit dans `screenshots/`. Le tour couvre 46 captures (01 → 36, dont options 01b,
+(1280×960) et l'écrit dans `screenshots/`. Le tour couvre 48 captures (01 → 36, dont options 01b, deux frames idle successives du boss 24a/24b,
 énigmes 03b/03c/15b/17b/17c/19a–19d, et la fenêtre de mort 35/36 via `bd.debug_hurt(99)`). Sous macOS, lancer avec `--write-movie` pour empêcher le
 gel du rendu quand la fenêtre est masquée.

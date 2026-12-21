@@ -32,7 +32,7 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 
 | Option | Effet |
 | --- | --- |
-| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (46 PNG), puis fermeture. |
+| `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (48 PNG), puis fermeture. |
 | `--start-at battle` | Démarre directement sur le combat contre Froggit (Ruines). |
 | `--start-at boss` | Démarre directement sur le boss Frisk, phase 1. |
 | `--start-at ending` | Démarre directement sur l'écran de choix final. |
@@ -189,7 +189,7 @@ les appuis.
 
 ## Captures d'écran
 
-46 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
+48 captures réelles 1280×960 dans `screenshots/`, générées par `--tour` (titre -> épilogue ->
 fenêtre de mort) :
 
 `01_title` · `01b_options_menu` · `02_ruins_opening_dialog` · `03_ruins_room` ·
@@ -201,7 +201,7 @@ fenêtre de mort) :
 `17b_waterfall_chimes_two` · `17c_waterfall_chimes_solved` · `18_hotland` · `19_sans_dialog` ·
 `19a_hotland_vegetoid_aside` · `19b_hotland_keypad` · `19c_hotland_keypad_code` ·
 `19d_hotland_keypad_unlocked` · `20_corridor_start` · `21_corridor_frisk_glitch` · `22_frisk_dialog` ·
-`23_boss_intro` · `24_boss_phase1_menu` · `25_boss_phase1_slash` · `26_boss_phase2_text` ·
+`23_boss_intro` · `24_boss_phase1_menu` · `24a_boss_idle_a` · `24b_boss_idle_b` · `25_boss_phase1_slash` · `26_boss_phase2_text` ·
 `27_boss_phase2_menu` · `28_boss_phase2_load_grab` · `29_boss_phase2_attack` · `30_boss_phase3_text` ·
 `31_boss_phase3_save_war` · `32_ending_choice` · `33_ending_epilogue` · `34_ending_summary` ·
 `35_death_timeline_conflict` · `36_death_but_it_refused`
