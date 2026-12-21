@@ -212,8 +212,53 @@ func _test_data_integrity() -> void:
 			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter"], "enemy %s attack %s valid" % [eid, atk])
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
 		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
-	check(Rooms.ROOM_ORDER.size() == 7, "7 rooms in ROOM_ORDER")
-	check(Rooms.ROOM_ORDER == ["ruins_entry", "snowdin", "waterfall", "hotland", "core", "throne", "corridor"], "room order goes Ruins -> ... -> CORE -> Throne -> Corridor")
+	check(Rooms.ROOM_ORDER.size() == 64, "64 rooms in ROOM_ORDER")
+	check(Rooms.ROOM_ORDER[0] == "ruins_entry" and Rooms.ROOM_ORDER[63] == "corridor", "route starts at the Ruins and ends at the Last Corridor")
+	var seq_ok := true
+	for ri in Rooms.ROOM_ORDER.size():
+		var rm := Rooms.get_room(Rooms.ROOM_ORDER[ri])
+		if rm.is_empty():
+			seq_ok = false
+		elif ri < Rooms.ROOM_ORDER.size() - 1:
+			var has_next := false
+			for ex in rm.exits:
+				if str(ex.to) == Rooms.ROOM_ORDER[ri + 1]:
+					has_next = true
+			if not has_next:
+				seq_ok = false
+	check(seq_ok, "every room exists and exits to the next room of the route (Ruins -> Snowdin -> Waterfall -> Hotland -> CORE -> New Home -> Throne -> Corridor)")
+	var back_ok := true
+	for ri in range(1, Rooms.ROOM_ORDER.size()):
+		var rm2 := Rooms.get_room(Rooms.ROOM_ORDER[ri])
+		var has_prev := false
+		for ex in rm2.exits:
+			if str(ex.to) == Rooms.ROOM_ORDER[ri - 1]:
+				has_prev = true
+		if not has_prev:
+			back_ok = false
+	check(back_ok, "every room can walk back to the previous room")
+	var world_ok := true
+	for rid in Rooms.ROOM_ORDER:
+		var rm3 := Rooms.get_room(rid)
+		if rm3.is_empty() or str(rm3.bg) == "" or not ResourceLoader.exists(str(rm3.bg)):
+			world_ok = false
+		elif not (rm3.floor_rect as Rect2).has_point(rm3.spawn):
+			world_ok = false
+		elif rm3.blockers.size() < 1 or rm3.palette.is_empty():
+			world_ok = false
+		elif int(rm3.chapter) < 1 or int(rm3.chapter) > 5:
+			world_ok = false
+	check(world_ok, "all 64 rooms have a real background, blockers, a spawn inside the floor and a chapter")
+	var npc_tex_ok := true
+	for rid in Rooms.ROOM_ORDER:
+		var rm4 := Rooms.get_room(rid)
+		for n in rm4.get("npcs", []):
+			if str(n.get("drawn", "")) == "frisk_will":
+				continue
+			var np := str(n.get("texture", ""))
+			if not np.begins_with("res://assets/battle/enemies/spr_") and not np.begins_with("res://assets/battle/enemies/survivors/surv_") and not np.begins_with("res://assets/overworld/chars/"):
+				npc_tex_ok = false
+	check(npc_tex_ok, "every overworld NPC uses an original Undertale sprite (spr_* or overworld/chars)")
 
 
 func _test_assets() -> void:
@@ -319,7 +364,11 @@ func _test_overworld() -> void:
 	ow.debug_rebuild()
 	ow.player.position = Vector2(320, 458)
 	await _wait(2.2)
-	check(ow.room_id == "snowdin", "exit zone leads to snowdin")
+	check(ow.room_id == "ruins_entrance", "exit zone leads to the next room of the ruins")
+	ow.debug_close_overlays()
+	await _wait(0.2)
+	ow.enter_room("snowdin", Vector2(320, 300))
+	await _wait(0.2)
 
 	# Fleeing NPC in Snowdin.
 	ow.player.position = Vector2(430, 330)
@@ -540,8 +589,11 @@ func _test_new_content() -> void:
 			check(FileAccess.file_exists("res://assets/player/nova/idle_%s_%d.png" % [dir, i]), "nova idle_%s_%d exists" % [dir, i])
 		for i in 8:
 			check(FileAccess.file_exists("res://assets/player/nova/walk_%s_%d.png" % [dir, i]), "nova walk_%s_%d exists" % [dir, i])
-	for mob in ["froggit", "migosp", "loox", "vegetoid"]:
-		check(ResourceLoader.exists("res://assets/battle/enemies/mob_%s.png" % mob), "pixellab mob_%s.png exists" % mob)
+	for mob in ["froggit", "migosp", "loox", "vegetoid", "moldsmal", "whimsun"]:
+		check(ResourceLoader.exists("res://assets/battle/enemies/spr_%s_0.png" % mob), "original Undertale sprite spr_%s_0.png exists" % mob)
+		check(ResourceLoader.exists("res://assets/battle/enemies/survivors/surv_%s_0.png" % mob), "survivor variant surv_%s_0.png exists (recolored original)" % mob)
+		var espr := str(Enemies.get_enemy("%s_survivor" % mob).get("sprite", ""))
+		check(espr == "res://assets/battle/enemies/survivors/surv_%s_0.png" % mob, "enemy %s_survivor uses the survivor variant of its original sprite" % mob)
 	for extra in ["res://assets/battle/ui/soul_heart.png", "res://assets/battle/ui/cracked_button.png", "res://assets/battle/items/icon_pie.png", "res://assets/battle/items/icon_noodles.png"]:
 		check(ResourceLoader.exists(extra), "pixellab extra %s exists" % extra.get_file())
 

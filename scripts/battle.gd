@@ -607,13 +607,16 @@ func _draw() -> void:
 		et = enemy_sprite2_tex
 	if et != null:
 		var es := et.get_size()
-		# Imposing, crisp enemies: integer 2x nearest scaling on the base sprite size.
-		var w := es.x * 2.0
-		var h := es.y * 2.0
+		# The original Undertale battle sprites are already on the 2x game grid:
+		# draw them 1:1 so one art pixel stays one 2x2 screen pixel.
+		var w := es.x
+		var h := es.y
 		if h > 220.0:
 			var k := floorf(220.0 / h)
 			w = es.x * k
 			h = es.y * k
+		w = maxf(1.0, roundf(w))
+		h = maxf(1.0, roundf(h))
 		var ex := 320.0 - w * 0.5 + (rng.randf_range(-5, 5) if enemy_shake > 0.0 else 0.0) + shake.x
 		var ey := 34.0 + (216.0 - h) * 0.5 + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
 		var bob := sin(time * 2.6) * 3.0
@@ -665,11 +668,11 @@ func _draw() -> void:
 	if soul_visible:
 		var blink := invuln > 0.0 and int(invuln * 16.0) % 2 == 0
 		if not blink:
-			# Pixellab soul sprite (32x32) drawn small and crisp over the hitbox.
+			# Soul sprite: 32x32 on the 2x game grid (16x16 art x2), drawn 1:1 nearest.
 			var ht := UiKit.tex("res://assets/battle/ui/soul_heart.png")
 			var sp := soul_pos + shake
 			if ht != null:
-				draw_texture_rect(ht, Rect2(sp.x - 11, sp.y - 11, 22, 22), false)
+				draw_texture_rect(ht, Rect2(roundf(sp.x) - 16, roundf(sp.y) - 16, 32, 32), false)
 			else:
 				UiKit.draw_heart(self, sp, UiKit.RED, 2)
 

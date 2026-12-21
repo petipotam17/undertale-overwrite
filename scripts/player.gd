@@ -1,6 +1,6 @@
 extends CharacterBody2D
-## Overworld player: Nova, the Pixellab-generated human. 64x64 frames shown 1:1
-## (bigger than Frisk's 20x30 sprites at 2x), AnimatedSprite2D with idle and walk
+## Overworld player: Nova, the human. 64x64 frames on the Undertale 2x pixel grid
+## (32x32 art, 2x2 pixel blocks, same density as Frisk's 20x30 sprites at 2x).
 ## in the 4 directions from the Pixellab animation set.
 
 const SPEED := 118.0

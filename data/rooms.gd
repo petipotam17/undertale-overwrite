@@ -1,14 +1,29 @@
 class_name Rooms
 extends RefCounted
-## World data for the five chapters (seven rooms: Ruins, Snowdin, Waterfall, Hotland, CORE,
-## Throne Room, Last Corridor). All rooms are one 640x480 screen.
+## World data for the five chapters: the 7 hand-written rooms of passes 1-3 plus the full
+## route generated in data/world_rooms.gd (64 rooms in total, one walkable chain).
 ## Positions are "feet" positions for characters (like the player).
 ## Every room now uses an authentic Undertale capture (assets/backgrounds/raw/)
 ## that was aged/glitched by tools/process_backgrounds.py into assets/backgrounds/<id>.png.
 ## `blockers` are the solid rectangles aligned on the art of that capture; the old
 ## procedural `props`/`palette` stay as a safety fallback.
 
-const ROOM_ORDER := ["ruins_entry", "snowdin", "waterfall", "hotland", "core", "throne", "corridor"]
+const ROOM_ORDER := [
+	"ruins_entry",
+	"ruins_entrance", "ruins_leaf_pile", "ruins_middle_road", "ruins_candy", "ruins_rock_1", "ruins_rock_2", "ruins_switch", "ruins_mousehole",
+	"snowdin",
+	"snowdin_forest_doghouse", "snowdin_sculptures", "snowdin_sentry", "snowdin_xoxo_1", "snowdin_xoxo_2", "snowdin_xoxo_3", "snowdin_wordsearch", "snowdin_snow_puzzle", "snowdin_spaghetti", "snowdin_ruins_door", "snowdin_forest", "snowdin_ice_field", "snowdin_north_river", "snowdin_library_ext", "snowdin_library_int",
+	"waterfall_rain_room", "waterfall_box_puzzle", "waterfall_echo_path", "waterfall_echo_save", "waterfall_bridge", "waterfall_bridge_seed", "waterfall_telescope", "waterfall_quiet_area", "waterfall_box_1", "waterfall_box_2", "waterfall_undyne", "waterfall_hallway", "waterfall_shyren", "waterfall_raft", "waterfall_music_box", "waterfall_checkpoint", "waterfall_gerson",
+	"waterfall",
+	"hotland",
+	"hotland_spider", "hotland_bad_opinion", "hotland_magma", "hotland_shoot1_left", "hotland_shoot1_right", "hotland_shoot2_north", "hotland_shoot2_south", "hotland_core_view",
+	"core",
+	"core_lobby", "core_entrance", "core_sages_path", "core_branch",
+	"newhome_gate", "newhome_elevator", "newhome_the_end", "newhome_throne_entrance",
+	"throne",
+	"corridor_box",
+	"corridor",
+]
 
 const ROOMS := {
 	"ruins_entry": {
@@ -38,7 +53,7 @@ const ROOMS := {
 			"ghost": {"pos": Vector2(452, 296), "slash": true},
 		}],
 		"npcs": [
-			{"id": "froggit_ruins", "name": "Froggit Survivor", "pos": Vector2(400, 372), "texture": "res://assets/battle/enemies/mob_froggit.png", "size": [64, 64],
+			{"id": "froggit_ruins", "name": "Froggit Survivor", "pos": Vector2(400, 372), "texture": "res://assets/battle/enemies/survivors/surv_froggit_0.png", "size": [112, 112],
 				"dialog": [
 					{"text": "froggit...?", "effect": "none"},
 					{"text": "Froggit is shaking. It remembers a knife.", "effect": "none"},
@@ -64,7 +79,7 @@ const ROOMS := {
 				{"text": "A path to Snowdin opens.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(284, 452, 72, 28), "to": "snowdin", "spawn": Vector2(320, 300), "label": "→ SNOWDIN", "gate": "puzzle_ruins"}],
+		"exits": [{"rect": Rect2(284, 452, 72, 28), "to": "ruins_entrance", "spawn": Vector2(70, 330), "label": "→ THE RUINS", "gate": "puzzle_ruins"}],
 	},
 
 	"snowdin": {
@@ -105,7 +120,7 @@ const ROOMS := {
 				"once": true, "save_echo": false, "speaker": "", "portrait": "",
 				"repeat_ambient": [{"text": "...don't hurt me. don't hurt me. don't hurt me.", "effect": "glitch"}],
 			},
-			{"id": "migosp_snowdin", "name": "Migosp Survivor", "pos": Vector2(70, 316), "texture": "res://assets/battle/enemies/mob_migosp.png", "size": [64, 64],
+			{"id": "migosp_snowdin", "name": "Migosp Survivor", "pos": Vector2(70, 316), "texture": "res://assets/battle/enemies/survivors/surv_migosp_0.png", "size": [104, 104],
 				"dialog": [
 					{"text": "Migosp heard footsteps. Migosp remembers the dust.", "effect": "none"},
 				],
@@ -124,7 +139,7 @@ const ROOMS := {
 				{"text": "A path to Waterfall opens.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(284, 358, 72, 16), "to": "waterfall", "spawn": Vector2(320, 250), "label": "→ WATERFALL", "gate": "puzzle_snowdin"}],
+		"exits": [{"rect": Rect2(24, 180, 32, 70), "to": "ruins_mousehole", "spawn": Vector2(570, 330), "label": "← RUINS"}, {"rect": Rect2(284, 358, 72, 16), "to": "snowdin_forest_doghouse", "spawn": Vector2(70, 330), "label": "→ THE FOREST", "gate": "puzzle_snowdin"}],
 	},
 
 	"waterfall": {
@@ -167,7 +182,7 @@ const ROOMS := {
 				],
 				"speaker": "", "portrait": "",
 			},
-			{"id": "loox_waterfall", "name": "Loox Survivor", "pos": Vector2(128, 258), "texture": "res://assets/battle/enemies/mob_loox.png", "size": [64, 64],
+			{"id": "loox_waterfall", "name": "Loox Survivor", "pos": Vector2(128, 258), "texture": "res://assets/battle/enemies/survivors/surv_loox_0.png", "size": [104, 120],
 				"dialog": [
 					{"text": "loox... won't look at you...", "effect": "none"},
 					{"text": "Loox saw what happened to everyone.", "effect": "none"},
@@ -191,7 +206,7 @@ const ROOMS := {
 				{"text": "A path to Hotland opens.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(600, 170, 40, 96), "to": "hotland", "spawn": Vector2(320, 100), "label": "→ HOTLAND", "gate": "puzzle_waterfall"}],
+		"exits": [{"rect": Rect2(20, 180, 30, 70), "to": "waterfall_gerson", "spawn": Vector2(570, 330), "label": "← WATERFALL"}, {"rect": Rect2(600, 170, 40, 96), "to": "hotland", "spawn": Vector2(320, 100), "label": "→ HOTLAND", "gate": "puzzle_waterfall"}],
 	},
 
 	"hotland": {
@@ -211,7 +226,7 @@ const ROOMS := {
 			{"id": "sans", "name": "Sans", "pos": Vector2(66, 248), "texture": "res://assets/overworld/chars/sans_dark.png", "size": [50, 64],
 				"dialog": [],
 				"special": "sans", "speaker": "SANS", "portrait": "sans_neutral", "helped_dialog": []},
-			{"id": "vegetoid_hotland", "name": "Vegetoid Survivor", "pos": Vector2(320, 396), "texture": "res://assets/battle/enemies/mob_vegetoid.png", "size": [64, 64],
+			{"id": "vegetoid_hotland", "name": "Vegetoid Survivor", "pos": Vector2(320, 396), "texture": "res://assets/battle/enemies/survivors/surv_vegetoid_0.png", "size": [104, 120],
 				"dialog": [{"text": "Vegetoid blocks the stairs to the CORE. Its roots are wrapped around the keypad.", "effect": "none"}],
 				"battle": "vegetoid_survivor", "speaker": "", "portrait": "",
 				"helped_offset": Vector2(-104, 0),
@@ -234,7 +249,7 @@ const ROOMS := {
 				{"text": "3 - 1 - 5. The keypad turns green. The stairs to the CORE unlock.", "effect": "none"},
 			],
 		},
-		"exits": [{"rect": Rect2(280, 448, 48, 32), "to": "core", "spawn": Vector2(322, 446), "label": "→ CORE", "gate": "puzzle_hotland"}],
+		"exits": [{"rect": Rect2(16, 370, 34, 80), "to": "waterfall", "spawn": Vector2(540, 230), "label": "← WATERFALL"}, {"rect": Rect2(280, 448, 48, 32), "to": "hotland_spider", "spawn": Vector2(70, 330), "label": "→ HOTLAND", "gate": "puzzle_hotland"}],
 	},
 
 	"core": {
@@ -271,7 +286,7 @@ const ROOMS := {
 					{"text": "The old goat lady is up there, you know. She came back for the flowers. She thinks nobody deserves to be alone. Tch.", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
 					{"text": "Go on. Walk down the hall. I'll be watching. I'm always watching.", "effect": "glitch", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
 				]},
-			{"id": "moldsmal_core", "name": "Moldsmal Survivor", "pos": Vector2(268, 322), "texture": "res://assets/battle/enemies/mob_moldsmal.png", "size": [102, 84],
+			{"id": "moldsmal_core", "name": "Moldsmal Survivor", "pos": Vector2(268, 322), "texture": "res://assets/battle/enemies/survivors/surv_moldsmal_0.png", "size": [102, 84],
 				"dialog": [
 					{"text": "A Moldsmal clings to the cold edge of the platform. Its back is scarred.", "effect": "none"},
 					{"text": "It oozes slowly toward you. It is not sure if you are him.", "effect": "none"},
@@ -288,7 +303,7 @@ const ROOMS := {
 					{"text": "You take the Sea Tea. It tastes like the sea, if the sea were afraid.", "effect": "none"},
 				]},
 		],
-		"exits": [{"rect": Rect2(286, 186, 68, 30), "to": "throne", "spawn": Vector2(320, 150), "label": "→ NEW HOME"}],
+		"exits": [{"rect": Rect2(204, 240, 30, 90), "to": "hotland_core_view", "spawn": Vector2(570, 330), "label": "← HOTLAND"}, {"rect": Rect2(286, 186, 68, 30), "to": "core_lobby", "spawn": Vector2(70, 330), "label": "→ CORE"}],
 	},
 
 	"throne": {
@@ -323,7 +338,7 @@ const ROOMS := {
 					{"text": "The training dummy stands beside the throne. Nobody trains on it anymore.", "effect": "none"},
 					{"text": "Someone has tucked a fresh golden flower into the cotton at its chest.", "effect": "none"},
 				]},
-			{"id": "whimsun_throne", "name": "Whimsun Survivor", "pos": Vector2(530, 320), "texture": "res://assets/battle/enemies/mob_whimsun.png", "size": [104, 104],
+			{"id": "whimsun_throne", "name": "Whimsun Survivor", "pos": Vector2(530, 320), "texture": "res://assets/battle/enemies/survivors/surv_whimsun_0.png", "size": [104, 104],
 				"dialog": [
 					{"text": "Whimsun hides behind the flowers. \"i'm sorry... i hid...\"", "effect": "none"},
 				],
@@ -332,7 +347,7 @@ const ROOMS := {
 				"helped_dialog": [{"text": "Whimsun lands gently on the petals. \"thank you... for not being him.\"", "effect": "none"}]},
 		],
 		"items": [],
-		"exits": [{"rect": Rect2(286, 448, 68, 30), "to": "corridor", "spawn": Vector2(244, 352), "label": "→ LAST CORRIDOR"}],
+		"exits": [{"rect": Rect2(26, 240, 30, 90), "to": "newhome_throne_entrance", "spawn": Vector2(570, 330), "label": "← NEW HOME"}, {"rect": Rect2(286, 448, 68, 30), "to": "corridor_box", "spawn": Vector2(70, 330), "label": "→ LAST CORRIDOR"}],
 	},
 
 	"corridor": {
@@ -351,19 +366,21 @@ const ROOMS := {
 		"npcs": [],
 		"items": [],
 		"frisk": {"pos": Vector2(380, 336)},
-		"exits": [],
+		"exits": [{"rect": Rect2(20, 250, 34, 80), "to": "corridor_box", "spawn": Vector2(570, 330), "label": "← LAST CORRIDOR"}],
 	},
 }
 
 
 static func get_room(id: String) -> Dictionary:
-	if not ROOMS.has(id):
-		return {}
-	return ROOMS[id].duplicate(true)
+	if ROOMS.has(id):
+		return ROOMS[id].duplicate(true)
+	if WorldRooms.ROOMS.has(id):
+		return WorldRooms.ROOMS[id].duplicate(true)
+	return {}
 
 
 static func room_exists(id: String) -> bool:
-	return ROOMS.has(id)
+	return ROOMS.has(id) or WorldRooms.ROOMS.has(id)
 
 
 static func next_room(id: String) -> String:

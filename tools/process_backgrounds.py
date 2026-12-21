@@ -43,6 +43,76 @@ EXTRA = {
 }
 
 
+# Pass 4: the full Undertale route. room id -> (raw capture, seed, brightness, crop or None, warm or None).
+# All raws are authentic room captures from undertale.wiki kept in assets/backgrounds/raw/.
+WORLD = {
+    # Ruins
+    "ruins_entrance": ("Ruins_location_entrance.png", 1101, 1.05, None, None),
+    "ruins_leaf_pile": ("Ruins_location_Leaf_Pile.png", 1102, 1.05, None, None),
+    "ruins_middle_road": ("Ruins_location_middle_road_puzzle.png", 1103, 1.05, None, None),
+    "ruins_candy": ("Ruins_location_Monster_Candy_pedestal.png", 1104, 1.05, None, None),
+    "ruins_rock_1": ("Ruins_location_Rock_Puzzle_1.png", 1105, 1.05, (0, 0, 640, 480), None),
+    "ruins_rock_2": ("Ruins_location_Rock_Puzzle_2.png", 1106, 1.05, (480, 0, 640, 480), None),
+    "ruins_switch": ("Ruins_location_Switch_Room.png", 1107, 1.05, (840, 0, 640, 480), None),
+    "ruins_mousehole": ("Ruins_location_Mouse_Hole.png", 1108, 1.05, None, None),
+    # Snowdin
+    "snowdin_forest_doghouse": ("Snowdin_Forest_location_Dog_House.png", 1201, 1.05, None, None),
+    "snowdin_sculptures": ("Snowdin_Forest_location_Papyrus_and_Sans_sculptures.png", 1202, 1.05, None, None),
+    "snowdin_sentry": ("Snowdin_Forest_location_Papyrus_sentry_station.png", 1203, 1.05, None, None),
+    "snowdin_xoxo_1": ("Snowdin_Forest_location_XOXO_Puzzle_1.png", 1204, 1.05, None, None),
+    "snowdin_xoxo_2": ("Snowdin_Forest_location_XOXO_Puzzle_2.png", 1205, 1.05, None, None),
+    "snowdin_xoxo_3": ("Snowdin_Forest_location_XOXO_Puzzle_3.png", 1206, 1.05, None, None),
+    "snowdin_wordsearch": ("Snowdin_Forest_location_word_search.png", 1207, 1.05, None, None),
+    "snowdin_snow_puzzle": ("Snowdin_Forest_location_Snow_Puzzle.png", 1208, 1.05, None, None),
+    "snowdin_spaghetti": ("Snowdin_Forest_location_Spaghetti.png", 1209, 1.05, None, None),
+    "snowdin_ruins_door": ("Snowdin_Forest_location_Ruins_door.png", 1210, 1.05, None, None),
+    "snowdin_forest": ("Snowdin_Forest_location.png", 1211, 1.05, None, None),
+    "snowdin_ice_field": ("Snowdin_location_ice_field.png", 1212, 1.05, None, None),
+    "snowdin_north_river": ("Snowdin_Town_location_north_river.png", 1213, 1.05, None, None),
+    "snowdin_library_ext": ("Snowdin_Library_location_exterior.png", 1214, 1.05, None, None),
+    "snowdin_library_int": ("Snowdin_Library_location_interior.png", 1215, 1.08, None, None),
+    # Waterfall
+    "waterfall_rain_room": ("Waterfall_location_rain_room.png", 1301, 1.22, None, None),
+    "waterfall_box_puzzle": ("Waterfall_location_box_puzzle.png", 1302, 1.20, None, None),
+    "waterfall_echo_path": ("Waterfall_location_Echo_Flower_path.png", 1303, 1.22, None, None),
+    "waterfall_echo_save": ("Waterfall_location_Echo_Flower_path_SAVE_Point.png", 1304, 1.22, None, None),
+    "waterfall_bridge": ("Waterfall_location_Bridge.png", 1305, 1.20, None, None),
+    "waterfall_bridge_seed": ("Waterfall_location_Bridge_Seed_room.png", 1306, 1.20, None, None),
+    "waterfall_telescope": ("Waterfall_location_Sans_telescope.png", 1307, 1.22, None, None),
+    "waterfall_quiet_area": ("Waterfall_location_Quiet_Area.png", 1308, 1.22, None, None),
+    "waterfall_box_1": ("Waterfall_location_box_1.png", 1309, 1.20, None, None),
+    "waterfall_box_2": ("Waterfall_location_box_2.png", 1310, 1.20, None, None),
+    "waterfall_undyne": ("Waterfall_location_Undyne_Arena.png", 1311, 1.22, None, None),
+    "waterfall_hallway": ("Waterfall_location_Hallway.png", 1312, 1.22, None, None),
+    "waterfall_shyren": ("Waterfall_location_Shyren_room.png", 1313, 1.22, None, None),
+    "waterfall_raft": ("Waterfall_location_raft_room.png", 1314, 1.22, None, None),
+    "waterfall_music_box": ("Waterfall_location_music_box.png", 1315, 1.22, None, None),
+    "waterfall_checkpoint": ("Waterfall_location_Checkpoint.png", 1316, 1.20, None, None),
+    "waterfall_gerson": ("Waterfall_location_Gerson_shop_entrance.png", 1317, 1.22, None, None),
+    # Hotland
+    "hotland_spider": ("Hotland_location_Spider_Entrance.png", 1401, 1.06, None, None),
+    "hotland_bad_opinion": ("Hotland_location_Bad_Opinion_Zone.png", 1402, 1.06, None, None),
+    "hotland_magma": ("Hotland_location_Magma_Chamber.png", 1403, 1.10, None, None),
+    "hotland_shoot1_left": ("Hotland_location_shooting_puzzle_1_left.png", 1404, 1.06, None, None),
+    "hotland_shoot1_right": ("Hotland_location_shooting_puzzle_1_right.png", 1405, 1.06, None, None),
+    "hotland_shoot2_north": ("Hotland_location_shooting_puzzle_2_north.png", 1406, 1.06, None, None),
+    "hotland_shoot2_south": ("Hotland_location_shooting_puzzle_2_south.png", 1407, 1.06, None, None),
+    "hotland_core_view": ("Hotland_location_Core_View_SAVE_Point.png", 1408, 1.06, None, None),
+    # CORE
+    "core_lobby": ("CORE_location_lobby.png", 1501, 0.95, None, None),
+    "core_entrance": ("CORE_location_entrance.png", 1502, 0.95, (0, 300, 640, 480), None),
+    "core_sages_path": ("CORE_location_sage's_path.png", 1503, 0.95, None, None),
+    "core_branch": ("CORE_location_Branch.png", 1504, 0.95, None, None),
+    # New Home
+    "newhome_gate": ("New_Home_location.png", 1601, 1.08, None, None),
+    "newhome_elevator": ("New_Home_location_Castle_Elevator.png", 1602, 1.08, None, None),
+    "newhome_the_end": ("New_Home_location_The_End.png", 1603, 1.10, None, None),
+    "newhome_throne_entrance": ("New_Home_location_Throne_Entrance.png", 1604, 1.08, None, None),
+    # Last Corridor
+    "corridor_box": ("Last_Corridor_location_Dimensional_Box.png", 1701, 1.25, None, None),
+}
+
+
 def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0, warm: float = 0.0) -> Image.Image:
     rnd = random.Random(seed)
     w, h = im.size
@@ -156,7 +226,7 @@ def decay(im: Image.Image, seed: int, strength: float = 1.0, bright: float = 1.0
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    jobs = {**ROOMS, **EXTRA}
+    jobs = {**ROOMS, **EXTRA, **WORLD}
     for room, (raw_name, seed, bright, crop, warm) in jobs.items():
         path = os.path.join(RAW, raw_name)
         if not os.path.exists(path):

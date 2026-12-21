@@ -115,7 +115,7 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	room_id = id
 	room = Rooms.get_room(id)
 	GameState.current_room = id
-	GameState.chapter = int(room.chapter)
+	GameState.chapter = maxi(GameState.chapter, int(room.chapter))
 
 	renderer.set_room(room)
 	renderer.npc_gone = {"mk_flee": bool(GameState.get_flag("mk_fled", false))}

@@ -77,7 +77,8 @@ func _draw() -> void:
 		# Pixellab cracked plate as prompt backdrop, resized around the text.
 		var plate := UiKit.tex("res://assets/battle/ui/cracked_button.png")
 		if plate != null:
-			draw_texture_rect(plate, Rect2(px - 22, 445, w + 44, 30), false, Color(1, 1, 1, 0.92))
+			var pw := ceilf((w + 44.0) / 32.0) * 32.0
+			draw_texture_rect(plate, Rect2(roundf(320.0 - pw * 0.5), 445, pw, 32), false, Color(1, 1, 1, 0.92))
 		else:
 			draw_rect(Rect2(px - 10, 448, w + 20, 24), Color(0, 0, 0, 0.6))
 		UiKit.draw_text(self, Vector2(px, 465), prompt_text, 15, UiKit.WHITE, true)
