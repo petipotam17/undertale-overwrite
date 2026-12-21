@@ -23,7 +23,7 @@ func _ready() -> void:
 	_typed = 0.0
 	_refuse_played = false
 	Audio.stop_music()
-	Audio.play_sfx("gameover")
+	Audio.play_music("gameover")
 
 
 func _process(delta: float) -> void:
@@ -74,8 +74,8 @@ func _draw() -> void:
 		UiKit.draw_text_center(self, Vector2(320, 178), "two saves are fighting over the same file", 13, Color(0.8, 0.8, 0.8, a))
 		# Left card: player's save. Right card: Frisk's save. They slide and clash.
 		var slide := clampf(ct * 1.2, 0.0, 1.0)
-		var lx := 40.0 + slide * 120.0
-		var rx := 600.0 - 80.0 - slide * 120.0
+		var lx := 20.0 + slide * 100.0
+		var rx := 620.0 - 250.0 - slide * 100.0
 		draw_rect(Rect2(lx, 230, 250, 96), Color(0.04, 0.08, 0.1, 0.95))
 		draw_rect(Rect2(lx, 230, 250, 3), UiKit.CYAN)
 		draw_rect(Rect2(lx, 323, 250, 3), UiKit.CYAN)

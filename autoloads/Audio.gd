@@ -2,7 +2,7 @@ extends Node
 ## Tiny audio manager: plays synthesized SFX and looping music from res://assets/audio.
 
 const SFX_DIR := "res://assets/audio/"
-const MUSIC_NAMES := ["title", "ruins", "snowdin", "waterfall", "hotland", "boss_mirror", "boss_interface", "boss_save", "ending"]
+const MUSIC_NAMES := ["title", "ruins", "snowdin", "waterfall", "hotland", "corridor", "boss_mirror", "boss_interface", "boss_save", "ending", "gameover"]
 
 var music_player: AudioStreamPlayer
 var music_name := ""
@@ -30,12 +30,30 @@ func _ready() -> void:
 func _load_stream(name: String) -> AudioStream:
 	if _cache.has(name):
 		return _cache[name]
-	var path := SFX_DIR + name + ".wav"
+	# LMMS renders are .ogg (music); the old synthesized .wav files remain as SFX / fallback.
 	var s: AudioStream = null
-	if ResourceLoader.exists(path):
-		s = load(path)
+	for ext in [".ogg", ".wav"]:
+		var path: String = SFX_DIR + name + ext
+		if ResourceLoader.exists(path):
+			s = load(path)
+			break
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
 	_cache[name] = s
 	return s
+
+
+func _vol_db(v: float) -> float:
+	if v <= 0.001:
+		return -80.0
+	return linear_to_db(v)
+
+
+func apply_volumes() -> void:
+	if music_player != null:
+		music_player.volume_db = -9.0 + _vol_db(Settings.music_volume)
+		if Settings.music_volume <= 0.001:
+			music_player.volume_db = -80.0
 
 
 func play_sfx(name: String, volume_db: float = -4.0) -> void:
@@ -47,7 +65,7 @@ func play_sfx(name: String, volume_db: float = -4.0) -> void:
 	var p := _sfx_players[_sfx_index]
 	_sfx_index = (_sfx_index + 1) % _sfx_players.size()
 	p.stream = s
-	p.volume_db = volume_db
+	p.volume_db = volume_db + _vol_db(Settings.sfx_volume)
 	p.play()
 
 
@@ -61,6 +79,7 @@ func play_music(name: String) -> void:
 		return
 	music_name = name
 	music_player.stream = s
+	apply_volumes()
 	music_player.play()
 
 
