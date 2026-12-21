@@ -63,6 +63,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 480), Color(0, 0, 0))
+	# Real Ruins capture (raw -> title_ruins.png) as a dim, slow-burning backdrop.
+	var back := UiKit.tex("res://assets/backgrounds/title_ruins.png")
+	if back != null:
+		draw_texture_rect(back, Rect2(0, 0, 640, 480), false, Color(0.6, 0.62, 0.72, 0.5))
+	draw_rect(Rect2(0, 0, 640, 480), Color(0.0, 0.0, 0.02, 0.42))
 
 	# Faint background grid, like a save file waiting to be written.
 	for x in range(0, 640, 40):

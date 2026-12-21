@@ -87,6 +87,11 @@ func _draw() -> void:
 	if chosen == "erase":
 		var t := clampf(time * 0.2, 0.0, 1.0)
 		draw_rect(Rect2(0, 0, 640, 480), Color(0.04 + 0.06 * t, 0.04 + 0.04 * t, 0.08 + 0.06 * t))
+		# The Throne Room capture (ending_hall.png) returns as the colours come back.
+		var hall := UiKit.tex("res://assets/backgrounds/ending_hall.png")
+		if hall != null:
+			draw_texture_rect(hall, Rect2(0, 0, 640, 480), false, Color(0.78, 0.82, 0.9, 0.2 + 0.28 * t))
+			draw_rect(Rect2(0, 0, 640, 480), Color(0.02, 0.03, 0.06, 0.28))
 		for i in 40:
 			var sx := fmod(sin(float(i) * 12.9898) * 43758.5453, 640.0)
 			var sy := fmod(sin(float(i) * 78.233) * 43758.5453, 480.0)
@@ -157,6 +162,10 @@ func _draw_wrapped_center(text: String, y: float, size: int, color: Color, width
 func _draw_summary() -> void:
 	if chosen == "erase":
 		draw_rect(Rect2(0, 0, 640, 480), Color(0.05, 0.07, 0.11))
+		var hall2 := UiKit.tex("res://assets/backgrounds/ending_hall.png")
+		if hall2 != null:
+			draw_texture_rect(hall2, Rect2(0, 0, 640, 480), false, Color(0.8, 0.84, 0.92, 0.42))
+			draw_rect(Rect2(0, 0, 640, 480), Color(0.02, 0.03, 0.06, 0.34))
 		for i in 60:
 			var sx := absf(fmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)) * 640.0
 			var sy := absf(fmod(sin(float(i) * 78.233) * 43758.5453, 1.0)) * 480.0
