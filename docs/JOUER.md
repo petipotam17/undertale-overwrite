@@ -21,13 +21,13 @@ L'histoire en 5 lignes :
 
 ## Comment lancer
 
-Téléchargez la release : <https://github.com/petipotam17/undertale-overwrite/releases>
+Téléchargez la release : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.8>
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Intel et Apple Silicon) | `UNDERTALE_OVERWRITE_macOS_1.0.6.zip` | dézipper, puis **clic droit > Ouvrir** sur `UNDERTALE OVERWRITE.app` (l'app n'est pas notariée par Apple ; le clic droit > Ouvrir passe le blocage la première fois) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.6.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.6.zip` | dézipper, double-cliquer `UNDERTALE_OVERWRITE.exe` |
+| macOS 11+ (Intel et Apple Silicon) | `UNDERTALE_OVERWRITE_macOS_1.0.8.zip` | dézipper, puis **clic droit > Ouvrir** sur `UNDERTALE OVERWRITE.app` (l'app n'est pas notariée par Apple ; le clic droit > Ouvrir passe le blocage la première fois) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.8.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.8.zip` | dézipper, double-cliquer `UNDERTALE_OVERWRITE.exe` |
 
 Aucune installation de Godot n'est nécessaire.
 
@@ -53,7 +53,11 @@ personnage, un objet ou un point de sauvegarde est à portée.
   carillons, clavier du CORE). Une porte scellée peut souvent s'examiner pour
   lire un indice.
 - On avance par le **SAVE** : les points de sauvegarde sont des étoiles au sol.
-  Le jeu sauvegarde aussi tout seul à l'entrée de chaque chapitre.
+  Le jeu enregistre aussi un point de reprise tout seul à l'entrée de chaque
+  salle et de chaque chapitre. Un SAVE à une étoile remplace ce point de reprise
+  jusqu'au SAVE suivant. Prendre un objet, écouter un écho, résoudre une énigme
+  ou parler à un personnage sauvegarde la progression mais ne déplace pas le
+  point de reprise.
 - Le jeu se souvient de vos choix : aider un monstre remonte la couleur du monde,
   le tuer donne de l'expérience mais refroidit le monde.
 
@@ -73,8 +77,11 @@ personnage, un objet ou un point de sauvegarde est à portée.
 - **Deux fins**, après le boss Frisk dans le dernier couloir (trois phases) :
   **ERASE** (effacer pour de bon le fichier de Frisk : le monde se libère) et
   **RESET** (tout recommencer sans effacer son fichier : le risque reste).
-- **Mort** : écran GAME OVER, « But it refused. », puis reprise au dernier
-  point de sauvegarde. Au boss, la reprise rend les PV pleins et trois objets.
+- **Mort** : écran GAME OVER, « But it refused. », puis retour au dernier point
+  de reprise : la dernière étoile où vous avez fait SAVE, ou, sans SAVE depuis,
+  l'entrée de la salle (ou du chapitre) où vous êtes arrivé. Le combat lui-même
+  ne déplace jamais ce point. Au boss, la reprise relance la phase avec les PV
+  pleins et trois objets.
 
 ## Où écouter la musique
 
