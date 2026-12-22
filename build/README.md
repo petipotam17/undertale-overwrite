@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.1)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.2)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.1.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.1.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.1.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.2.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.2.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.2.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.1>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.2>
 
 ## macOS : premier lancement
 
@@ -74,9 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.1`) et sur l'écran de fin
+- Version affichée en bas à droite de l'écran-titre (`v1.0.2`) et sur l'écran de fin
   (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
-  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.1 (2026)`.
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.2 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.

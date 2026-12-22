@@ -92,6 +92,7 @@ func _run_all() -> void:
 	_test_pass8()
 	await _test_pass9()
 	await _test_pass10()
+	await _test_pass11()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1513,7 +1514,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.1", "project version is 1.0.1")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.2", "project version is 1.0.2")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1545,7 +1546,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.1"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.2"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1624,9 +1625,90 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.1", "version is now 1.0.1")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.2", "version is now 1.0.2")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.1"') and presets.contains('application/version="1.0.1"') and presets.contains('application/product_version="1.0.1.0"'), "export presets carry 1.0.1")
+	check(presets.contains('application/short_version="1.0.2"') and presets.contains('application/version="1.0.2"') and presets.contains('application/product_version="1.0.2.0"'), "export presets carry 1.0.2")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.1") and build_readme.contains("v1.0.1"), "build/README.md documents version 1.0.1")
+	check(build_readme.contains("1.0.2") and build_readme.contains("v1.0.2"), "build/README.md documents version 1.0.2")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
+
+
+func _test_pass11() -> void:
+	# Living zones: NPCs added with existing sprites/portraits only.
+	var ch_npc := {3: 0, 4: 0, 5: 0}
+	var bad_lines := []
+	var bad_tex := []
+	var ids := {}
+	var existing_chars := ["monster_kid", "flowey", "sans", "sans_dark", "papyrus", "papyrus_scarf", "toriel", "dummy"]
+	for rid in Rooms.ROOM_ORDER:
+		var r: Dictionary = Rooms.get_room(rid)
+		var ch := int(r.get("chapter", 0))
+		for n in r.get("npcs", []):
+			var nid := str(n.get("id", ""))
+			if Extras.NPCS.has(rid):
+				var mine := false
+				for en in Extras.NPCS[rid]:
+					if str(en.get("id", "")) == nid:
+						mine = true
+				if not mine:
+					continue
+				if not ids.has(nid):
+					ids[nid] = true
+					if ch in ch_npc:
+						ch_npc[ch] += 1
+				var dl: Array = n.get("dialog", [])
+				if dl.size() < 2 or dl.size() > 4:
+					bad_lines.append(nid)
+				for l in dl:
+					if str(l.get("text", "")).strip_edges() == "":
+						bad_lines.append(nid)
+				var tex := str(n.get("texture", ""))
+				if tex != "":
+					var ok := false
+					for c in existing_chars:
+						if tex == "res://assets/overworld/chars/%s.png" % c:
+							ok = true
+					if not ok or not FileAccess.file_exists(tex):
+						bad_tex.append(nid)
+				var port := str(n.get("portrait", ""))
+				if port != "" and not FileAccess.file_exists("res://assets/portraits/%s.png" % port):
+					bad_tex.append(nid)
+	check(ch_npc[3] >= 4 and ch_npc[4] >= 5 and ch_npc[5] >= 5, "chapters 3, 4 and 5 now have living NPCs (>=4/5/5)")
+	check(bad_lines.is_empty(), "every new NPC speaks 2 to 4 non-empty lines")
+	check(bad_tex.is_empty(), "new NPCs use only existing sprites and portraits")
+	check(not ids.has("mettaton_sprite") and not ids.has("undyne_sprite"), "no invented sprite ids")
+	# Echo flowers added for Napstablook, the sages and New Home.
+	var echoes_ok := true
+	for rid in Extras.ECHOES:
+		var r2: Dictionary = Rooms.get_room(rid)
+		var found := false
+		for e in r2.get("echoes", []):
+			if str(e.get("id", "")) == str(Extras.ECHOES[rid][0].id):
+				found = true
+				if (e.get("lines", []) as Array).size() < 2:
+					echoes_ok = false
+		if not found:
+			echoes_ok = false
+	check(Extras.ECHOES.size() >= 3 and echoes_ok, "new echo flowers are merged into Waterfall, CORE and New Home")
+	# Zone events: one per hollow chapter, once, with a saved flag.
+	var ev_ch := {}
+	var ev_flags := {}
+	for rid in Extras.ROOM_EVENTS:
+		var r3: Dictionary = Rooms.get_room(rid)
+		var ev: Dictionary = Extras.ROOM_EVENTS[rid]
+		ev_ch[int(r3.get("chapter", 0))] = true
+		var fl := str(ev.get("flag", ""))
+		if fl == "" or ev_flags.has(fl):
+			ev_flags["bad"] = true
+		ev_flags[fl] = true
+		var ls: Array = ev.get("lines", [])
+		if ls.size() < 2 or ls.size() > 4:
+			ev_flags["bad_lines"] = true
+	check(ev_ch.has(3) and ev_ch.has(4) and ev_ch.has(5) and not ev_flags.has("bad") and not ev_flags.has("bad_lines"), "one scripted zone event in chapters 3, 4 and 5 with unique flags")
+	var ow_src2 := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow_src2.contains("Extras.ROOM_EVENTS.get(room_id") and ow_src2.contains('GameState.set_flag(str(ev.get("flag", "")))') and ow_src2.contains('SaveConflict.update_checkpoint("overworld", room_id, player.position)'), "zone events set their flag and write the checkpoint")
+	check(ow_src2.contains('str(n.get("label", "TALK"))'), "scenery NPCs use their own prompt label (READ / LISTEN / TALK)")
+	var rooms_src := FileAccess.get_file_as_string("res://data/rooms.gd")
+	check(rooms_src.contains("Extras.NPCS.get(id") and rooms_src.contains("Extras.ECHOES.get(id"), "Rooms.get_room merges pass 11 NPCs and echoes")
+	# No new asset files were added for pass 11.
+	check(FileAccess.file_exists("res://assets/overworld/chars/monster_kid.png") and FileAccess.file_exists("res://assets/portraits/alphys_neutral.png"), "existing Monster Kid sprite and Alphys portrait are reused")

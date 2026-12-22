@@ -92,6 +92,51 @@ const BOSS_VICTORY_LINES := [
 ## Pass 7: what each NPC says when talked to again (no NPC repeats the same
 ## speech). Keyed by npc id; the first line of `dialog` is never shown twice.
 const NPC_AGAIN := {
+	"mk_rain": [
+		{"text": "Monster Kid: \"I'm not scared. I'm just... practicing being scared. For later.\"", "effect": "none", "speaker": "MONSTER KID"},
+	],
+	"flowey_bridge": [
+		{"text": "Flowey: \"Still here? The flowers aren't going anywhere. Neither am I, sadly.\"", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+	],
+	"mk_arena": [
+		{"text": "Monster Kid: \"Yo, you came back! Did you beat... no. You're just walking. That's cool too.\"", "effect": "none", "speaker": "MONSTER KID"},
+	],
+	"gerson_sign": [
+		{"text": "The sign creaks in the damp air. \"STILL CLOSED. STILL BROWSING? GOOD.\"", "effect": "none"},
+	],
+	"shyren_spot": [
+		{"text": "The quiet corner hums back, a little surer this time.", "effect": "none"},
+	],
+	"spider_bakery": [
+		{"text": "The little spiders wave with four hands each. The counter is still warm.", "effect": "none"},
+	],
+	"mk_hotland": [
+		{"text": "Monster Kid: \"Still waiting! The story can't start without someone to tell it, right?\"", "effect": "none", "speaker": "MONSTER KID"},
+	],
+	"alphys_monitor": [
+		{"text": "Alphys: \"Still watching. S-sorry. It's nice to have something good on the screen.\"", "effect": "none", "speaker": "ALPHYS", "portrait": "alphys_neutral"},
+	],
+	"mettaton_poster": [
+		{"text": "The poster glitters in the heat. CANCELLED, says the grey marker. LIVE, says the glitter.", "effect": "none"},
+	],
+	"mettaton_screen": [
+		{"text": "METTATON: \"You again, darling? Wonderful! A rerun is still a show!\"", "effect": "none", "speaker": "METTATON"},
+	],
+	"flowey_newhome": [
+		{"text": "Flowey: \"You keep coming back. It's almost like you care. Gross.\"", "effect": "none", "speaker": "FLOWEY", "portrait": "flowey_neutral"},
+	],
+	"family_photo": [
+		{"text": "The cracked glass holds the picture together. Someone always comes back to look.", "effect": "none"},
+	],
+	"asgore_desk": [
+		{"text": "The cold tea is still there. The note is still a promise someone meant to keep.", "effect": "none"},
+	],
+	"elevator_panel": [
+		{"text": "The THRONE ROOM button glows, patient as ever.", "effect": "none"},
+	],
+	"newhome_mirror": [
+		{"text": "The mirror shows the same tired, kind face. It stays.", "effect": "none"},
+	],
 	"sans": [
 		{"text": "Sans: \"take care of yourself, kid. ...or don't.\"", "effect": "none", "speaker": "SANS", "portrait": "sans_blink"},
 		{"text": "Sans: \"i'm not your brother. but i'm keeping the lights on anyway.\"", "effect": "none", "speaker": "SANS", "portrait": "sans_neutral"},

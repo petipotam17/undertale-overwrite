@@ -234,7 +234,7 @@ func _build_interactables() -> void:
 		var npos: Vector2 = n.pos
 		if renderer.npc_offset.has(str(n.id)):
 			npos += renderer.npc_offset[str(n.id)]
-		interactables.append({"kind": "npc", "id": str(n.id), "pos": npos, "label": "TALK", "h": float(n.get("size", [20, 30])[1]), "data": n})
+		interactables.append({"kind": "npc", "id": str(n.id), "pos": npos, "label": str(n.get("label", "TALK")), "h": float(n.get("size", [20, 30])[1]), "data": n})
 	for sv in room.get("saves", []):
 		interactables.append({"kind": "save", "id": str(sv.id), "pos": sv.pos, "label": "SAVE", "data": sv})
 	for e in room.get("echoes", []):
@@ -281,6 +281,20 @@ func _run_room_events() -> void:
 		await get_tree().create_timer(1.1).timeout
 		if is_inside_tree():
 			await Dialog.say(lines)
+		busy = false
+		player.can_move = true
+	# Pass 11: scripted zone event (once per save, flag written to the checkpoint).
+	var ev: Dictionary = Extras.ROOM_EVENTS.get(room_id, {})
+	if not ev.is_empty() and not GameState.get_flag(str(ev.get("flag", ""))):
+		GameState.set_flag(str(ev.get("flag", "")))
+		SaveConflict.stability_add(float(ev.get("stability", 0.0)))
+		SaveConflict.update_checkpoint("overworld", room_id, player.position)
+		busy = true
+		player.can_move = false
+		await get_tree().create_timer(0.45).timeout
+		if is_inside_tree():
+			Glitch.pulse(0.45, 0.6)
+			await Dialog.say(ev.get("lines", []), {"speed": 36.0})
 		busy = false
 		player.can_move = true
 	# Result of a battle we just came back from.

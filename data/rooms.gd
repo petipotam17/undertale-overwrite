@@ -452,6 +452,11 @@ static func get_room(id: String) -> Dictionary:
 			it["pos"] = Extras.ITEM_POS[str(it.get("id", ""))]
 	for ex_it in Extras.ITEMS.get(id, []):
 		r["items"].append((ex_it as Dictionary).duplicate(true))
+	# Pass 11: living zones (NPCs, echo flowers, zone events) for chapters 3-5.
+	for ex_npc in Extras.NPCS.get(id, []):
+		r["npcs"].append((ex_npc as Dictionary).duplicate(true))
+	for ex_echo in Extras.ECHOES.get(id, []):
+		r["echoes"].append((ex_echo as Dictionary).duplicate(true))
 	return r
 
 
