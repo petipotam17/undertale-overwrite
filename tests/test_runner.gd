@@ -2418,7 +2418,7 @@ func _test_pass19_p3() -> void:
 			if 2.0 <= svp.x and svp.x < W2 - 2.0 and 2.0 <= svp.y and svp.y < H2 - 2.0 and _p3_hit(rects2, svp.x, svp.y):
 				bad_pts.append("%s save %s" % [rid, str(svp)])
 	check(bad_pts.is_empty(), "P3: every spawn, SAVE point and exit lane stands on free ground %s" % str(bad_pts.slice(0, 3)))
-	# Every exit can be reached on foot from the spawn (player box, 4 px grid BFS).
+	# Every exit can be reached on foot from the spawn (player box, conservative 2 px grid BFS).
 	var unreach: Array = []
 	for rid in order:
 		var tx4: Texture2D = load(str(Rooms.get_room(rid).get("bg", "")))

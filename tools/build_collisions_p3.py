@@ -641,11 +641,6 @@ def main():
         for ex in room["exits"]:
             ix, iy = exit_interior(ex["rect"], W, H, rid, ex.get("to"))
             goals[ex["to"]] = (int(ix), int(iy))
-        gates = {}
-        for ex in room["exits"]:
-            if ex["to"] not in goals:
-                ix, iy = exit_interior(ex["rect"], W, H, rid, ex.get("to"))
-                goals[ex["to"]] = (int(ix), int(iy))
         found, ok_start = reachable(rects, W, H, room["spawn"], goals)
         bad_exits = [k for k, v in found.items() if not v]
         # anchors (saves etc.) free?

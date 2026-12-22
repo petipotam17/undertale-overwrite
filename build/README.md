@@ -96,6 +96,12 @@ Godot --headless --path . --export-release "Windows" "build/windows/UNDERTALE_OV
 Les presets sont dans `export_presets.cfg` (tests, outils, docs, captures et `build/` sont
 exclus du paquet).
 
+## Historique des passes
+
+Les numéros de version de ces entrées sont ceux affichés au moment de chaque passe ;
+la version **1.1.0** actuelle est la refonte P1/P2/P3 décrite dans
+[`docs/CHANGELOG_1.1.0.md`](../docs/CHANGELOG_1.1.0.md).
+
 ## Passe 11 (1.0.4)
 
 - Waterfall, Hotland/CORE et New Home : 15 PNJ et objets parlants ajoutés avec les sprites et

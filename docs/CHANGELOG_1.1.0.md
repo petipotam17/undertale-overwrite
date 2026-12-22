@@ -59,8 +59,8 @@ La version **1.1.0** regroupe la refonte du monde en trois passes (22/12).
   plateforme), CORE des sages, fin de New Home (tige), caméra de la salle de
   bain de Hotland. Toutes les transitions restent bidirectionnelles ; à l'arrivée le joueur
   est posé sur le sol : 74 px à l'intérieur depuis une ouverture au bord de
-  l'écran, 30 px depuis une ouverture sur le bord du décor, juste devant une
-  porte dessinée.
+  l'écran (80 px en haut, H−78 en bas), 30 px sur les côtés ou 24 px en haut/bas
+  depuis une ouverture sur le bord du décor, juste devant une porte dessinée.
 - **Walktest** : `--walktest` marche avec les vraies touches (pas de
   téléportation), suit un chemin calculé sur les collisions de la salle jusqu'à
   l'endroit exact de la sortie, et évite les autres sorties. `tools/realwalk.py

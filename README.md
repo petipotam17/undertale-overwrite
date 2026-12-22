@@ -20,6 +20,8 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 > Version courante du dépôt : **1.1.0** (refonte P1/P2/P3 : monde refait, rencontres et combat,
 > collisions et sorties fidèles). Nouveautés détaillées : [`docs/CHANGELOG_1.1.0.md`](docs/CHANGELOG_1.1.0.md).
+> Le build macOS 1.1.0 est dans `build/UNDERTALE_OVERWRITE_macOS_1.1.0.zip` ; la release GitHub
+> ci-dessous (et les builds Linux/Windows de `build/`) est encore la 1.0.8.
 
 Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.8>
 
@@ -29,8 +31,9 @@ Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/ta
 | Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.8.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
 | Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.8.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
-Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
-`build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
+Le dossier local `build/` contient le build macOS 1.1.0 (`build/macos/UNDERTALE OVERWRITE.app`,
+zippé en `build/UNDERTALE_OVERWRITE_macOS_1.1.0.zip`) et les binaires Linux/Windows 1.0.8
+(`build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
 sauvegardes, dépannage, reconstruction) : [`build/README.md`](build/README.md). Captures de la
 fenêtre du build exporté : `docs/build/`. Version `1.0.2` affichée sur l'écran-titre et dans les crédits de fin. Nouveautés 1.0.2 :
 Waterfall, Hotland/CORE et New Home repeuplés (Monster Kid, Flowey, Alphys sur son écran,

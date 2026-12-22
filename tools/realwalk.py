@@ -445,38 +445,6 @@ class Driver:
                 st = self.state()
                 self.log("runes after plate 3: plates=%s exits=%s dlg=%d" % (st["plates"], st["exits"], st["dlg"]))
 
-    def _corridor_box(self, rid, ex, nxt):
-        """Last Corridor - Dimensional Box: a maze of 20 px corridors. The one
-        passage found by the 8 px walker goes (74,332) -> (120,336) -> down to
-        y 384 -> right to x 424 -> up to y 352 -> right to x 616 -> exit.
-        Real keys: steer waypoint by waypoint with a 2 px tolerance, then push
-        right through the exit zone. (A straight run at y 334 hit the column at
-        x 128..208 and stopped at x 382.)"""
-        way = [(120.0, 336.0), (120.0, 384.0), (424.0, 384.0), (424.0, 352.0), (614.0, 352.0)]
-        for wp in way:
-            ok = False
-            for _ in range(3):
-                if self.state()["room"] != rid:
-                    return True
-                if self.steer(wp, rid, tol=2.0, timeout=14.0):
-                    ok = True
-                    break
-            if not ok:
-                self.log("corridor_box: stuck before %s at %s" % (str(wp), str(self.pos())))
-        t0 = time.time()
-        while time.time() - t0 < 2.0:
-            if self.state()["room"] != rid:
-                return True
-            p = self.pos()
-            if p is None or p[0] < 606.0:
-                self.steer((614.0, 352.0), rid, tol=2.0, timeout=6.0)
-                continue
-            self.hold("right", 120)
-            time.sleep(0.04)
-            if self.state()["room"] == nxt:
-                return True
-        return self.wait_room(nxt, 4.0)
-
     def go_exit(self, rid, nxt):
         room = self.rooms[rid]
         idx = None
