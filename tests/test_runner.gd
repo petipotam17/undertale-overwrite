@@ -105,6 +105,7 @@ func _run_all() -> void:
 	_test_pass16()
 	_test_pass17()
 	await _test_pass18_p2()
+	await _test_pass19_p3()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1573,7 +1574,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "project version is 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "project version is 1.1.0")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1605,7 +1606,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.8"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.1.0"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1684,11 +1685,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "version is now 1.1.0")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.8"') and presets.contains('application/version="1.0.8"') and presets.contains('application/product_version="1.0.8.0"'), "export presets carry 1.0.8")
+	check(presets.contains('application/short_version="1.1.0"') and presets.contains('application/version="1.1.0"') and presets.contains('application/product_version="1.1.0.0"'), "export presets carry 1.1.0")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.8") and build_readme.contains("v1.0.8"), "build/README.md documents version 1.0.8")
+	check(build_readme.contains("1.1.0") and build_readme.contains("v1.1.0"), "build/README.md documents version 1.1.0")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1844,7 +1845,7 @@ func _test_pass14() -> void:
 	var doc := FileAccess.get_file_as_string("res://docs/MUSIC_ECOUTE.md")
 	check(doc.contains("Square 8-bit") and doc.contains("snare") and doc.contains("glock") and doc.contains("hi14") and doc.contains("hotland") and doc.contains("snowdin"), "MUSIC_ECOUTE.md says what to listen to: square of title, snare vs glock of snowdin, hi14 of hotland")
 	check(doc.contains("_24s.mp3") and doc.contains("0 échantillon écrêté"), "MUSIC_ECOUTE.md lists the excerpts and the no-clipping check")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "version is now 1.1.0")
 	# Boss checkpoints are retry points: full HP and a 3-item kit are written to the save.
 	var hp_before: int = GameState.hp
 	GameState.hp = 5
@@ -1872,7 +1873,7 @@ func _test_pass15() -> void:
 	check(j.contains("REALITY STABILITY") and j.contains("OVERWRITE") and j.contains("CALM") and j.contains("ERASE") and j.contains("RESET"), "JOUER.md explains stability, ACT OVERWRITE, calm and the two endings")
 	check(j.contains("docs/audio_extraits") and j.contains("title_24s.mp3") and j.contains("snowdin_24s.mp3") and j.contains("hotland_24s.mp3"), "JOUER.md points to the 11 music excerpts and the three priority listens")
 	check(j.contains("ZQSD") and j.contains("SAVE") and j.contains("OPTIONS"), "JOUER.md lists controls, save and options")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "version is now 1.1.0")
 
 
 func _test_pass16() -> void:
@@ -1883,7 +1884,7 @@ func _test_pass16() -> void:
 	check(pi >= 0 and fi > pi and sc.substr(pi, fi - pi).contains("Ch. %s  LV %d  EXP %d  %d:%02d"), "the title save line shows the chapter with LV, EXP and time")
 	var esrc := FileAccess.get_file_as_string("res://scripts/ending.gd")
 	check(esrc.contains("var y := 244.0") and esrc.contains("y += 19.0") and esrc.contains('"CREDITS", 11, UiKit.YELLOW'), "credits block keeps a clear gap under the stats")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "version is now 1.1.0")
 
 
 func _test_pass17() -> void:
@@ -1898,7 +1899,7 @@ func _test_pass17() -> void:
 	check(ow.contains('SaveConflict.update_checkpoint("overworld", id, spawn)') and ow.contains('SaveConflict.update_checkpoint("boss", "corridor", player.position, 1)'), "room entries and the boss still set a checkpoint")
 	var sp := FileAccess.get_file_as_string("res://scripts/save_panel.gd")
 	check(sp.contains('SaveConflict.update_checkpoint("overworld", GameState.current_room, _pos)'), "a SAVE point sets the respawn point")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.1.0", "version is now 1.1.0")
 
 
 func _battle_line_fits(fnt: FontFile, b: Node, raw: String) -> bool:
@@ -2233,3 +2234,278 @@ func _test_pass18_p2() -> void:
 	b.queue_free()
 	await get_tree().process_frame
 	GameState.encounters_enabled = false
+
+
+# ------------------------------------------------------------------ Pass P3: collisions + faithful exits
+func _p3_hit(rects: Array, x: float, y: float) -> bool:
+	# Player box: 18x12 at the feet (overworld collision shape).
+	var x0 := x - 9.0
+	var x1 := x + 9.0
+	var y0 := y - 12.0
+	var y1 := y
+	for b in rects:
+		var r: Rect2 = b
+		if r.position.x < x1 and r.end.x > x0 and r.position.y < y1 and r.end.y > y0:
+			return true
+	return false
+
+
+func _p3_free(rects: Array, W: float, H: float, x: float, y: float) -> bool:
+	if x < 9.0 or y < 12.0 or x > W - 9.0 or y > H - 1.0:
+		return false
+	return not _p3_hit(rects, x, y)
+
+
+func _p3_reach(rects: Array, W: float, H: float, start: Vector2, goals: Dictionary) -> Dictionary:
+	# BFS of the player box centre on a 2 px lattice (odd coordinates). The
+	# blocked grid is the conservative 2 px rasterisation of the rects (a cell is
+	# blocked when any pixel of it is covered), the box test is an exact 2D prefix
+	# sum over the cells of the 18x12 foot box: any free path here is walkable.
+	var cols := int(W) / 2
+	var rows := int(H) / 2
+	var w1 := cols + 1
+	var cb := PackedByteArray()
+	cb.resize(cols * rows)
+	cb.fill(0)
+	for b in rects:
+		var r: Rect2 = b
+		var x0 := clampi(int(floor(r.position.x / 2.0)), 0, cols)
+		var x1 := clampi(int(ceil(r.end.x / 2.0)), 0, cols)
+		var y0 := clampi(int(floor(r.position.y / 2.0)), 0, rows)
+		var y1 := clampi(int(ceil(r.end.y / 2.0)), 0, rows)
+		for yy in range(y0, y1):
+			var base := yy * cols
+			for xx in range(x0, x1):
+				cb[base + xx] = 1
+	var P := PackedInt32Array()
+	P.resize(w1 * (rows + 1))
+	P.fill(0)
+	for yy in range(rows):
+		var run := 0
+		var base2 := yy * cols
+		var prow := yy * w1
+		var pnext := (yy + 1) * w1
+		for xx in range(cols):
+			run += cb[base2 + xx]
+			P[pnext + xx + 1] = P[prow + xx + 1] + run
+	var seen := PackedByteArray()
+	seen.resize(cols * rows)
+	seen.fill(0)
+	var qx := PackedInt32Array()
+	var qy := PackedInt32Array()
+	var sx := int(start.x)
+	var sy := int(start.y)
+	for oy in range(-10, 17, 2):
+		for ox in range(-10, 17, 2):
+			var px := ((sx + ox) / 2) * 2 + 1
+			var py := ((sy + oy) / 2) * 2 + 1
+			if px < 9 or py < 12 or px > int(W) - 9 or py > int(H) - 1:
+				continue
+			var ix := px / 2
+			var iy := py / 2
+			if ix < 0 or iy < 0 or ix >= cols or iy >= rows or seen[iy * cols + ix] != 0:
+				continue
+			var bx0 := clampi((px - 9) / 2, 0, cols)
+			var bx1 := clampi(int(ceil((px + 9) / 2.0)), 0, cols)
+			var by0 := clampi((py - 12) / 2, 0, rows)
+			var by1 := clampi(int(ceil(py / 2.0)), 0, rows)
+			if P[by1 * w1 + bx1] - P[by0 * w1 + bx1] - P[by1 * w1 + bx0] + P[by0 * w1 + bx0] != 0:
+				continue
+			seen[iy * cols + ix] = 1
+			qx.append(ix)
+			qy.append(iy)
+	var found: Dictionary = {}
+	for k in goals:
+		found[k] = false
+	var head := 0
+	while head < qx.size():
+		var ix2 := qx[head]
+		var iy2 := qy[head]
+		head += 1
+		var fx := float(ix2 * 2 + 1)
+		var fy := float(iy2 * 2 + 1)
+		for k in goals:
+			if not found[k]:
+				var gv: Vector2 = goals[k]
+				if absf(fx - gv.x) <= 10.0 and absf(fy - gv.y) <= 10.0:
+					found[k] = true
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = ix2 + d.x
+			var ny: int = iy2 + d.y
+			if nx < 0 or ny < 0 or nx >= cols or ny >= rows or seen[ny * cols + nx] != 0:
+				continue
+			var px2: int = nx * 2 + 1
+			var py2: int = ny * 2 + 1
+			if px2 < 9 or py2 < 12 or px2 > int(W) - 9 or py2 > int(H) - 1:
+				continue
+			var cx0: int = clampi((px2 - 9) / 2, 0, cols)
+			var cx1: int = clampi(int(ceil((px2 + 9) / 2.0)), 0, cols)
+			var cy0: int = clampi((py2 - 12) / 2, 0, rows)
+			var cy1: int = clampi(int(ceil(py2 / 2.0)), 0, rows)
+			if P[cy1 * w1 + cx1] - P[cy0 * w1 + cx1] - P[cy1 * w1 + cx0] + P[cy0 * w1 + cx0] != 0:
+				continue
+			seen[ny * cols + nx] = 1
+			qx.append(nx)
+			qy.append(ny)
+	return found
+
+
+func _test_pass19_p3() -> void:
+	var order: Array = WorldRooms.ORDER
+	check(Collisions.ROOMS.size() == 79 and order.size() == 79, "P3: collisions exist for all 79 rooms")
+	var empty_rooms: Array = []
+	for rid in order:
+		if not Collisions.ROOMS.has(rid) or (Collisions.ROOMS[rid] as Array).size() < 4:
+			empty_rooms.append(rid)
+	check(empty_rooms.is_empty(), "P3: every room has real collision rectangles %s" % str(empty_rooms.slice(0, 3)))
+	check(Collisions.PROBES.size() == 79 and Collisions.EXIT_LANES.size() == 79 and Collisions.SPAWN_POINTS.size() == 79, "P3: grid sweep probes, exit lanes and spawn points cover the 79 rooms")
+	# Every collision rect is inside the room and has a positive size.
+	var bad_rect := 0
+	for rid in order:
+		var rsz: Vector2 = Rooms.get_room(rid).get("floor_rect", Rect2(0, 0, 640, 480)).size
+		var bg := str(Rooms.get_room(rid).get("bg", ""))
+		if ResourceLoader.exists(bg):
+			var tx: Texture2D = load(bg)
+			if tx != null:
+				rsz = Vector2(tx.get_width(), tx.get_height()) / 2.0
+		for b in Collisions.ROOMS[rid]:
+			var rb: Rect2 = b
+			if rb.size.x <= 0.0 or rb.size.y <= 0.0 or rb.position.x < -0.5 or rb.position.y < -0.5 or rb.end.x > rsz.x + 0.5 or rb.end.y > rsz.y + 0.5:
+				bad_rect += 1
+	check(bad_rect == 0, "P3: every collision rectangle is well formed and inside its room")
+	# The world now uses the P3 collisions instead of the old hand blockers.
+	var not_used: Array = []
+	for rid in order:
+		var r: Dictionary = Rooms.get_room(rid)
+		if r.get("blockers", []) != Collisions.ROOMS[rid]:
+			not_used.append(rid)
+	check(not_used.is_empty(), "P3: Rooms.get_room serves the analysed collisions for all 79 rooms %s" % str(not_used.slice(0, 3)))
+	# Grid sweep: floor probes are free, wall probes are blocked.
+	var sweep_bad: Array = []
+	var n_floor := 0
+	var n_wall := 0
+	for rid in order:
+		var pr: Dictionary = Collisions.PROBES[rid]
+		var W: float = float((Collisions.PROBES[rid] as Dictionary).get("size", [640, 480])[0]) if pr.has("size") else 640.0
+		var tx2: Texture2D = load(str(Rooms.get_room(rid).get("bg", "")))
+		if tx2 != null:
+			W = tx2.get_width() / 2.0
+		var rects: Array = Collisions.ROOMS[rid]
+		for fp in pr.get("floor", []):
+			n_floor += 1
+			if _p3_hit(rects, fp.x, fp.y):
+				sweep_bad.append("%s floor %s" % [rid, str(fp)])
+		for wp in pr.get("wall", []):
+			n_wall += 1
+			if not _p3_hit(rects, wp.x, wp.y):
+				sweep_bad.append("%s wall %s" % [rid, str(wp)])
+	check(sweep_bad.is_empty() and n_floor > 2000 and n_wall > 2500, "P3: grid sweep over all 79 rooms: %d floor probes free, %d wall probes blocked %s" % [n_floor, n_wall, str(sweep_bad.slice(0, 3))])
+	# Spawn and exit lanes are on free ground.
+	var bad_pts: Array = []
+	for rid in order:
+		var tx3: Texture2D = load(str(Rooms.get_room(rid).get("bg", "")))
+		var W2: float = tx3.get_width() / 2.0 if tx3 != null else 640.0
+		var H2: float = tx3.get_height() / 2.0 if tx3 != null else 480.0
+		var rects2: Array = Collisions.ROOMS[rid]
+		var sp: Vector2 = Collisions.SPAWN_POINTS[rid]
+		if not _p3_free(rects2, W2, H2, sp.x, sp.y):
+			bad_pts.append("%s spawn %s" % [rid, str(sp)])
+		for lane in Collisions.EXIT_LANES[rid]:
+			if not _p3_free(rects2, W2, H2, lane.x, lane.y):
+				bad_pts.append("%s exit %s" % [rid, str(lane)])
+		for sv in Rooms.get_room(rid).get("saves", []):
+			var svp: Vector2 = sv.get("pos", Vector2.ZERO)
+			if 2.0 <= svp.x and svp.x < W2 - 2.0 and 2.0 <= svp.y and svp.y < H2 - 2.0 and _p3_hit(rects2, svp.x, svp.y):
+				bad_pts.append("%s save %s" % [rid, str(svp)])
+	check(bad_pts.is_empty(), "P3: every spawn, SAVE point and exit lane stands on free ground %s" % str(bad_pts.slice(0, 3)))
+	# Every exit can be reached on foot from the spawn (player box, 4 px grid BFS).
+	var unreach: Array = []
+	for rid in order:
+		var tx4: Texture2D = load(str(Rooms.get_room(rid).get("bg", "")))
+		var W3: float = tx4.get_width() / 2.0 if tx4 != null else 640.0
+		var H3: float = tx4.get_height() / 2.0 if tx4 != null else 480.0
+		var rects3: Array = Collisions.ROOMS[rid]
+		var goals: Dictionary = {}
+		var lanes: Array = Collisions.EXIT_LANES[rid]
+		for i in lanes.size():
+			goals[i] = lanes[i]
+		var found: Dictionary = _p3_reach(rects3, W3, H3, Collisions.SPAWN_POINTS[rid], goals)
+		for k in found:
+			if not found[k]:
+				unreach.append("%s lane %d" % [rid, int(k)])
+	check(unreach.is_empty(), "P3: every exit is reachable on foot from the spawn with the real player box %s" % str(unreach.slice(0, 4)))
+	# Bidirectional transitions: every exit has a reverse exit and lands on free ground.
+	var bad_links: Array = []
+	for rid in order:
+		var room: Dictionary = Rooms.get_room(rid)
+		for e in room.get("exits", []):
+			var to := str(e.to)
+			if not Rooms.room_exists(to):
+				bad_links.append("%s -> %s missing" % [rid, to])
+				continue
+			var rev := false
+			for e2 in Rooms.get_room(to).get("exits", []):
+				if str(e2.to) == rid:
+					rev = true
+					break
+			if not rev:
+				bad_links.append("%s -> %s one way" % [rid, to])
+			var tx5: Texture2D = load(str(Rooms.get_room(to).get("bg", "")))
+			var W4: float = tx5.get_width() / 2.0 if tx5 != null else 640.0
+			var H4: float = tx5.get_height() / 2.0 if tx5 != null else 480.0
+			var spw: Vector2 = e.get("spawn", Vector2.ZERO)
+			if not _p3_free(Collisions.ROOMS[to], W4, H4, spw.x, spw.y):
+				bad_links.append("%s -> %s arrival %s" % [rid, to, str(spw)])
+	check(bad_links.is_empty(), "P3: all transitions are bidirectional and every arrival point is free %s" % str(bad_links.slice(0, 3)))
+	# Faithful exits: openings moved to the drawn door / art edge, not the screen edge.
+	var lib_room: Dictionary = Rooms.get_room("snowdin_library_ext")
+	var lib_exit := {}
+	for e in lib_room.exits:
+		if str(e.to) == "snowdin_library_int":
+			lib_exit = e
+	check(not lib_exit.is_empty() and lib_exit.rect == Rect2(198, 190, 56, 22), "P3: the library exit is its drawn door (198,190,56,22), not the screen top")
+	var bro_room: Dictionary = Rooms.get_room("snowdin_brothers_ext")
+	var bro_exit := {}
+	for e in bro_room.exits:
+		if str(e.to) == "snowdin_brothers_int":
+			bro_exit = e
+	check(not bro_exit.is_empty() and bro_exit.rect == Rect2(258, 274, 64, 24), "P3: the brothers' house exit is the front door, not the screen bottom")
+	var inset_rooms := 0
+	for rid in order:
+		var tx6: Texture2D = load(str(Rooms.get_room(rid).get("bg", "")))
+		var W5: float = tx6.get_width() / 2.0 if tx6 != null else 640.0
+		var H5: float = tx6.get_height() / 2.0 if tx6 != null else 480.0
+		for e in Rooms.get_room(rid).get("exits", []):
+			var er: Rect2 = e.rect
+			if er.position.x > 8.0 and er.end.x < W5 - 8.0 and er.position.y > 8.0 and er.end.y < H5 - 8.0:
+				inset_rooms += 1
+				break
+	check(inset_rooms >= 18, "P3: %d rooms now leave through a drawn door / art edge instead of the black screen border" % inset_rooms)
+	var cand: Dictionary = Rooms.get_room("ruins_candy")
+	var cand_edge := 0
+	for e in cand.exits:
+		var er2: Rect2 = e.rect
+		if er2.position.x <= 8.0 or er2.end.x >= 632.0:
+			cand_edge += 1
+	check(cand_edge == 0, "P3: ruins_candy exits sit on the room's own side openings (inset), not on the black border")
+	var core_room: Dictionary = Rooms.get_room("core")
+	var core_d := false
+	for e in core_room.exits:
+		if str(e.to) == "hotland_core_view":
+			core_d = (e.rect as Rect2).position.y >= 450.0
+	check(core_d and core_room.exits.size() == 2, "P3: the CORE is entered from the bottom opening (hotland_core_view -> core, down exit)")
+	var raft: Dictionary = Rooms.get_room("waterfall_raft")
+	var raft_l := false
+	for e in raft.exits:
+		if str(e.to) == "waterfall_bridge_seed":
+			var rr2: Rect2 = e.rect
+			raft_l = absf(rr2.get_center().y - 112.0) <= 4.0 and rr2.position.x < 100.0
+	check(raft_l, "P3: the raft exit to bridge_seed is on the pontoon path at y=112, not in the flower field")
+	# The walker and the real-key driver follow the new geometry.
+	var msrc := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(msrc.contains("var inset: bool") and msrc.contains("Pass P3: exits sit where the real path leaves the room") and not msrc.contains("Dimensional Box maze"), "P3: --walktest walks to inset doors and no longer teleports in corridor_box")
+	check(FileAccess.file_exists("res://tools/build_collisions_p3.py") and FileAccess.get_file_as_string("res://tools/build_collisions_p3.py").contains("def repair("), "P3: the collision generator (analysis, repair lanes, --check, --write) is in tools/")
+	check(FileAccess.file_exists("res://docs/CHANGELOG_1.1.0.md"), "P3: docs/CHANGELOG_1.1.0.md lists the changes since 1.0.8")
+	var cfg := FileAccess.get_file_as_string("res://project.godot")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(cfg.contains('config/version="1.1.0"') and presets.contains('application/short_version="1.1.0"'), "P3: version bumped to 1.1.0 (project + macOS export preset)")

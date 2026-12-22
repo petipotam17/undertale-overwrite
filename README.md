@@ -18,6 +18,9 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ## Télécharger (build 1.0.8, aucune installation de Godot requise)
 
+> Version courante du dépôt : **1.1.0** (refonte P1/P2/P3 : monde refait, rencontres et combat,
+> collisions et sorties fidèles). Nouveautés détaillées : [`docs/CHANGELOG_1.1.0.md`](docs/CHANGELOG_1.1.0.md).
+
 Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.8>
 
 | Système | Fichier de la release | À faire |

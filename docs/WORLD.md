@@ -20,12 +20,23 @@ scroll with the camera, which follows the player and is clamped to the room edge
 | `newhome_hallway` | 1600x480 | `Asgore_Home_location_hallway.png` |
 | `throne` | 640x1200 | `New_Home_location_Throne_Room.png` |
 
-## Exits
+## Exits (pass P3: faithful to the drawn path)
 
-Exits sit at the real openings of each room: left/right for corridors and roads,
-up/down for holes, stairs, doors and falls. A room can have several exits on the
-same side (`snowdin` town: two exits at the top and one at the bottom; the brothers'
-house: kitchen right, Papyrus up, Sans down).
+Exits sit where the real path leaves the room: left/right for corridors and roads,
+up/down for holes, stairs and falls, and on the drawn door for facades (library,
+brothers' house, Papyrus's room). In the rooms that Undertale draws
+smaller than the screen, the exit rectangle sits on the art edge, not on the black
+border. A room can have several exits on the same side (`snowdin` town). Every
+transition is bidirectional: the arrival spawn is 74 px inside an edge opening, or
+in front of a drawn door. The player follows the drawn floor to the exit; the walk
+is checked on the analysed collisions (`tools/build_collisions_p3.py --check`).
+
+## Collisions (pass P3)
+
+`data/collisions.gd` holds the blocked rectangles of each room, analysed from the
+room art by `tools/build_collisions_p3.py` (`--check` verifies floor/wall probes,
+free spawn/exit lanes and spawn -> exit walkability; `--write` regenerates the data).
+`Rooms.get_room` serves them as the room blockers.
 
 ## SAVE points
 
@@ -35,85 +46,85 @@ animated star that opens the SAVE/STATS panel. Existing story SAVE points are ke
 
 ## Rooms in order (79)
 
-1. `ruins_entrance` (640x480) - exits: R->ruins_middle_road@R332. SAVE: save_ruins_entrance(319,409)
-2. `ruins_middle_road` (640x480) - exits: L->ruins_entrance@L332; R->ruins_switch@R332.
-3. `ruins_switch` (1480x480) - exits: R->ruins_middle_road@R270; D->ruins_leaf_pile@D270.
-4. `ruins_leaf_pile` (640x480) - exits: L->ruins_switch@L332; R->ruins_candy@R332. SAVE: save_ruins_leaf_pile(439,299)
-5. `ruins_candy` (640x480) - exits: L->ruins_leaf_pile@L332; R->ruins_rock_1@R332.
-6. `ruins_rock_1` (960x480) - exits: L->ruins_candy@L250; R->ruins_rock_2@R230.
-7. `ruins_rock_2` (1120x480) - exits: L->ruins_rock_1@L290; R->ruins_mousehole@R280. SAVE: save_ruins_rock2(500,380)
-8. `ruins_mousehole` (640x480) - exits: L->ruins_rock_2@L290; R->ruins_entry@R250. SAVE: save_ruins_mousehole(239,339)
-9. `ruins_entry` (640x480) - exits: L->ruins_mousehole@L332; R->ruins_toriel_home@R332. SAVE: save_ruins(179,231)
-10. `ruins_toriel_home` (640x480) - exits: L->ruins_entry@L330; R->ruins_toriel_kitchen@R330.
-11. `ruins_toriel_kitchen` (640x480) - exits: L->ruins_toriel_home@L330; R->ruins_toriel_room@R330.
-12. `ruins_toriel_room` (640x480) - exits: L->ruins_toriel_kitchen@L330; R->ruins_toriel_hall@R330. SAVE: save_ruins_toriel_room(420,380)
-13. `ruins_toriel_hall` (640x480) - exits: L->ruins_toriel_room@L330; R->snowdin_ruins_door@R330.
-14. `snowdin_ruins_door` (640x480) - exits: L->ruins_toriel_hall@L332; R->snowdin_forest@R332.
-15. `snowdin_forest` (640x480) - exits: L->snowdin_ruins_door@L332; R->snowdin_sentry@R332. SAVE: save_snowdin_forest(179,299)
-16. `snowdin_sentry` (640x480) - exits: L->snowdin_forest@L332; R->snowdin_ice_field@R332.
-17. `snowdin_ice_field` (640x480) - exits: L->snowdin_sentry@L332; R->snowdin_wordsearch@R332.
-18. `snowdin_wordsearch` (640x480) - exits: L->snowdin_ice_field@L332; R->snowdin_spaghetti@R332.
-19. `snowdin_spaghetti` (640x480) - exits: L->snowdin_wordsearch@L332; R->snowdin_snow_puzzle@R332. SAVE: save_snowdin_spaghetti(282,330)
-20. `snowdin_snow_puzzle` (640x480) - exits: L->snowdin_spaghetti@L332; R->snowdin_xoxo_1@R332.
-21. `snowdin_xoxo_1` (640x480) - exits: L->snowdin_snow_puzzle@L332; R->snowdin_xoxo_2@R332.
-22. `snowdin_xoxo_2` (640x480) - exits: L->snowdin_xoxo_1@L332; R->snowdin_forest_doghouse@R332.
-23. `snowdin_forest_doghouse` (640x480) - exits: L->snowdin_xoxo_2@L332; R->snowdin_xoxo_3@R332. SAVE: save_snowdin_forest_doghouse(559,379)
-24. `snowdin_xoxo_3` (640x480) - exits: L->snowdin_forest_doghouse@L332; R->snowdin_sculptures@R332; D->snowdin@D90.
-25. `snowdin_sculptures` (640x480) - exits: L->snowdin_xoxo_3@L332.
-26. `snowdin` (640x480) - exits: L->snowdin_xoxo_3@L332; U->snowdin_library_ext@U200; U->snowdin_north_river@U420; D->snowdin_brothers_ext@D300; R->waterfall_checkpoint@R250. SAVE: save_snowdin(598,250)
-27. `snowdin_library_ext` (640x480) - exits: D->snowdin@D320; U->snowdin_library_int@U320.
-28. `snowdin_library_int` (640x480) - exits: D->snowdin_library_ext@D320.
-29. `snowdin_brothers_ext` (640x480) - exits: U->snowdin@U300; D->snowdin_brothers_int@D180.
-30. `snowdin_brothers_int` (640x480) - exits: D->snowdin_brothers_ext@D320; R->snowdin_brothers_kitchen@R330; U->snowdin_papyrus_room@U200; D->snowdin_sans_room@D90. SAVE: save_snowdin_house(480,380)
-31. `snowdin_brothers_kitchen` (640x480) - exits: L->snowdin_brothers_int@L330.
-32. `snowdin_papyrus_room` (640x480) - exits: D->snowdin_brothers_int@D320.
-33. `snowdin_sans_room` (640x480) - exits: D->snowdin_brothers_int@D200; R->snowdin_workshop@R330.
-34. `snowdin_workshop` (640x480) - exits: L->snowdin_sans_room@L330.
-35. `snowdin_north_river` (640x480) - exits: D->snowdin@D320. SAVE: save_snowdin_river(480,380)
-36. `waterfall_checkpoint` (640x480) - exits: L->snowdin@L332; R->waterfall_hallway@R332. SAVE: save_waterfall_checkpoint(367,159)
-37. `waterfall_hallway` (640x480) - exits: L->waterfall_checkpoint@L332; R->waterfall_box_puzzle@R332. SAVE: save_waterfall_hallway(529,229)
-38. `waterfall_box_puzzle` (640x480) - exits: L->waterfall_hallway@L332; U->waterfall_bridge_seed@U320.
-39. `waterfall_bridge_seed` (640x480) - exits: D->waterfall_box_puzzle@D320; R->waterfall_raft@R332.
-40. `waterfall_raft` (640x480) - exits: L->waterfall_bridge_seed@L332; R->waterfall_box_1@R332.
-41. `waterfall_box_1` (640x480) - exits: L->waterfall_raft@L332; R->waterfall@R332.
-42. `waterfall` (640x480) - exits: L->waterfall_box_1@L332; R->waterfall_telescope@R332. SAVE: save_waterfall(439,219)
-43. `waterfall_telescope` (640x480) - exits: L->waterfall@L332; R->waterfall_box_2@R332.
-44. `waterfall_box_2` (640x480) - exits: L->waterfall_telescope@L332; R->waterfall_shyren@R332.
-45. `waterfall_shyren` (640x480) - exits: L->waterfall_box_2@L332; R->waterfall_music_box@R332.
-46. `waterfall_music_box` (640x480) - exits: L->waterfall_shyren@L332; R->waterfall_rain_room@R332. SAVE: save_waterfall_musicbox(430,390)
-47. `waterfall_rain_room` (640x480) - exits: L->waterfall_music_box@L332; R->waterfall_bridge@R332.
-48. `waterfall_bridge` (640x480) - exits: L->waterfall_rain_room@L332; R->waterfall_quiet_area@R332. SAVE: save_waterfall_bridge(369,139)
-49. `waterfall_quiet_area` (640x480) - exits: L->waterfall_bridge@L332; R->waterfall_gerson@R332. SAVE: save_waterfall_quiet_area(319,259)
-50. `waterfall_gerson` (640x480) - exits: L->waterfall_quiet_area@L332; R->waterfall_echo_path@R332.
-51. `waterfall_echo_path` (640x480) - exits: L->waterfall_gerson@L332; R->waterfall_echo_save@R332.
-52. `waterfall_echo_save` (640x480) - exits: L->waterfall_echo_path@L332; R->waterfall_undyne@R332. SAVE: save_waterfall_echo(539,219)
-53. `waterfall_undyne` (640x480) - exits: L->waterfall_echo_save@L332; R->hotland@R332. SAVE: save_waterfall_undyne(489,339)
-54. `hotland` (640x480) - exits: L->waterfall_undyne@L410; D->hotland_spider@D304. SAVE: save_hotland(311,259)
-55. `hotland_spider` (640x480) - exits: U->hotland@U304; R->hotland_bad_opinion@R330. SAVE: save_hotland_spider(321,219)
-56. `hotland_bad_opinion` (640x480) - exits: L->hotland_spider@L330; R->hotland_magma@R330. SAVE: save_hotland_bad_opinion(409,243)
-57. `hotland_magma` (640x480) - exits: L->hotland_bad_opinion@L330; R->hotland_shoot1_left@R330. SAVE: save_hotland_magma(219,199)
-58. `hotland_shoot1_left` (640x480) - exits: L->hotland_magma@L330; R->hotland_shoot1_right@R330.
-59. `hotland_shoot1_right` (640x480) - exits: L->hotland_shoot1_left@L330; R->hotland_shoot2_north@R330.
-60. `hotland_shoot2_north` (640x480) - exits: L->hotland_shoot1_right@L330; R->hotland_shoot2_south@R330.
-61. `hotland_shoot2_south` (640x480) - exits: L->hotland_shoot2_north@L330; R->hotland_lab@R330.
-62. `hotland_lab` (640x480) - exits: L->hotland_shoot2_south@L330; R->hotland_core_view@R330. SAVE: save_hotland_lab(430,380)
-63. `hotland_core_view` (640x480) - exits: L->hotland_lab@L330; R->core@R330. SAVE: save_hotland_core_view(299,299)
-64. `core` (640x480) - exits: L->hotland_core_view@L285; U->core_lobby@U320. SAVE: save_core(232,438)
-65. `core_lobby` (640x480) - exits: D->core@D320; U->core_entrance@U320. SAVE: save_core_lobby(320,400)
-66. `core_entrance` (640x1120) - exits: D->core_lobby@D320; U->core_sages_path@U320.
-67. `core_sages_path` (640x480) - exits: D->core_entrance@D320; R->core_branch@R330.
-68. `core_branch` (640x480) - exits: L->core_sages_path@L330; R->newhome_gate@R330. SAVE: save_core_branch(299,223)
-69. `newhome_gate` (640x480) - exits: L->core_branch@L330; R->newhome_foyer@R330.
-70. `newhome_foyer` (640x480) - exits: L->newhome_gate@L330; R->newhome_hallway@R330. SAVE: save_newhome_foyer(400,380)
-71. `newhome_hallway` (1600x480) - exits: L->newhome_foyer@L330; R->newhome_living@R330.
-72. `newhome_living` (640x480) - exits: L->newhome_hallway@L330; R->newhome_asgore_room@R330.
-73. `newhome_asgore_room` (640x480) - exits: L->newhome_living@L330; R->newhome_elevator@R330.
-74. `newhome_elevator` (640x480) - exits: L->newhome_asgore_room@L330; R->corridor_box@R330. SAVE: save_newhome_elevator(459,319)
-75. `corridor_box` (640x480) - exits: L->newhome_elevator@L330; R->corridor@R330. SAVE: save_corridor_box(450,360)
-76. `corridor` (640x480) - exits: L->corridor_box@L330; R->newhome_throne_entrance@R330. SAVE: save_corridor(239,339)
-77. `newhome_throne_entrance` (640x480) - exits: L->corridor@L330; R->throne@R330. SAVE: save_newhome_throne_entrance(479,239)
-78. `throne` (640x1200) - exits: D->newhome_throne_entrance@D310; U->newhome_the_end@U320. SAVE: save_throne(339,239)
-79. `newhome_the_end` (640x480) - exits: D->throne@D320. SAVE: save_newhome_end(339,263)
+1. `ruins_entrance` (640x480) - exits: R->ruins_middle_road rect(576,300,24,64). SAVE: save_ruins_entrance(319,409)
+2. `ruins_middle_road` (640x480) - exits: L->ruins_entrance rect(62,300,24,64); R->ruins_switch rect(554,300,24,64).
+3. `ruins_switch` (1480x480) - exits: R->ruins_middle_road rect(1456,238,24,64); D->ruins_leaf_pile rect(238,460,64,20).
+4. `ruins_leaf_pile` (640x480) - exits: L->ruins_switch rect(0,300,24,64); R->ruins_candy rect(514,300,24,64). SAVE: save_ruins_leaf_pile(439,299)
+5. `ruins_candy` (640x480) - exits: L->ruins_leaf_pile rect(142,300,24,64); R->ruins_rock_1 rect(474,300,24,64).
+6. `ruins_rock_1` (960x480) - exits: L->ruins_candy rect(0,218,24,64); R->ruins_rock_2 rect(936,198,24,64).
+7. `ruins_rock_2` (1120x480) - exits: L->ruins_rock_1 rect(0,258,24,64); R->ruins_mousehole rect(1096,248,24,64). SAVE: save_ruins_rock2(500,380)
+8. `ruins_mousehole` (640x480) - exits: L->ruins_rock_2 rect(0,258,24,64); R->ruins_entry rect(616,218,24,64). SAVE: save_ruins_mousehole(239,339)
+9. `ruins_entry` (640x480) - exits: L->ruins_mousehole rect(0,300,24,64); R->ruins_toriel_home rect(616,300,24,64). SAVE: save_ruins(179,231)
+10. `ruins_toriel_home` (640x480) - exits: L->ruins_entry rect(0,298,24,64); R->ruins_toriel_kitchen rect(616,298,24,64).
+11. `ruins_toriel_kitchen` (640x480) - exits: L->ruins_toriel_home rect(124,298,24,64); R->ruins_toriel_room rect(492,298,24,64).
+12. `ruins_toriel_room` (640x480) - exits: L->ruins_toriel_kitchen rect(60,298,24,64); R->ruins_toriel_hall rect(514,298,24,64). SAVE: save_ruins_toriel_room(420,380)
+13. `ruins_toriel_hall` (640x480) - exits: L->ruins_toriel_room rect(0,298,24,64); R->snowdin_ruins_door rect(616,298,24,64).
+14. `snowdin_ruins_door` (640x480) - exits: L->ruins_toriel_hall rect(0,300,24,64); R->snowdin_forest rect(616,300,24,64).
+15. `snowdin_forest` (640x480) - exits: L->snowdin_ruins_door rect(0,300,24,64); R->snowdin_sentry rect(616,300,24,64). SAVE: save_snowdin_forest(179,299)
+16. `snowdin_sentry` (640x480) - exits: L->snowdin_forest rect(0,300,24,64); R->snowdin_ice_field rect(616,300,24,64).
+17. `snowdin_ice_field` (640x480) - exits: L->snowdin_sentry rect(0,300,24,64); R->snowdin_wordsearch rect(616,300,24,64).
+18. `snowdin_wordsearch` (640x480) - exits: L->snowdin_ice_field rect(0,300,24,64); R->snowdin_spaghetti rect(616,300,24,64).
+19. `snowdin_spaghetti` (640x480) - exits: L->snowdin_wordsearch rect(0,300,24,64); R->snowdin_snow_puzzle rect(616,300,24,64). SAVE: save_snowdin_spaghetti(282,330)
+20. `snowdin_snow_puzzle` (640x480) - exits: L->snowdin_spaghetti rect(0,300,24,64); R->snowdin_xoxo_1 rect(616,300,24,64).
+21. `snowdin_xoxo_1` (640x480) - exits: L->snowdin_snow_puzzle rect(0,300,24,64); R->snowdin_xoxo_2 rect(616,300,24,64).
+22. `snowdin_xoxo_2` (640x480) - exits: L->snowdin_xoxo_1 rect(0,300,24,64); R->snowdin_forest_doghouse rect(616,300,24,64).
+23. `snowdin_forest_doghouse` (640x480) - exits: L->snowdin_xoxo_2 rect(0,300,24,64); R->snowdin_xoxo_3 rect(616,300,24,64). SAVE: save_snowdin_forest_doghouse(559,379)
+24. `snowdin_xoxo_3` (640x480) - exits: L->snowdin_forest_doghouse rect(0,300,24,64); R->snowdin_sculptures rect(616,300,24,64); D->snowdin rect(58,460,64,20).
+25. `snowdin_sculptures` (640x480) - exits: L->snowdin_xoxo_3 rect(32,300,24,64).
+26. `snowdin` (640x480) - exits: L->snowdin_xoxo_3 rect(0,300,24,64); U->snowdin_library_ext rect(168,0,64,30); U->snowdin_north_river rect(388,0,64,30); D->snowdin_brothers_ext rect(268,460,64,20); R->waterfall_checkpoint rect(616,218,24,64). SAVE: save_snowdin(598,250)
+27. `snowdin_library_ext` (640x480) - exits: D->snowdin rect(288,460,64,20); U->snowdin_library_int rect(198,190,56,22).
+28. `snowdin_library_int` (640x480) - exits: D->snowdin_library_ext rect(288,460,64,20).
+29. `snowdin_brothers_ext` (640x480) - exits: U->snowdin rect(268,0,64,30); D->snowdin_brothers_int rect(258,274,64,24).
+30. `snowdin_brothers_int` (640x480) - exits: D->snowdin_brothers_ext rect(288,460,64,20); R->snowdin_brothers_kitchen rect(616,298,24,64); U->snowdin_papyrus_room rect(168,0,64,30); D->snowdin_sans_room rect(58,460,64,20). SAVE: save_snowdin_house(480,380)
+31. `snowdin_brothers_kitchen` (640x480) - exits: L->snowdin_brothers_int rect(40,298,24,64).
+32. `snowdin_papyrus_room` (640x480) - exits: D->snowdin_brothers_int rect(358,60,56,28).
+33. `snowdin_sans_room` (640x480) - exits: D->snowdin_brothers_int rect(148,460,64,20); R->snowdin_workshop rect(380,298,24,64).
+34. `snowdin_workshop` (640x480) - exits: L->snowdin_sans_room rect(40,298,24,64).
+35. `snowdin_north_river` (640x480) - exits: D->snowdin rect(288,460,64,20). SAVE: save_snowdin_river(480,380)
+36. `waterfall_checkpoint` (640x480) - exits: L->snowdin rect(0,300,24,64); R->waterfall_hallway rect(616,300,24,64). SAVE: save_waterfall_checkpoint(367,159)
+37. `waterfall_hallway` (640x480) - exits: L->waterfall_checkpoint rect(0,300,24,64); R->waterfall_box_puzzle rect(616,300,24,64). SAVE: save_waterfall_hallway(529,229)
+38. `waterfall_box_puzzle` (640x480) - exits: L->waterfall_hallway rect(0,300,24,64); U->waterfall_bridge_seed rect(288,0,64,30).
+39. `waterfall_bridge_seed` (640x480) - exits: D->waterfall_box_puzzle rect(288,460,64,20); R->waterfall_raft rect(616,300,24,64).
+40. `waterfall_raft` (640x480) - exits: L->waterfall_bridge_seed rect(36,80,24,64); R->waterfall_box_1 rect(616,68,24,64).
+41. `waterfall_box_1` (640x480) - exits: L->waterfall_raft rect(0,300,24,64); R->waterfall rect(616,300,24,64).
+42. `waterfall` (640x480) - exits: L->waterfall_box_1 rect(0,300,24,64); R->waterfall_telescope rect(616,300,24,64). SAVE: save_waterfall(439,219)
+43. `waterfall_telescope` (640x480) - exits: L->waterfall rect(0,300,24,64); R->waterfall_box_2 rect(616,300,24,64).
+44. `waterfall_box_2` (640x480) - exits: L->waterfall_telescope rect(0,300,24,64); R->waterfall_shyren rect(616,300,24,64).
+45. `waterfall_shyren` (640x480) - exits: L->waterfall_box_2 rect(0,300,24,64); R->waterfall_music_box rect(616,300,24,64).
+46. `waterfall_music_box` (640x480) - exits: L->waterfall_shyren rect(0,300,24,64); R->waterfall_rain_room rect(616,300,24,64). SAVE: save_waterfall_musicbox(430,390)
+47. `waterfall_rain_room` (640x480) - exits: L->waterfall_music_box rect(0,300,24,64); R->waterfall_bridge rect(616,300,24,64).
+48. `waterfall_bridge` (640x480) - exits: L->waterfall_rain_room rect(0,300,24,64); R->waterfall_quiet_area rect(616,300,24,64). SAVE: save_waterfall_bridge(369,139)
+49. `waterfall_quiet_area` (640x480) - exits: L->waterfall_bridge rect(0,300,24,64); R->waterfall_gerson rect(616,300,24,64). SAVE: save_waterfall_quiet_area(319,259)
+50. `waterfall_gerson` (640x480) - exits: L->waterfall_quiet_area rect(0,300,24,64); R->waterfall_echo_path rect(616,300,24,64).
+51. `waterfall_echo_path` (640x480) - exits: L->waterfall_gerson rect(0,300,24,64); R->waterfall_echo_save rect(616,300,24,64).
+52. `waterfall_echo_save` (640x480) - exits: L->waterfall_echo_path rect(42,300,24,64); R->waterfall_undyne rect(616,300,24,64). SAVE: save_waterfall_echo(539,219)
+53. `waterfall_undyne` (640x480) - exits: L->waterfall_echo_save rect(0,300,24,64); R->hotland rect(616,300,24,64). SAVE: save_waterfall_undyne(489,339)
+54. `hotland` (640x480) - exits: L->waterfall_undyne rect(0,378,24,64); D->hotland_spider rect(272,460,64,20). SAVE: save_hotland(311,259)
+55. `hotland_spider` (640x480) - exits: U->hotland rect(272,0,64,30); R->hotland_bad_opinion rect(616,298,24,64). SAVE: save_hotland_spider(321,219)
+56. `hotland_bad_opinion` (640x480) - exits: L->hotland_spider rect(0,298,24,64); R->hotland_magma rect(616,298,24,64). SAVE: save_hotland_bad_opinion(409,243)
+57. `hotland_magma` (640x480) - exits: L->hotland_bad_opinion rect(0,298,24,64); R->hotland_shoot1_left rect(616,298,24,64). SAVE: save_hotland_magma(219,199)
+58. `hotland_shoot1_left` (640x480) - exits: L->hotland_magma rect(0,340,24,64); R->hotland_shoot1_right rect(616,340,24,64).
+59. `hotland_shoot1_right` (640x480) - exits: L->hotland_shoot1_left rect(0,340,24,64); R->hotland_shoot2_north rect(558,340,24,64).
+60. `hotland_shoot2_north` (640x480) - exits: L->hotland_shoot1_right rect(200,340,24,64); R->hotland_shoot2_south rect(456,340,24,64).
+61. `hotland_shoot2_south` (640x480) - exits: L->hotland_shoot2_north rect(160,340,24,64); R->hotland_lab rect(456,340,24,64).
+62. `hotland_lab` (640x480) - exits: L->hotland_shoot2_south rect(0,340,24,64); R->hotland_core_view rect(616,298,24,64). SAVE: save_hotland_lab(430,380)
+63. `hotland_core_view` (640x480) - exits: L->hotland_lab rect(0,298,24,64); R->core rect(616,298,24,64). SAVE: save_hotland_core_view(299,299)
+64. `core` (640x480) - exits: D->hotland_core_view rect(288,460,64,20); U->core_lobby rect(288,0,64,30). SAVE: save_core(232,438)
+65. `core_lobby` (640x480) - exits: D->core rect(288,460,64,20); U->core_entrance rect(288,0,64,30). SAVE: save_core_lobby(320,400)
+66. `core_entrance` (640x1120) - exits: D->core_lobby rect(288,1100,64,20); U->core_sages_path rect(288,0,64,30).
+67. `core_sages_path` (640x480) - exits: D->core_entrance rect(288,460,64,20); R->core_branch rect(616,298,24,64).
+68. `core_branch` (640x480) - exits: L->core_sages_path rect(0,298,24,64); R->newhome_gate rect(616,298,24,64). SAVE: save_core_branch(299,223)
+69. `newhome_gate` (640x480) - exits: L->core_branch rect(0,298,24,64); R->newhome_foyer rect(616,298,24,64).
+70. `newhome_foyer` (640x480) - exits: L->newhome_gate rect(0,298,24,64); R->newhome_hallway rect(616,298,24,64). SAVE: save_newhome_foyer(400,380)
+71. `newhome_hallway` (1600x480) - exits: L->newhome_foyer rect(0,298,24,64); R->newhome_living rect(1448,298,24,64).
+72. `newhome_living` (640x480) - exits: L->newhome_hallway rect(0,298,24,64); R->newhome_asgore_room rect(616,298,24,64).
+73. `newhome_asgore_room` (640x480) - exits: L->newhome_living rect(68,298,24,64); R->newhome_elevator rect(498,298,24,64).
+74. `newhome_elevator` (640x480) - exits: L->newhome_asgore_room rect(0,298,24,64); R->corridor_box rect(616,298,24,64). SAVE: save_newhome_elevator(459,319)
+75. `corridor_box` (640x480) - exits: L->newhome_elevator rect(200,298,24,64); R->corridor rect(616,298,24,64). SAVE: save_corridor_box(450,360)
+76. `corridor` (640x480) - exits: L->corridor_box rect(200,298,24,64); R->newhome_throne_entrance rect(616,298,24,64). SAVE: save_corridor(239,339)
+77. `newhome_throne_entrance` (640x480) - exits: L->corridor rect(0,298,24,64); R->throne rect(616,298,24,64). SAVE: save_newhome_throne_entrance(479,239)
+78. `throne` (640x1200) - exits: D->newhome_throne_entrance rect(336,1180,64,20); U->newhome_the_end rect(358,0,64,30). SAVE: save_throne(339,239)
+79. `newhome_the_end` (640x480) - exits: D->throne rect(336,340,64,20). SAVE: save_newhome_end(339,263)
 
 ## Walking route (`WALK_ROUTE`)
 

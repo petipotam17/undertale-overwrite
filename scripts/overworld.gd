@@ -929,6 +929,8 @@ func _travel(ex: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_property(fade_rect, "modulate:a", 1.0, 0.28)
 	await tw.finished
+	if OS.get_cmdline_user_args().has("--wt-dbg"):
+		print("[travel] ", room_id, " -> ", ex.to, " at ", ex.spawn, " from ", player.position)
 	enter_room(str(ex.to), ex.spawn)
 	var tw2 := create_tween()
 	tw2.tween_property(fade_rect, "modulate:a", 0.0, 0.28)

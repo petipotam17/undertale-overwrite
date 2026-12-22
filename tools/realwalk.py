@@ -16,7 +16,7 @@ The driver reads that state as closed-loop feedback:
 
 Per room: one screenshot. Per transition: three screenshots.
 """
-import json, os, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 
 KEY = {"left": "123", "right": "124", "down": "125", "up": "126",
        "z": "6", "x": "7", "enter": "36", "esc": "53"}
@@ -486,17 +486,6 @@ class Driver:
         if idx is None:
             self.log("NO EXIT %s -> %s" % (rid, nxt)); return False
         goal = (ex["x"] + ex["w"] / 2.0, ex["y"] + ex["h"] / 2.0)
-        if rid == "corridor_box":
-            self.clear_dialog(4)
-            self.raise_win()
-            ok = self._corridor_box(rid, ex, nxt)
-            time.sleep(1.4)
-            self.raise_win()
-            self.shot(os.path.join(self.out, "trans", "%02d_%s_to_%s_0.png" % (self.idx, rid, nxt)))
-            self.shot(os.path.join(self.out, "%02d_%s.png" % (self.idx + 1, nxt)))
-            if not ok:
-                self.log("FAILED transition %s -> %s (dimensional box) state=%s" % (rid, nxt, str(self.state())))
-            return ok
         solved_once = False
         for attempt in range(5):
             st = self.state()
@@ -599,6 +588,69 @@ class Driver:
         return 0
 
 
+def run_headless(game, out_dir, no_encounters=False, extra=None):
+    """Pass P3: same full-route walk without any window.
+
+    Launches the exported build (or Godot) with `--headless -- --walktest`:
+    main.gd walks the whole WALK_ROUTE with the real movement actions and prints
+    one line per transition. `--no-encounters` is passed through. No window,
+    no keytool, no screen capture.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    args = [game, "--headless"]
+    if not game.startswith("/Applications") and os.path.exists(os.path.join(os.path.dirname(game), "project.godot")):
+        pass
+    cmd = [game, "--headless", "--path", ".", "--", "--walktest", "--trace-rooms"]
+    if no_encounters:
+        cmd.append("--no-encounters")
+    if extra:
+        cmd += extra
+    t0 = time.time()
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)) + "/..")
+    out = (r.stdout or "") + (r.stderr or "")
+    with open(os.path.join(out_dir, "walk_headless.log"), "w") as f:
+        f.write(out)
+    trans = re.findall(r"\[walk\] (\d+) (\S+) -> (\S+) \(([0-9.]+)s\)", out)
+    rooms = []
+    for _n, a, b, _t in trans:
+        if not rooms:
+            rooms.append(a)
+        if b not in rooms:
+            rooms.append(b)
+    m = re.search(r"\[walk\] (PASS|FAIL): (\d+) rooms walked in ([0-9.]+)s, arrived in (\S+)", out)
+    trace = os.path.expanduser("~/Library/Application Support/Godot/app_userdata/UNDERTALE- OVERWRITE/walk_trace.log")
+    trace_rooms = []
+    try:
+        for ln in open(trace).read().splitlines():
+            ln = ln.strip()
+            if ln and (not trace_rooms or trace_rooms[-1] != ln):
+                trace_rooms.append(ln)
+    except Exception:
+        pass
+    unique_trace = []
+    for rid in trace_rooms:
+        if rid not in unique_trace:
+            unique_trace.append(rid)
+    rep = {
+        "mode": "headless",
+        "no_encounters": bool(no_encounters),
+        "exit_code": r.returncode,
+        "pass": bool(m and m.group(1) == "PASS"),
+        "transitions": len(trans),
+        "rooms_walked": len(rooms),
+        "arrived": m.group(4) if m else None,
+        "seconds": round(time.time() - t0, 1),
+        "rooms_entered_trace": len(unique_trace),
+        "missing": [x for x in (re.findall(r'\t"(\w+)",', open("data/world_rooms.gd").read().split("const WALK_ROUTE")[1].split("]")[0])) if x not in unique_trace],
+    }
+    with open(os.path.join(out_dir, "walk_headless.json"), "w") as f:
+        json.dump(rep, f, indent=1)
+    print(json.dumps(rep))
+    for n, a, b, t in trans[-3:]:
+        print("  last: %s %s -> %s (%ss)" % (n, a, b, t))
+    return 0 if rep["pass"] else 1
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
@@ -606,5 +658,12 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="/tmp/p1/walk")
     ap.add_argument("--from", dest="fi", type=int, default=0)
     ap.add_argument("--to", dest="ti", type=int, default=None)
+    ap.add_argument("--no-encounters", action="store_true", help="pass --no-encounters to the game")
+    ap.add_argument("--headless", action="store_true", help="walk the full route without any window (exported build headless)")
+    ap.add_argument("--game", default=None, help="game binary for --headless (default: exported macOS app, else $GODOT)")
     a = ap.parse_args()
+    if a.headless:
+        import re as _re  # noqa: F401
+        game = a.game or os.environ.get("GODOT") or "./build/macos/UNDERTALE OVERWRITE.app/Contents/MacOS/UNDERTALE- OVERWRITE"
+        sys.exit(run_headless(game, a.out, a.no_encounters))
     sys.exit(Driver(a.dump, a.out).run(a.fi, a.ti))

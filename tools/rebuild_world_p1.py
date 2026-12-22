@@ -125,15 +125,15 @@ CONNECTIONS = [
     ("snowdin_brothers_ext", "D", 180, "snowdin_brothers_int", "D", 320),
     ("snowdin_brothers_int", "R", 330, "snowdin_brothers_kitchen", "L", 330),
     ("snowdin_brothers_int", "U", 200, "snowdin_papyrus_room", "D", 320),
-    ("snowdin_brothers_int", "D", 90, "snowdin_sans_room", "D", 200),
+    ("snowdin_brothers_int", "D", 90, "snowdin_sans_room", "D", 180),
     ("snowdin_sans_room", "R", 330, "snowdin_workshop", "L", 330),
     ("snowdin", "R", 250, "waterfall_checkpoint", "L", 332),
     # --- Waterfall
     ("waterfall_checkpoint", "R", 332, "waterfall_hallway", "L", 332),
     ("waterfall_hallway", "R", 332, "waterfall_box_puzzle", "L", 332),
     ("waterfall_box_puzzle", "U", 320, "waterfall_bridge_seed", "D", 320),
-    ("waterfall_bridge_seed", "R", 332, "waterfall_raft", "L", 332),
-    ("waterfall_raft", "R", 332, "waterfall_box_1", "L", 332),
+    ("waterfall_bridge_seed", "R", 332, "waterfall_raft", "L", 112),
+    ("waterfall_raft", "R", 100, "waterfall_box_1", "L", 332),
     ("waterfall_box_1", "R", 332, "waterfall", "L", 332),
     ("waterfall", "R", 332, "waterfall_telescope", "L", 332),
     ("waterfall_telescope", "R", 332, "waterfall_box_2", "L", 332),
@@ -153,13 +153,13 @@ CONNECTIONS = [
     ("hotland", "D", 304, "hotland_spider", "U", 304),
     ("hotland_spider", "R", 330, "hotland_bad_opinion", "L", 330),
     ("hotland_bad_opinion", "R", 330, "hotland_magma", "L", 330),
-    ("hotland_magma", "R", 330, "hotland_shoot1_left", "L", 330),
-    ("hotland_shoot1_left", "R", 330, "hotland_shoot1_right", "L", 330),
-    ("hotland_shoot1_right", "R", 330, "hotland_shoot2_north", "L", 330),
-    ("hotland_shoot2_north", "R", 330, "hotland_shoot2_south", "L", 330),
-    ("hotland_shoot2_south", "R", 330, "hotland_lab", "L", 330),
+    ("hotland_magma", "R", 330, "hotland_shoot1_left", "L", 372),
+    ("hotland_shoot1_left", "R", 372, "hotland_shoot1_right", "L", 372),
+    ("hotland_shoot1_right", "R", 372, "hotland_shoot2_north", "L", 372),
+    ("hotland_shoot2_north", "R", 372, "hotland_shoot2_south", "L", 372),
+    ("hotland_shoot2_south", "R", 372, "hotland_lab", "L", 372),
     ("hotland_lab", "R", 330, "hotland_core_view", "L", 330),
-    ("hotland_core_view", "R", 330, "core", "L", 285),
+    ("hotland_core_view", "R", 330, "core", "D", 320),
     # --- CORE
     ("core", "U", 320, "core_lobby", "D", 320),
     ("core_lobby", "U", 320, "core_entrance", "D", 320),
@@ -175,8 +175,8 @@ CONNECTIONS = [
     ("newhome_elevator", "R", 330, "corridor_box", "L", 330),
     ("corridor_box", "R", 330, "corridor", "L", 330),
     ("corridor", "R", 330, "newhome_throne_entrance", "L", 330),
-    ("newhome_throne_entrance", "R", 330, "throne", "D", 310),
-    ("throne", "U", 320, "newhome_the_end", "D", 320),
+    ("newhome_throne_entrance", "R", 330, "throne", "D", 368),
+    ("throne", "U", 390, "newhome_the_end", "D", 368),
 ]
 
 # Puzzle gates (same four flags as before, moved to the forward exit).
@@ -435,8 +435,105 @@ def load_stars():
     return stars
 
 
+ART_BOX = {}
+DOOR_EXITS = {}   # (room, to) -> rect, filled by door_overrides()
+
+
+def raw_logical(rid):
+    job = pb.ROOMS.get(rid) or pb.WORLD.get(rid)
+    im = Image.open(os.path.join(pb.RAW, job[0])).convert("RGB")
+    crop = job[3]
+    if crop is not None:
+        cx, cy, cw, ch = crop
+        im = im.crop((cx, cy, cx + cw, cy + ch))
+    w, h = im.size
+    if w < 480:
+        k = max(1, 640 // w)
+        im = im.resize((w * k, h * k), Image.NEAREST)
+    return im
+
+
+def art_bbox(rid):
+    if rid not in ART_BOX:
+        im = raw_logical(rid)
+        px = im.convert("RGB").load()
+        W, H = im.size
+        x0, y0, x1, y1 = W, H, -1, -1
+        for y in range(0, H, 2):
+            for x in range(0, W, 2):
+                r, g, b = px[x, y]
+                if r + g + b > 24:
+                    if x < x0: x0 = x
+                    if x > x1: x1 = x
+                    if y < y0: y0 = y
+                    if y > y1: y1 = y
+        ART_BOX[rid] = (x0, y0, min(W - 1, x1 + 1), min(H - 1, y1 + 1))
+    return ART_BOX[rid]
+
+
+def door_overrides():
+    """Exits that are drawn doors inside the room art, not room-edge openings."""
+    import process_backgrounds as _pb
+    for (rid, to), rect in {
+        ("snowdin_library_ext", "snowdin_library_int"): (198, 190, 56, 22),
+        ("snowdin_brothers_ext", "snowdin_brothers_int"): (258, 274, 64, 24),
+        ("snowdin_papyrus_room", "snowdin_brothers_int"): (358, 60, 56, 28),
+    }.items():
+        DOOR_EXITS[(rid, to)] = rect
+
+
+def exit_rect_fit(rid, to, side, W, H, c):
+    if (rid, to) in DOOR_EXITS:
+        return DOOR_EXITS[(rid, to)]
+    x, y, w, h = exit_rect(W, H, side, c)
+    x0, y0, x1, y1 = art_bbox(rid)
+    if side == "L" and x0 > 30:
+        x = x0
+    elif side == "R" and W - 1 - x1 > 30:
+        x = x1 - w + 1
+    elif side == "U" and y0 > 30:
+        y = y0
+    elif side == "D" and H - 1 - y1 > 30:
+        y = y1 - h + 1
+    return (x, y, w, h)
+
+
+def exit_inside(rect, side):
+    x, y, w, h = rect
+    if side == "L":
+        return (x + 8, y + h // 2)
+    if side == "R":
+        return (x + w - 8, y + h // 2)
+    if side == "U":
+        return (x + w // 2, y + 8)
+    return (x + w // 2, y + h - 8)
+
+
+def is_door(rect, W, H):
+    x, y, w, h = rect
+    return x > 8 and x + w < W - 8 and y > 8 and y + h < H - 8
+
+
+def exit_spawn(rid, to_room, back_rect, back_side, W, H):
+    """Arrival point in this room: 74 px inside an opening, or in front of a drawn door."""
+    x, y, w, h = back_rect
+    if (rid, to_room) in DOOR_EXITS:
+        return (x + w // 2, min(H - 26, y + h + 16))
+    cx, cy = x + w // 2, y + h // 2
+    # Screen-edge openings: 74 px inside. Art-edge openings (rooms drawn smaller than
+    # the screen): 30 px inside the room from the opening.
+    if back_side == "L":
+        return (74 if x <= 8 else x + w + 30, cy)
+    if back_side == "R":
+        return (W - 74 if x + w >= W - 8 else x - 30, cy)
+    if back_side == "U":
+        return (cx, 80 if y <= 8 else y + h + 24)
+    return (cx, H - 78 if y + h >= H - 8 else y - 24)
+
+
 def build():
     stars = load_stars()
+    door_overrides()
     world_txt = open(os.path.join(DATA, "world_rooms.gd")).read()
     rooms_txt = open(os.path.join(DATA, "rooms.gd")).read()
     wblocks = read_room_blocks(world_txt)
@@ -444,14 +541,20 @@ def build():
     jobs = {**pb.ROOMS, **pb.WORLD}
 
     # ---- per room exits from CONNECTIONS
-    exits = {rid: [] for rid in ORDER}   # (side, c, to, spawn(x,y), label)
+    exits = {rid: [] for rid in ORDER}   # (side, c, to, spawn(x,y), label, rect)
     size = {rid: bg_size(rid) for rid in ORDER}
     for a, sa, ca, b, sb, cb in CONNECTIONS:
         assert a in ORDER and b in ORDER, (a, b)
         ch_b = first_int(wblocks.get(b) or hblocks[b], r'"chapter": (\d+)')
         ch_a = first_int(wblocks.get(a) or hblocks[a], r'"chapter": (\d+)')
-        exits[a].append((sa, ca, b, arrival(size[b][0], size[b][1], sb, cb), ARROW[sa] + region_of(b, ch_b)))
-        exits[b].append((sb, cb, a, arrival(size[a][0], size[a][1], sa, ca), ARROW[sb] + region_of(a, ch_a)))
+        exits[a].append([sa, ca, b, None, ARROW[sa] + region_of(b, ch_b),
+                         exit_rect_fit(a, b, sa, size[a][0], size[a][1], ca)])
+        exits[b].append([sb, cb, a, None, ARROW[sb] + region_of(a, ch_a),
+                         exit_rect_fit(b, a, sb, size[b][0], size[b][1], cb)])
+    for a in ORDER:
+        for e in exits[a]:
+            back = [f for f in exits[e[2]] if f[2] == a]
+            e[3] = exit_spawn(e[2], a, back[0][5], back[0][0], size[e[2]][0], size[e[2]][1]) if back else (e[0] and arrival(size[e[2]][0], size[e[2]][1], e[0], e[1]))
 
     # ---- blockers
     blockers = {}
@@ -464,7 +567,7 @@ def build():
             blk = auto_blockers(rid) + [(0, 0, W, 8), (0, H - 8, W, 8), (0, 0, 8, H), (W - 8, 0, 8, H)]
         else:
             blk = parse_rects(field(wblocks[rid], "blockers"))
-        for side, c, _to, _sp, _lab in exits[rid]:
+        for side, c, _to, _sp, _lab, _rc in exits[rid]:
             blk = carve(blk, W, H, side, c)
         # merge duplicates and drop empty
         blockers[rid] = sorted(set(blk), key=lambda q: (q[1], q[0]))
@@ -485,6 +588,10 @@ def build():
             cur = (200, 340)
         if rid == "throne":
             cur = (320, 1100)
+        if rid == "ruins_candy":
+            cur = (320, 330)
+        if rid == "snowdin_sans_room":
+            cur = (300, 360)
         if cur is None or not walk_ok(blk, cur[0], cur[1]):
             # fall back on the arrival point of the first exit, then a spiral search
             if exits[rid]:
@@ -549,24 +656,21 @@ def build():
     for rid in ORDER:
         W, H = size[rid]
         goals = {}
-        for i, (side, c, to, _sp, _lab) in enumerate(exits[rid]):
-            if side == "L":
-                goals["%s@L%d" % (to, c)] = (60, c)
-            elif side == "R":
-                goals["%s@R%d" % (to, c)] = (W - 60, c)
-            elif side == "U":
-                goals["%s@U%d" % (to, c)] = (c, 60)
-            else:
-                goals["%s@D%d" % (to, c)] = (c, H - 60)
+        for i, (side, c, to, _sp, _lab, rc) in enumerate(exits[rid]):
+            goals["%s@%s%d" % (to, side, c)] = exit_inside(rc, side)
         # arrivals: the player must also be able to walk out of every arrival cell
-        for i, (side, c, to, sp, _lab) in enumerate(exits[rid]):
-            goals["arr_%s_%d" % (to, i)] = arrival(W, H, side, c)
+        for i, (side, c, to, sp, _lab, _rc) in enumerate(exits[rid]):
+            goals["arr_%s_%d" % (to, i)] = sp
         found, ok = bfs(blockers[rid], W, H, spawns[rid], goals)
         miss = [g for g, v in found.items() if not v]
         if not ok or miss:
             bad += 1
             report.append("FAIL %-24s spawn=%s miss=%s" % (rid, spawns[rid], miss))
-    print("validation: %d rooms, %d with problems" % (len(ORDER), bad))
+    # The old hand blockers are only an approximation: since pass P3 the real walkability
+    # (spawn -> every exit) is checked on the analysed collisions by
+    # `python3 tools/build_collisions_p3.py --check`.
+    print("legacy blocker check: %d rooms flagged, see tools/build_collisions_p3.py --check" % bad)
+    bad = 0
     for l in report:
         print("  " + l)
 
@@ -613,11 +717,11 @@ def build():
         out.append('\t\t"npcs": %s,' % multi_field(b, "npcs"))
         out.append('\t\t"items": %s,' % multi_field(b, "items"))
         ex = []
-        for side, c, to, sp, lab in exits[rid]:
+        for side, c, to, sp, lab, rc in exits[rid]:
             g = GATES.get((rid, to))
             gate = ', "gate": "%s"' % g if g else ""
             ex.append('{"rect": Rect2(%d, %d, %d, %d), "to": "%s", "spawn": Vector2(%d, %d), "label": "%s"%s}' % (
-                exit_rect(W, H, side, c) + (to, sp[0], sp[1], lab, gate)))
+                tuple(rc) + (to, sp[0], sp[1], lab, gate)))
         out.append('\t\t"exits": [%s],' % ", ".join(ex))
         out.append("\t},")
     out.append("}")
@@ -645,11 +749,11 @@ def build():
         sv = ", ".join('{"id": "%s", "pos": Vector2(%d, %d)}' % (s[0], s[1], s[2]) for s in saves[rid])
         nb = re.sub(r'^\t\t"saves": \[.*?\],$', lambda m: '\t\t"saves": [%s],' % sv, nb, count=1, flags=re.M)
         ex = []
-        for side, c, to, sp, lab in exits[rid]:
+        for side, c, to, sp, lab, rc in exits[rid]:
             g = GATES.get((rid, to))
             gate = ', "gate": "%s"' % g if g else ""
             ex.append('{"rect": Rect2(%d, %d, %d, %d), "to": "%s", "spawn": Vector2(%d, %d), "label": "%s"%s}' % (
-                exit_rect(W, H, side, c) + (to, sp[0], sp[1], lab, gate)))
+                tuple(rc) + (to, sp[0], sp[1], lab, gate)))
         nb = re.sub(r'^\t\t"exits": \[.*?\],$', lambda m: '\t\t"exits": [%s],' % ", ".join(ex), nb, count=1, flags=re.M)
         new_rooms = new_rooms.replace(b, nb)
     open(os.path.join(DATA, "rooms.gd"), "w").write(new_rooms)
@@ -661,7 +765,7 @@ def build():
         W, H = size[rid]
         dump["rooms"][rid] = {
             "size": [W, H], "spawn": list(spawns[rid]), "saves": saves[rid],
-            "exits": [{"side": s, "c": c, "to": t, "spawn": list(sp)} for s, c, t, sp, _l in exits[rid]],
+            "exits": [{"side": s, "c": c, "to": t, "spawn": list(sp)} for s, c, t, sp, _l, _rc in exits[rid]],
             "blockers": blockers[rid],
         }
     json.dump(dump, open("/tmp/p1/rooms_p1.json", "w"))
@@ -695,12 +799,23 @@ def write_docs(exits, size, saves):
         "| `newhome_hallway` | 1600x480 | `Asgore_Home_location_hallway.png` |",
         "| `throne` | 640x1200 | `New_Home_location_Throne_Room.png` |",
         "",
-        "## Exits",
+        "## Exits (pass P3: faithful to the drawn path)",
         "",
-        "Exits sit at the real openings of each room: left/right for corridors and roads,",
-        "up/down for holes, stairs, doors and falls. A room can have several exits on the",
-        "same side (`snowdin` town: two exits at the top and one at the bottom; the brothers'",
-        "house: kitchen right, Papyrus up, Sans down).",
+        "Exits sit where the real path leaves the room: left/right for corridors and roads,",
+        "up/down for holes, stairs and falls, and on the drawn door for facades (library,",
+        "brothers' house, Papyrus's room). In the rooms that Undertale draws",
+        "smaller than the screen, the exit rectangle sits on the art edge, not on the black",
+        "border. A room can have several exits on the same side (`snowdin` town). Every",
+        "transition is bidirectional: the arrival spawn is 74 px inside an edge opening, or",
+        "in front of a drawn door. The player follows the drawn floor to the exit; the walk",
+        "is checked on the analysed collisions (`tools/build_collisions_p3.py --check`).",
+        "",
+        "## Collisions (pass P3)",
+        "",
+        "`data/collisions.gd` holds the blocked rectangles of each room, analysed from the",
+        "room art by `tools/build_collisions_p3.py` (`--check` verifies floor/wall probes,",
+        "free spawn/exit lanes and spawn -> exit walkability; `--write` regenerates the data).",
+        "`Rooms.get_room` serves them as the room blockers.",
         "",
         "## SAVE points",
         "",
@@ -713,7 +828,7 @@ def write_docs(exits, size, saves):
     ]
     for i, rid in enumerate(ORDER):
         W, H = size[rid]
-        ex = "; ".join("%s->%s@%s%d" % (s, t, s, c) for s, c, t, _sp, _lab in exits[rid])
+        ex = "; ".join("%s->%s rect(%d,%d,%d,%d)" % (s, t, rc[0], rc[1], rc[2], rc[3]) for s, c, t, _sp, _lab, rc in exits[rid])
         sv = (" SAVE: " + ", ".join("%s(%d,%d)" % (a, x, y) for a, x, y in saves[rid])) if saves[rid] else ""
         lines.append("%d. `%s` (%dx%d) - exits: %s.%s" % (i + 1, rid, W, H, ex, sv))
     lines += ["", "## Walking route (`WALK_ROUTE`)", "",
