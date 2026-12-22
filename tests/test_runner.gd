@@ -73,6 +73,9 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
+	# Pass P2: random encounters are off by default in the test suite (the P2 test
+	# switches them on for its 30-room simulation and off again afterwards).
+	GameState.encounters_enabled = false
 	_test_save_conflict()
 	await _test_save_conflict_async()
 	_test_game_state()
@@ -101,6 +104,7 @@ func _run_all() -> void:
 	_test_pass15()
 	_test_pass16()
 	_test_pass17()
+	await _test_pass18_p2()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -396,7 +400,10 @@ func _test_data_integrity() -> void:
 		for atk in e.attacks:
 			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter", "flies", "hop", "steps", "roots", "bubbles"], "enemy %s attack %s valid" % [eid, atk])
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
-		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
+		if Roster.SCARED.has(str(eid)):
+			check(str(e.get("zone", "")) != "" and not e.has("helped_id"), "scared roster monster %s has a zone and no story helped_id" % eid)
+		else:
+			check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
 	check(Rooms.ROOM_ORDER.size() == 79, "79 rooms in ROOM_ORDER")
 	check(Rooms.ROOM_ORDER[0] == "ruins_entrance" and Rooms.ROOM_ORDER[78] == "newhome_the_end", "route starts at the Ruins entrance and ends at The End (after the Throne Room)")
 	var wr: Array = WorldRooms.WALK_ROUTE
@@ -1855,7 +1862,7 @@ func _test_pass15() -> void:
 	var hp_i := sc.find("func has_player_save")
 	check(es_i >= 0 and hp_i > es_i and not sc.substr(es_i, hp_i - es_i).contains("_write_json(PLAYER_SAVE_PATH"), "a fresh install does not write a default player save, so the title offers no CONTINUE")
 	var btl := FileAccess.get_file_as_string("res://scripts/battle.gd")
-	check(btl.contains('Vector2(196, 246)') and btl.contains("Vector2(404, 234)"), "enemy name and HP bar sit above the battle box instead of under it")
+	check(btl.contains("396.0 - tag_w") and btl.contains("Vector2(404, 234)") and btl.contains("Vector2(524, 246)"), "enemy name (right-aligned), HP bar and CALM sit above the battle box instead of under it")
 	check(btl.contains("f.get_string_size(trial") and not btl.contains("size * 0.58"), "battle box text wraps on the real measured pixel width")
 	var ow := FileAccess.get_file_as_string("res://scripts/overworld.gd")
 	check(ow.contains("ARROWS / WASD: MOVE (ZQSD too)") and ow.contains("Z / ENTER: TALK, CONFIRM") and ow.contains("X: OPTIONS"), "the first-room help line lists move, talk and options, ZQSD included")
@@ -1892,3 +1899,337 @@ func _test_pass17() -> void:
 	var sp := FileAccess.get_file_as_string("res://scripts/save_panel.gd")
 	check(sp.contains('SaveConflict.update_checkpoint("overworld", GameState.current_room, _pos)'), "a SAVE point sets the respawn point")
 	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+
+
+func _battle_line_fits(fnt: FontFile, b: Node, raw: String) -> bool:
+	var text := raw if raw.begins_with("*") else "* " + raw
+	for sz in [16, 15, 14, 13, 12]:
+		var ls: Array = b._wrap_at(fnt, text, 540.0, sz)
+		if float(ls.size()) * float(sz + 5) <= 112.0:
+			return true
+	return false
+
+
+func _test_pass18_p2() -> void:
+	# ================================================================ pass P2
+	# 1) Scared roster per zone: 25 monsters, original recolored sprites, ACT.
+	GameState.new_run()
+	GameState.encounters_enabled = true
+	var want_zones := {"ruins": 5, "snowdin": 7, "waterfall": 5, "hotland": 4, "core": 4}
+	check(Encounters.ROSTER.size() == 5, "encounters: 5 zones (ruins, snowdin, waterfall, hotland, core)")
+	var total_roster := 0
+	var valid_attacks := ["wobble", "tears", "slash_memory", "flutter", "flies", "hop", "steps", "roots", "bubbles"]
+	var roster_bad: Array = []
+	for z in want_zones.keys():
+		var ids: Array = Encounters.roster(str(z))
+		check(ids.size() == int(want_zones[z]) and Encounters.quota(str(z)) == ids.size(), "zone %s holds the full Undertale roster (%d monsters)" % [str(z), int(want_zones[z])])
+		total_roster += ids.size()
+		for id in ids:
+			var e: Dictionary = Enemies.get_enemy(str(id))
+			if e.is_empty():
+				roster_bad.append(str(id) + ":missing"); continue
+			if str(e.get("zone", "")) != str(z):
+				roster_bad.append(str(id) + ":zone")
+			if not (int(e.get("hp", 0)) >= 24 and int(e.get("hp", 0)) <= 80 and int(e.get("atk", 0)) >= 2 and int(e.get("atk", 0)) <= 6 and int(e.get("xp", 0)) >= 6 and int(e.get("xp", 0)) <= 40):
+				roster_bad.append(str(id) + ":stats")
+			if not (float(e.get("attack_duration", 0.0)) >= 6.0 and float(e.get("attack_duration", 0.0)) <= 9.0):
+				roster_bad.append(str(id) + ":duration")
+			if not (int(e.get("spares_needed", 0)) >= 1 and int(e.get("spares_needed", 0)) <= 3):
+				roster_bad.append(str(id) + ":spares")
+			var atks: Array = e.get("attacks", [])
+			if atks.size() != 2 or not valid_attacks.has(str(atks[0])) or not valid_attacks.has(str(atks[1])) or str(atks[0]) == str(atks[1]):
+				roster_bad.append(str(id) + ":attacks")
+			for k in ["name", "intro", "check", "overwrite_line", "spare_line", "kill_line"]:
+				if str(e.get(k, "")) == "":
+					roster_bad.append(str(id) + ":" + k)
+			if (e.get("talk", []) as Array).size() < 1 or (e.get("attack_lines", []) as Array).size() < 2:
+				roster_bad.append(str(id) + ":lines")
+			var acts: Array = e.get("acts", [])
+			var act_lines: Dictionary = e.get("act_lines", {})
+			if acts.size() < 1:
+				roster_bad.append(str(id) + ":acts")
+			for a in acts:
+				if not act_lines.has(str(a)) or str(act_lines[str(a)]).length() < 20:
+					roster_bad.append(str(id) + ":actline_" + str(a))
+			if not (e.has("sprite") and e.has("sprite2") and str(e.sprite) != str(e.sprite2)):
+				roster_bad.append(str(id) + ":frames")
+			elif not (FileAccess.file_exists(str(e.sprite)) and FileAccess.file_exists(str(e.sprite2))):
+				roster_bad.append(str(id) + ":spritefile")
+			if not str(e.sprite).begins_with("res://assets/battle/enemies/roster/"):
+				roster_bad.append(str(id) + ":spritepath")
+			if int(e.get("scale", 1)) < 1 or int(e.get("scale", 1)) > 2:
+				roster_bad.append(str(id) + ":scale")
+	check(total_roster == 25, "scared roster: 25 monsters in total (%d)" % total_roster)
+	# Every frame must be visible (no empty "blink" frame from the original set) and the two frames must differ.
+	var frames_bad: Array = []
+	for id in Roster.ids():
+		var en2: Dictionary = Enemies.get_enemy(str(id))
+		var imgs: Array = []
+		for key2 in ["sprite", "sprite2"]:
+			var ap := ProjectSettings.globalize_path(str(en2.get(key2, "")))
+			var im2 := Image.load_from_file(ap)
+			if im2 == null:
+				frames_bad.append(str(id) + ":load")
+				imgs.append(null)
+				continue
+			var opaque := 0
+			for yy in range(0, im2.get_height(), 2):
+				for xx in range(0, im2.get_width(), 2):
+					if im2.get_pixel(xx, yy).a > 0.05:
+						opaque += 1
+			if opaque < 20:
+				frames_bad.append(str(id) + ":empty")
+			imgs.append(im2)
+		if imgs[0] != null and imgs[1] != null:
+			if imgs[0].get_size() != imgs[1].get_size() or imgs[0].get_data() == imgs[1].get_data():
+				frames_bad.append(str(id) + ":identical")
+	check(frames_bad.is_empty(), "every scared monster has two non-empty, different frames (no blank blink frame, idle really moves) %s" % str(frames_bad.slice(0, 4)))
+	check(roster_bad.is_empty(), "every scared monster has stats, two original frames, ACT + lines and a valid attack pair %s" % str(roster_bad.slice(0, 6)))
+	var names_seen: Dictionary = {}
+	var dup_name := false
+	for id in Roster.ids():
+		var nm := str(Enemies.get_enemy(str(id)).get("name", ""))
+		if names_seen.has(nm):
+			dup_name = true
+		names_seen[nm] = true
+	check(not dup_name and names_seen.size() == 25, "the 25 scared monsters have 25 distinct names")
+	check(Enemies.get_enemy("froggit_scared").get("name", "") == "FROGGIT" and Enemies.get_enemy("napstablook_scared").get("name", "") == "NABSTABLOOK" and Enemies.get_enemy("dogamy_dogaressa_scared").get("name", "") == "DOGAMY & DOGARESSA", "roster uses the Undertale monster names")
+	# The original Undertale sprites (outside the repo) are recolored, not redrawn:
+	check(FileAccess.file_exists("res://tools/build_roster_p2.py"), "roster sprites come from tools/build_roster_p2.py (recolored originals)")
+	var build_src := FileAccess.get_file_as_string("res://tools/build_roster_p2.py")
+	check(build_src.contains("\"Assets\", \"Battle\", \"Enemies\"") and build_src.contains("spr_froggit_0.png") and build_src.contains("spr_snowdrake_0.png") and build_src.contains("spr_knighthurt_0.png") and build_src.contains("Froggit/spr_froggit_0.png"), "build_roster_p2.py reads the original Undertale battle sprites by zone")
+	check(not build_src.contains("pixellab") or build_src.contains("No new drawing, no Pixellab"), "no Pixellab sprite in the roster")
+	# 2) Rooms: where encounters can and cannot happen.
+	check(Encounters.zone_for_room("ruins_middle_road") == "ruins" and Encounters.zone_for_room("snowdin_forest") == "snowdin" and Encounters.zone_for_room("waterfall_bridge") == "waterfall" and Encounters.zone_for_room("hotland_magma") == "hotland" and Encounters.zone_for_room("core_sages_path") == "core", "walking rooms map to their zone")
+	var quiet_ok := true
+	for q in ["ruins_entrance", "ruins_entry", "ruins_toriel_home", "snowdin_workshop", "snowdin_brothers_int", "waterfall_gerson", "waterfall_music_box", "hotland_lab", "core_lobby", "newhome_gate", "newhome_hallway", "corridor_box", "corridor", "throne", "newhome_the_end"]:
+		if Encounters.zone_for_room(q) != "":
+			quiet_ok = false
+	check(quiet_ok, "no random encounter in story rooms, houses, shops, New Home, Last Corridor or the throne room")
+	var all_rooms_zoned := true
+	for rid in Rooms.ROOM_ORDER:
+		var z := Encounters.zone_for_room(str(rid))
+		if z != "" and (Encounters.roster(z) as Array).is_empty():
+			all_rooms_zoned = false
+	check(all_rooms_zoned, "every room with encounters has a non-empty roster")
+	# 3) Spawn rate steps and the kill counter.
+	GameState.new_run()
+	var rr: Array = []
+	for k in 6:
+		GameState.kills_zones["ruins"] = k
+		rr.append(Encounters.rate_percent("ruins"))
+	check(str(rr) == str([100, 80, 60, 40, 20, 0]), "ruins rate steps: 100, 80, 60, 40, 20, 0 %% (5 kills = quota) %s" % str(rr))
+	var rs: Array = []
+	for k in 8:
+		GameState.kills_zones["snowdin"] = k
+		rs.append(Encounters.rate_percent("snowdin"))
+	check(str(rs) == str([100, 100, 80, 60, 60, 40, 20, 0]), "snowdin rate steps reach 0 %% at the 7-kill quota %s" % str(rs))
+	GameState.kills_zones = {}
+	check(Encounters.rate_percent("hotland") == 100 and Encounters.rate_percent("core") == 100, "no kill = 100 %% in every zone")
+	GameState.kills_zones["core"] = 4
+	check(Encounters.rate_percent("core") == 0 and Encounters.is_cleared("core") and not Encounters.is_cleared("hotland"), "zone quota reached: 0 %% and zone cleared; other zones untouched")
+	check(Encounters.kills_for_step("ruins", 1) == 1 and Encounters.kills_for_step("snowdin", 2) == 3 and Encounters.kills_for_step("snowdin", 5) == 7, "kills_for_step gives the readable thresholds of a zone")
+	# sparing never lowers the rate: add_kill is only called in the kill branch
+	var m_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var kill_i := m_src.find('elif outcome == "kill":')
+	var res_i := m_src.find('GameState.set_flag("pending_battle_result"', kill_i)
+	check(kill_i >= 0 and res_i > kill_i and m_src.substr(kill_i, res_i - kill_i).contains("GameState.add_kill(zone)") and m_src.count("GameState.add_kill(") == 1, "only a kill calls GameState.add_kill; sparing and fleeing never lower the rate")
+	# persistence in the save file
+	GameState.new_run()
+	GameState.add_kill("ruins"); GameState.add_kill("ruins"); GameState.add_kill("snowdin")
+	var sd := GameState.to_save_dict(Vector2(10, 10))
+	check(int(sd.get("kills_total", -1)) == 3 and int(Dictionary(sd.get("kills_zones", {})).get("ruins", 0)) == 2 and int(Dictionary(sd.get("kills_zones", {})).get("snowdin", 0)) == 1, "kill counter (total + per zone) is written in the save dict")
+	GameState.new_run()
+	check(GameState.kills_total == 0 and GameState.kills_in("ruins") == 0 and Encounters.rate_percent("ruins") == 100, "new run resets the kill counter")
+	GameState.apply_save_dict(sd)
+	check(GameState.kills_total == 3 and GameState.kills_in("ruins") == 2 and GameState.kills_in("snowdin") == 1 and Encounters.rate_percent("ruins") == 60, "kill counter is read back from the save (ruins 2 kills = 60 %%)")
+	# no immediate return of the same monster
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 1234
+	var recent: Array = []
+	var repeat_bad := false
+	for i in 60:
+		var eid := Encounters.pick("ruins", rng2, recent)
+		if recent.has(eid):
+			repeat_bad = true
+		recent.append(eid)
+		if recent.size() > Encounters.RECENT:
+			recent.pop_front()
+	check(not repeat_bad, "a monster never comes back before 3 other encounters")
+	GameState.new_run()
+	GameState.note_encounter("ruins_middle_road", "froggit_scared")
+	var blocked_after_1 := GameState.recent_monsters().has("froggit_scared")
+	GameState.tick_encounter_rooms()
+	var blocked_after_2 := GameState.recent_monsters().has("froggit_scared")
+	GameState.tick_encounter_rooms()
+	check(blocked_after_1 and blocked_after_2 and not GameState.recent_monsters().has("froggit_scared"), "a met monster stays away for 2 rooms, then can come back")
+	# 4) Simulation: 30 rooms of walking, 0 kill then all kills.
+	GameState.new_run()
+	GameState.encounters_enabled = true
+	var ow: Node = preload("res://scenes/Overworld.tscn").instantiate()
+	add_child(ow)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hits: Array = []
+	ow.battle_requested.connect(func(e, n): hits.append(e))
+	ow._enc_rng.seed = 424242
+	var cyc := ["ruins_middle_road", "ruins_switch", "ruins_leaf_pile", "ruins_candy", "ruins_rock_1", "ruins_rock_2", "ruins_mousehole"]
+	for i in 30:
+		var rid2: String = cyc[i % cyc.size()]
+		ow.enter_room(rid2, Rooms.get_room(rid2).spawn)
+		ow._enc_grace = 0.0
+		ow.busy = false
+		ow.player.can_move = true
+		ow._enc_left = 0.0
+		for k in 8:
+			ow.debug_enc_walk(150.0)
+			if ow.busy:
+				ow.busy = false
+				ow.player.can_move = true
+				ow._enc_left = 0.0
+		ow._enc_left = 0.0
+	var hits_0: int = hits.size()
+	check(hits_0 > 0, "30 rooms of walking with 0 kill: encounters happen (%d)" % hits_0)
+	var all_from_ruins := true
+	for h in hits:
+		if not (Encounters.roster("ruins") as Array).has(str(h)):
+			all_from_ruins = false
+	check(all_from_ruins, "every encounter of a ruins room is a ruins monster of the scared roster")
+	hits.clear()
+	GameState.kills_zones["ruins"] = 2
+	ow._enc_rng.seed = 424242
+	for i in 30:
+		var rid3: String = cyc[i % cyc.size()]
+		ow.enter_room(rid3, Rooms.get_room(rid3).spawn)
+		ow._enc_grace = 0.0
+		ow.busy = false
+		ow.player.can_move = true
+		ow._enc_left = 0.0
+		for k in 8:
+			ow.debug_enc_walk(150.0)
+			if ow.busy:
+				ow.busy = false
+				ow.player.can_move = true
+				ow._enc_left = 0.0
+	var hits_2: int = hits.size()
+	check(hits_2 > 0 and hits_2 < hits_0, "2 kills in the ruins (60 %%) lower the number of encounters (%d -> %d)" % [hits_0, hits_2])
+	hits.clear()
+	for z in want_zones.keys():
+		while GameState.kills_in(str(z)) < Encounters.quota(str(z)):
+			GameState.add_kill(str(z))
+	ow._enc_rng.seed = 424242
+	for i in 30:
+		var rid4: String = cyc[i % cyc.size()]
+		ow.enter_room(rid4, Rooms.get_room(rid4).spawn)
+		ow._enc_grace = 0.0
+		ow.busy = false
+		ow.player.can_move = true
+		ow._enc_left = 0.0
+		for k in 8:
+			ow.debug_enc_walk(150.0)
+			if ow.busy:
+				ow.busy = false
+				ow.player.can_move = true
+				ow._enc_left = 0.0
+	check(hits.size() == 0, "30 rooms of walking with all kills (quota reached): no encounter at all (%d) %s" % [hits.size(), str(hits.slice(0, 3))])
+	# no encounter on an unsolved puzzle room, none when encounters are disabled
+	GameState.new_run()
+	GameState.encounters_enabled = true
+	hits.clear()
+	var puz_rooms: Array = []
+	for rid5 in Rooms.ROOM_ORDER:
+		var rr5: Dictionary = Rooms.get_room(str(rid5))
+		if rr5.has("puzzle") and Encounters.zone_for_room(str(rid5)) != "":
+			puz_rooms.append(str(rid5))
+	var puz_ok := true
+	for rid6 in puz_rooms.slice(0, 3):
+		var r6: Dictionary = Rooms.get_room(str(rid6))
+		var pflag := str(Dictionary(r6.get("puzzle", {})).get("flag", ""))
+		GameState.flags.erase(pflag)
+		ow.enter_room(str(rid6), r6.spawn)
+		ow._enc_grace = 0.0
+		ow.busy = false
+		ow.player.can_move = true
+		ow._enc_left = 0.0
+		for k in 8:
+			ow.debug_enc_walk(300.0)
+		if hits.size() > 0:
+			puz_ok = false
+	check(puz_ok, "no encounter on a puzzle room while its tray is not solved (%d puzzle rooms checked)" % mini(3, puz_rooms.size()))
+	GameState.encounters_enabled = false
+	ow.enter_room("ruins_middle_road", Rooms.get_room("ruins_middle_road").spawn)
+	ow._enc_grace = 0.0; ow.busy = false; ow._enc_left = 0.0
+	for k in 8:
+		ow.debug_enc_walk(300.0)
+	check(hits.size() == 0, "encounters_enabled = false (walktest, playtest, --no-encounters) spawns nothing")
+	ow.queue_free()
+	await get_tree().process_frame
+	# 5) Battle: layout, static background, animated monster, typewriter, fit.
+	GameState.new_run()
+	GameState.encounters_enabled = false
+	var b: Node = preload("res://scenes/Battle.tscn").instantiate()
+	b.enemy_id = "snowdrake_scared"
+	add_child(b)
+	var bsrc := FileAccess.get_file_as_string("res://scripts/battle.gd")
+	check(not bsrc.contains("int(time * 2.5)") and not bsrc.contains("battlebg_1.png") and bsrc.contains('UiKit.tex("res://assets/battle/ui/battlebg_0.png")'), "monster battle background: one static neutral grid (battlebg_0), never the room decor, never a timed frame")
+	var boss_src := FileAccess.get_file_as_string("res://scripts/boss_frisk.gd")
+	check(not boss_src.contains("int(time * 2.5)") and boss_src.contains('var bg_file := "battlebg_1.png"') and boss_src.contains('bg_file = "garbagebg_0.png"'), "boss arena is static too: two-sided arena (battlebg_1) and junk pile in phase 3")
+	await _wait(0.08)
+	check(b.enemy_frames.size() == 2 and b.intro_t < b.INTRO_TIME, "monster enters with a summon animation (2 original frames, intro timer)")
+	var f0: int = int(b.anim_t * b.ANIM_FPS) % 2
+	b.anim_t += 1.0 / b.ANIM_FPS + 0.01
+	var f1: int = int(b.anim_t * b.ANIM_FPS) % 2
+	check(f0 != f1, "monster idle swaps its frames (animated in battle, not a still image)")
+	var th_b: float = minf(float(b.enemy_frames[0].get_height()) * int(b.enemy.get("scale", 1)), float(b.MAX_ENEMY_H))
+	check(b.enemy_frames[0] != b.enemy_frames[1] and th_b >= 150.0 and th_b <= 200.0 and bsrc.contains("(MAX_ENEMY_H - h) * 0.5"), "monster drawn at human size (150-200 px), fitted in the zone above the name/HP strip and under the Frisk boss (292 px)")
+	check(b.BOX_FULL == Rect2(32, 250, 576, 140) and b.BOX_FULL.end.y <= b.BUTTON_Y - 20.0 and b.BUTTON_Y + 42.0 <= 480.0, "battle box (576x140) and the four buttons (y 414..456) each keep their band")
+	check(b.BUTTON_X.size() == 4 and b.MENU_LABELS == ["FIGHT", "ACT", "ITEM", "MERCY"], "the four buttons FIGHT / ACT / ITEM / MERCY are aligned in one row")
+	var font_ok := true
+	var fnt := UiKit.font()
+	b.line_text = "* THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG"
+	await get_tree().process_frame
+	await get_tree().process_frame
+	b.type_t = 0.05
+	var part: String = b._visible_line()
+	var typing_now: bool = b._typing()
+	b.type_t = 10.0
+	if not (typing_now and part.length() == 2 and not b._typing() and b._visible_line() == b.line_text):
+		font_ok = false
+	check(font_ok, "box text is typed out (typewriter) and ends complete")
+	check(bsrc.contains("type_t = 999.0") and bsrc.contains("full_since"), "Z finishes the writing, a second Z closes the line; without Z the line closes on its own")
+	check(bsrc.contains('line_text = ""') and bsrc.find('line_text = ""', bsrc.find("func _enemy_turn")) > 0, "the box is cleared while the attack runs")
+	var old_calm_draw := bsrc.contains('is calm." % str(enemy.get("name", ""))')
+	check(not old_calm_draw, "no duplicated '* X is calm.' line over the menu text")
+	var fit_bad: Array = []
+	for id in Roster.ids():
+		var en: Dictionary = Enemies.get_enemy(str(id))
+		var texts: Array = [str(en.get("intro", "")), str(en.get("check", "")), str(en.get("overwrite_line", "")), str(en.get("spare_line", "")), str(en.get("kill_line", ""))]
+		for t0 in en.get("talk", []):
+			texts.append(str(t0))
+		for v in Dictionary(en.get("act_lines", {})).values():
+			texts.append(str(v))
+		for t1 in en.get("attack_lines", []):
+			texts.append(str(t1))
+		for tx in texts:
+			if not _battle_line_fits(fnt, b, str(tx)):
+				fit_bad.append(str(id) + ":" + str(tx))
+	check(fit_bad.is_empty(), "every scared monster line fits the battle box without overflowing %s" % str(fit_bad.slice(0, 2)))
+	var sub_ok := bsrc.contains("first = clampi(sub_index - 2, 0, total - 5)") and not bsrc.contains("for i in mini(lines.size(), 5)")
+	check(sub_ok, "ACT/ITEM submenus scroll so BACK stays reachable and no text line is silently cut")
+	await _wait_until(func(): return b.state == 1, 6.0)
+	check(b.state == 1, "snowdrake_scared battle reaches MENU with the typewriter")
+	check(b.enemy_max_hp == 40 and b.enemy_calmed == false, "scared monster loads its HP (40) and is not calm at the start")
+	# MERCY > Spare still frees a calmed scared monster (same flow as the others).
+	b.enemy_calmed = true
+	await _tap("move_right")
+	await _tap("move_right")
+	await _tap("move_right")
+	await _tap("interact")
+	await _wait(0.25)
+	await _tap("interact")
+	await _wait(0.3)
+	await _wait_until(func(): return b.state == 10, 8.0)
+	check(b.state == 10 and str(b.line_text).contains("spared SNOWDRAKE"), "a calmed scared monster is spared through MERCY > Spare")
+	b.queue_free()
+	await get_tree().process_frame
+	GameState.encounters_enabled = false

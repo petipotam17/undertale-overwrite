@@ -30,6 +30,9 @@ func _ready() -> void:
 	layer.add_child(glitch_layer)
 
 	var args := OS.get_cmdline_user_args()
+	if args.has("--no-encounters"):
+		# Pass P2: real-key walk driver and tests run without random encounters.
+		GameState.encounters_enabled = false
 	if args.has("--tour"):
 		_run_tour()
 		return
@@ -187,11 +190,24 @@ func _on_battle_finished(result: Dictionary) -> void:
 		Audio.play_sfx("save")
 	elif outcome == "kill":
 		GameState.set_flag("killed_" + str(result.get("enemy", "")), true)
+		# Pass P2: only a kill lowers the spawn rate, in the zone of the monster.
+		var zone := str(enemy.get("zone", ""))
+		if zone != "":
+			GameState.add_kill(zone)
 		SaveConflict.stability_add(-10.0)
 	GameState.set_flag("pending_battle_result", result)
 	var cp: Dictionary = GameState.checkpoint
 	var room := str(cp.get("room", GameState.current_room))
 	var spawn: Vector2 = cp.get("spawn", Vector2(320, 280))
+	# Pass P2: a random encounter (no NPC) puts the player back where he was walking.
+	if str(result.get("npc_id", "")) == "":
+		var ep = GameState.get_flag("enc_pos", null)
+		GameState.flags.erase("enc_pos")
+		if ep is Dictionary and not Dictionary(ep).is_empty():
+			var er := str(Dictionary(ep).get("room", ""))
+			if Rooms.room_exists(er):
+				room = er
+				spawn = Vector2(float(Dictionary(ep).get("x", spawn.x)), float(Dictionary(ep).get("y", spawn.y)))
 	start_overworld(room, spawn)
 
 
@@ -300,6 +316,7 @@ func _shot(name: String) -> void:
 
 ## Automated visual tour: visits every key screen and saves PNG screenshots.
 func _run_tour() -> void:
+	GameState.encounters_enabled = false
 	print("[tour] start")
 	# Keep the window in front so macOS does not throttle rendering (App Nap).
 	DisplayServer.window_move_to_foreground()
@@ -1239,6 +1256,7 @@ func _wt_path(ow: Node, goal: Vector2) -> Array:
 func _run_walktest() -> void:
 	print("[walk] start")
 	GameState.new_run()
+	GameState.encounters_enabled = false
 	for f in ["puzzle_ruins", "puzzle_snowdin", "puzzle_waterfall", "puzzle_hotland"]:
 		GameState.set_flag(f, true)
 	var route: Array = WorldRooms.WALK_ROUTE
@@ -1409,6 +1427,7 @@ func _run_walktest() -> void:
 
 
 func _run_playtest() -> void:
+	GameState.encounters_enabled = false
 	if OS.get_cmdline_user_args().has("--pt-boss"):
 		GameState.new_run()
 		await _pt_boss()

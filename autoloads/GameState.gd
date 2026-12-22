@@ -31,6 +31,16 @@ var time_running := false
 var deaths := 0
 var boss_phase := 1
 var ending := ""
+## Pass P2: random encounters. kills_total is the global kill counter (all
+## zones), kills_zones the count per zone. Both are persisted in the save file
+## and drive the spawn rate (see Encounters and docs/ENCOUNTERS.md).
+var kills_total := 0
+var kills_zones: Dictionary = {}
+## Monsters met recently: [{"id": String, "rooms": int}] - a monster cannot come
+## back before this many rooms and before Encounters.RECENT other encounters.
+var enc_recent: Array = []
+## Random encounters can be switched off (walktest, playtest tour, --no-encounters).
+var encounters_enabled := true
 ## Where the game restarts after a death.
 ## {"mode": "overworld", "room": String, "spawn": Vector2, "boss_phase": int}
 var checkpoint: Dictionary = {}
@@ -65,6 +75,9 @@ func new_run() -> void:
 	deaths = 0
 	boss_phase = 1
 	ending = ""
+	kills_total = 0
+	kills_zones = {}
+	enc_recent = []
 	checkpoint = _default_checkpoint()
 	SaveConflict.reset_for_new_game()
 	SaveConflict.sync_from_state(Vector2(320, 92))
@@ -95,6 +108,9 @@ func to_save_dict(pos: Vector2 = Vector2.ZERO) -> Dictionary:
 			"boss_phase": int(checkpoint.get("boss_phase", 1)),
 		},
 		"ending": ending,
+		"kills_total": kills_total,
+		"kills_zones": kills_zones.duplicate(true),
+		"enc_recent": enc_recent.duplicate(true),
 	}
 
 
@@ -113,6 +129,9 @@ func apply_save_dict(d: Dictionary) -> void:
 	play_time = float(d.get("play_time", 0.0))
 	deaths = int(d.get("deaths", 0))
 	ending = str(d.get("ending", ""))
+	kills_total = int(d.get("kills_total", 0))
+	kills_zones = Dictionary(d.get("kills_zones", {})).duplicate(true)
+	enc_recent = Array(d.get("enc_recent", [])).duplicate(true)
 	var cp: Dictionary = d.get("checkpoint", {})
 	var sp = cp.get("spawn", [320.0, 92.0])
 	var spawn := Vector2(float(sp[0]), float(sp[1])) if sp is Array and sp.size() >= 2 else Vector2(320, 92)
@@ -192,6 +211,43 @@ func use_item(index: int) -> Dictionary:
 	var healed := heal(heal_amount)
 	state_changed.emit()
 	return {"ok": true, "item": item_name, "healed": healed}
+
+
+## Pass P2: one monster killed in `zone`. Only kills lower the spawn rate;
+## sparing never calls this. The global counter is kills_total.
+func add_kill(zone: String) -> void:
+	kills_total += 1
+	kills_zones[zone] = int(kills_zones.get(zone, 0)) + 1
+	state_changed.emit()
+
+
+func kills_in(zone: String) -> int:
+	return int(kills_zones.get(zone, 0))
+
+
+## Remember the monster met in `room_id` so it does not come back right away.
+func note_encounter(room_id: String, enemy_id: String) -> void:
+	enc_recent.append({"id": enemy_id, "rooms": 2})
+	while enc_recent.size() > Encounters.RECENT:
+		enc_recent.pop_front()
+
+
+## Called when a new room is entered: old monsters become available again.
+func tick_encounter_rooms() -> void:
+	var kept: Array = []
+	for e in enc_recent:
+		var d: Dictionary = e
+		d["rooms"] = int(d.get("rooms", 0)) - 1
+		if int(d["rooms"]) > 0:
+			kept.append(d)
+	enc_recent = kept
+
+
+func recent_monsters() -> Array:
+	var ids: Array = []
+	for e in enc_recent:
+		ids.append(str(Dictionary(e).get("id", "")))
+	return ids
 
 
 func has_helped(id: String) -> bool:

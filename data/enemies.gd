@@ -142,10 +142,21 @@ const ENEMIES := {
 
 
 static func get_enemy(id: String) -> Dictionary:
+	# Pass P2: the random-encounter roster (scared monsters) lives in data/roster.gd.
+	if Roster.SCARED.has(id):
+		return Roster.get_scared(id)
 	if not ENEMIES.has(id):
 		return {}
 	return ENEMIES[id].duplicate(true)
 
 
 static func enemy_ids() -> Array:
-	return ENEMIES.keys()
+	var ids: Array = ENEMIES.keys()
+	for k in Roster.SCARED.keys():
+		if not ids.has(k):
+			ids.append(k)
+	return ids
+
+
+static func roster_ids() -> Array:
+	return Roster.ids()

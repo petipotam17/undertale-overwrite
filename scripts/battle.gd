@@ -15,6 +15,11 @@ const MENU_TEXTURES := [
 	["spr_itembt_0.png", "spr_itembt_1.png"],
 	["spr_sparebt_0.png", "spr_sparebt_1.png"],
 ]
+## Pass P2: monster animation and box text (typewriter) settings.
+const ANIM_FPS := 3.0      # idle frame swap (2 frames, like the Frisk boss limbs)
+const TYPE_SPEED := 42.0   # characters per second in the battle box
+const INTRO_TIME := 0.45   # summon animation (slide in + fade)
+const MAX_ENEMY_H := 200   # monster zone height: fits above the name/HP strip (Frisk boss is 292 px)
 
 enum State { INTRO, MENU, ACT_SUB, ITEM_SUB, MERCY_SUB, FIGHT_AIM, ATTACK_ANIM, RESULT, ENEMY_TALK, ENEMY_ATTACK, WIN, LOSE }
 
@@ -28,6 +33,12 @@ var enemy_resolve := 0
 var spares_needed := 2
 var enemy_sprite_tex: Texture2D
 var enemy_sprite2_tex: Texture2D
+## Pass P2: the idle frames of this monster (original / recolored sprites).
+var enemy_frames: Array = []
+var anim_t := 0.0
+var intro_t := 0.0
+var type_t := 0.0
+var _shown_src := ""
 var enemy_flash := 0.0
 var enemy_shake := 0.0
 
@@ -75,6 +86,9 @@ func _ready() -> void:
 	enemy_max_hp = enemy_hp
 	enemy_sprite_tex = UiKit.tex(str(enemy.get("sprite", "")))
 	enemy_sprite2_tex = UiKit.tex(str(enemy.get("sprite2", "")))
+	for t in [enemy_sprite_tex, enemy_sprite2_tex]:
+		if t != null and not enemy_frames.has(t):
+			enemy_frames.append(t)
 	line_text = str(enemy.get("intro", "* Something blocks the way."))
 	Audio.play_sfx("encounter")
 	Glitch.pulse(0.5, 0.5)
@@ -111,12 +125,37 @@ func _wait(seconds: float) -> void:
 
 
 func _wait_confirm(seconds: float, allow_confirm: bool = true) -> void:
+	# Pass P2: the text is written out (typewriter), then Z finishes the writing,
+	# a second Z closes the line; without Z the line closes on its own.
 	var t := 0.0
-	while t < seconds:
+	var total := seconds + float(line_text.length()) / TYPE_SPEED
+	var full_since := -1.0
+	while t < total:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		if allow_confirm and Input.is_action_just_pressed("interact"):
-			break
+		if _typing():
+			full_since = -1.0
+		elif full_since < 0.0:
+			full_since = t
+		if not allow_confirm or not Input.is_action_just_pressed("interact"):
+			continue
+		if _typing():
+			type_t = 999.0
+			continue
+		if full_since >= 0.0 and t - full_since < 0.12:
+			continue
+		break
+
+
+func _typing() -> bool:
+	return int(type_t * TYPE_SPEED) < line_text.length()
+
+
+func _visible_line() -> String:
+	var n := int(type_t * TYPE_SPEED)
+	if n >= line_text.length():
+		return line_text
+	return line_text.substr(0, maxi(0, n))
 
 
 # ------------------------------------------------------------- player turn
@@ -384,6 +423,8 @@ func _enemy_turn() -> void:
 	line_text = "* " + al
 	attack_count += 1
 	await _wait_confirm(1.35)
+	# Pass P2: the box is empty while the soul dodges (the line was read).
+	line_text = ""
 
 	# Attack phase.
 	state = State.ENEMY_ATTACK
@@ -724,6 +765,14 @@ func _finish(outcome: String) -> void:
 func _process(delta: float) -> void:
 	time += delta
 	state_time += delta
+	# Pass P2: summon animation, idle animation and box typewriter.
+	intro_t += delta
+	anim_t += delta
+	if line_text != _shown_src:
+		_shown_src = line_text
+		type_t = 0.0
+	else:
+		type_t += delta
 	if invuln > 0.0:
 		invuln = maxf(0.0, invuln - delta)
 	if enemy_flash > 0.0:
@@ -751,43 +800,57 @@ func _draw() -> void:
 	if shake_screen > 0.0:
 		shake = Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)) * (shake_screen / 0.25)
 	draw_rect(Rect2(0, 0, 640, 480), Color(0, 0, 0))
-	# Animated battle background grid.
-	var bg_frame := "battlebg_0.png" if int(time * 2.5) % 2 == 0 else "battlebg_1.png"
-	var bgt := UiKit.tex("res://assets/battle/ui/" + bg_frame)
+	# Pass P2: the battle background is STATIC. For normal monsters it is the
+	# simple neutral box grid (battlebg_0), never the room decor, never an
+	# animated frame: the same image on every frame. (Bosses use their own
+	# two-sided arena in boss_frisk.gd, static too.)
+	var bgt := UiKit.tex("res://assets/battle/ui/battlebg_0.png")
 	if bgt != null:
 		draw_texture_rect(bgt, Rect2(0, 0, 640, 480), false, Color(1, 1, 1, 0.55))
 	# Hurt vignette
 	if hurt_flash > 0.0:
 		draw_rect(Rect2(0, 0, 640, 480), Color(1.0, 0, 0, 0.12 * (hurt_flash / 0.25)))
-	# Enemy sprite.
-	var et := enemy_sprite_tex
-	if enemy_sprite2_tex != null and int(time * 3.0) % 2 == 0:
-		et = enemy_sprite2_tex
-	if et != null:
+	# Enemy sprite: original frames (summon animation, then animated idle).
+	if not enemy_frames.is_empty():
+		# Human size on screen: integer scale (same 2x pixel step as the Frisk
+		# boss, whose limbs are drawn x2), never taller than the boss.
+		var k: int = maxi(1, int(enemy.get("scale", 1)))
+		var frame_i: int = int(anim_t * ANIM_FPS) % enemy_frames.size()
+		var et: Texture2D = enemy_frames[frame_i]
 		var es := et.get_size()
-		# The original Undertale battle sprites are already on the 2x game grid:
-		# draw them 1:1 so one art pixel stays one 2x2 screen pixel.
-		var w := es.x
-		var h := es.y
-		if h > 220.0:
-			var k := floorf(220.0 / h)
-			w = es.x * k
-			h = es.y * k
-		w = maxf(1.0, roundf(w))
-		h = maxf(1.0, roundf(h))
+		var w := es.x * k
+		var h := es.y * k
+		if h > MAX_ENEMY_H:
+			# Same human size for all: fit the sprite in the zone above the name strip.
+			var fit := float(MAX_ENEMY_H) / h
+			w *= fit
+			h = float(MAX_ENEMY_H)
+		# Summon animation: slides up from below the box while fading in.
+		var grow := clampf(intro_t / INTRO_TIME, 0.0, 1.0)
+		var ease_g := 1.0 - (1.0 - grow) * (1.0 - grow)
+		var intro_dy := (1.0 - ease_g) * 46.0
 		var ex := 320.0 - w * 0.5 + (rng.randf_range(-5, 5) if enemy_shake > 0.0 else 0.0) + shake.x
-		var ey := 34.0 + (216.0 - h) * 0.5 + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
-		var bob := sin(time * 2.6) * 3.0
-		draw_circle(Vector2(320.0 + shake.x, ey + h - 4.0), w * 0.32, Color(0, 0, 0, 0.35))
-		var mod := Color(1, 1, 1)
+		var ey := 24.0 + (MAX_ENEMY_H - h) * 0.5 + intro_dy + (rng.randf_range(-3, 3) if enemy_shake > 0.0 else 0.0) + shake.y
+		# Idle: frame swap + small bob; a one-frame monster trembles instead.
+		var bob := sin(time * 2.6) * 3.0 * ease_g
+		var tremble := 0.0
+		if enemy_frames.size() == 1:
+			tremble = sin(time * 11.0) * 1.5 * ease_g
+			bob = sin(time * 5.0) * 2.0 * ease_g
+		draw_circle(Vector2(320.0 + shake.x, ey + h - 4.0), w * 0.32, Color(0, 0, 0, 0.35 * ease_g))
+		var mod := Color(1, 1, 1, 0.15 + 0.85 * ease_g)
 		if enemy_flash > 0.0:
 			mod = Color(1.0, 0.4, 0.4, 0.75)
 		if enemy_calmed:
 			mod = Color(0.75, 0.95, 1.0, 0.92)
-		draw_texture_rect(et, Rect2(ex, ey + bob, w, h), false, mod)
-		# Enemy name + HP bar under the sprite, just above the battle box.
-		# Kept just above the battle box (top edge y = 250) so the box never covers it.
-		UiKit.draw_text(self, Vector2(196, 246), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
+		draw_texture_rect(et, Rect2(roundf(ex + tremble), roundf(ey + bob), w, h), false, mod)
+		# Enemy name + HP bar just above the battle box (top edge y = 250) so
+		# the box never covers them; the name is right-aligned on the bar.
+		var tag := "%s  LV ?  HP" % str(enemy.get("name", "???"))
+		var fnt := UiKit.font()
+		var tag_w := fnt.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x if fnt != null else 0.0
+		var tag_x := clampf(396.0 - tag_w, 32.0, 380.0)
+		UiKit.draw_text(self, Vector2(tag_x, 246), tag, 13, UiKit.GREY, false)
 		UiKit.draw_hp_bar(self, Vector2(404, 234), enemy_hp, enemy_max_hp, 110)
 		if enemy_calmed:
 			UiKit.draw_text(self, Vector2(524, 246), "CALM", 12, UiKit.CYAN)
@@ -800,11 +863,11 @@ func _draw() -> void:
 	# Battle box.
 	UiKit.draw_battle_box(self, box, UiKit.WHITE, 4.0)
 
-	# Box text / menus.
-	if line_text != "" and state != State.WIN:
-		_draw_wrapped("* " + line_text if not line_text.begins_with("*") else line_text, box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.WHITE)
-	if state == State.MENU and enemy_calmed:
-		_draw_wrapped("* %s is calm." % str(enemy.get("name", "")), box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.CYAN)
+	# Box text / menus. Pass P2: written out by the typewriter, one single text
+	# (the old extra "* X is calm." line is gone: it overlapped the menu line).
+	var shown := _visible_line()
+	if shown != "" and state != State.WIN:
+		_draw_wrapped(shown if shown.begins_with("*") else "* " + shown, box.position.x + 18, box.position.y + 30, box.size.x - 36, 16, UiKit.WHITE)
 	if state == State.ACT_SUB or state == State.ITEM_SUB or state == State.MERCY_SUB:
 		_draw_submenu()
 	if state == State.FIGHT_AIM:
@@ -817,7 +880,7 @@ func _draw() -> void:
 		draw_rect(Rect2(aim_x - 6, box.position.y + 8, 12, 3), UiKit.YELLOW)
 		draw_rect(Rect2(aim_x - 6, box.end.y - 11, 12, 3), UiKit.YELLOW)
 	if state == State.WIN:
-		_draw_wrapped(line_text if line_text.begins_with("*") else "* " + line_text, box.position.x + 18, box.position.y + 34, box.size.x - 36, 17, UiKit.WHITE)
+		_draw_wrapped(shown if shown.begins_with("*") else "* " + shown, box.position.x + 18, box.position.y + 34, box.size.x - 36, 17, UiKit.WHITE)
 
 	# Bullets.
 	for b in bullets:
@@ -867,14 +930,21 @@ func _draw_submenu() -> void:
 	if sub_items.is_empty():
 		UiKit.draw_text(self, Vector2(x, y), "* (empty)", 16, UiKit.GREY)
 		return
-	for i in mini(sub_items.size(), 5):
+	# Pass P2: a scrolling window of 5 lines so every entry stays reachable
+	# (ITEM can hold 8 items + BACK) and nothing is drawn outside the box.
+	var total := sub_items.size()
+	var first := 0
+	if total > 5:
+		first = clampi(sub_index - 2, 0, total - 5)
+	for j in mini(total, 5):
+		var i := first + j
 		var label := "* " + str(sub_items[i])
 		if sub_title == "ITEM":
 			label += "  x%d" % _count_item(str(sub_items[i]))
 		var col := UiKit.YELLOW if i == sub_index else UiKit.WHITE
-		UiKit.draw_text(self, Vector2(x + 18, y + i * 22), label, 16, col)
+		UiKit.draw_text(self, Vector2(x + 18, y + j * 22), label, 16, col)
 		if i == sub_index:
-			UiKit.draw_heart(self, Vector2(x + 2, y + i * 22 - 6), UiKit.RED, 2)
+			UiKit.draw_heart(self, Vector2(x + 2, y + j * 22 - 6), UiKit.RED, 2)
 	UiKit.draw_text(self, Vector2(box.end.x - 90, box.end.y - 12), "X: BACK", 11, UiKit.DIM)
 
 
@@ -907,10 +977,7 @@ func _draw_bullet(b: Dictionary, shake: Vector2) -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_wrapped(text: String, x: float, y: float, width: float, size: int, color: Color) -> void:
-	var f := UiKit.font()
-	if f == null:
-		return
+func _wrap_at(f: FontFile, text: String, width: float, size: int) -> Array:
 	var words := text.split(" ")
 	var lines: Array = []
 	var cur := ""
@@ -922,7 +989,21 @@ func _draw_wrapped(text: String, x: float, y: float, width: float, size: int, co
 			lines.append(cur)
 			cur = w
 	lines.append(cur)
+	return lines
+
+
+func _draw_wrapped(text: String, x: float, y: float, width: float, size: int, color: Color) -> void:
+	var f := UiKit.font()
+	if f == null:
+		return
+	var lines := _wrap_at(f, text, width, size)
+	# Pass P2: never overflow the box. If the wrapped text is taller than the
+	# box, the font shrinks one step at a time until every line fits, and all
+	# lines are drawn (no silent 5-line cut).
+	while size > 11 and float(lines.size()) * float(size + 5) > 112.0:
+		size -= 1
+		lines = _wrap_at(f, text, width, size)
 	var ly := y
-	for i in mini(lines.size(), 5):
+	for i in lines.size():
 		UiKit.draw_text(self, Vector2(x, ly), str(lines[i]), size, color)
 		ly += size + 5.0

@@ -42,6 +42,13 @@ var _step_cooldown := 0.0
 var _last_step_pos := Vector2.ZERO
 var puzzle_state: Dictionary = {}
 var _gate_msg_cooldown := 0.0
+## Pass P2: random encounters. _enc_left is the walking distance (px) before the
+## next roll, re-rolled after each roll; _enc_grace is the short calm time after
+## a room change; _enc_last is the player position of the previous frame.
+var _enc_rng := RandomNumberGenerator.new()
+var _enc_left := -1.0
+var _enc_grace := 0.0
+var _enc_last := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -181,6 +188,11 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	nearest = {}
 	_gate_msg_cooldown = 0.0
 	hud.set_prompt("")
+	# Pass P2: fresh encounter counter, short calm time, old monsters free again.
+	_enc_left = -1.0
+	_enc_grace = 0.6
+	_enc_last = spawn
+	GameState.tick_encounter_rooms()
 
 	var ch := int(room.chapter)
 	var meta: Dictionary = Story.CHAPTERS.get(ch, {})
@@ -456,6 +468,8 @@ func _process(delta: float) -> void:
 
 	# Soft footsteps while walking (never during battles, dialogs or menus).
 	_update_steps(delta)
+	# Pass P2: random encounters, Undertale-style, after enough walking.
+	_update_encounters(delta)
 
 	# Effects of a just-spared monster (colliders / offsets).
 	_sync_spared_npcs()
@@ -539,6 +553,57 @@ func _update_steps(delta: float) -> void:
 	else:
 		_step_dist = 0.0
 		_last_step_pos = player.position
+
+
+func _update_encounters(delta: float) -> void:
+	# Pass P2: no monster stands in the room; walking triggers them. Nothing in
+	# story rooms, houses, shops or New Home (Encounters.zone_for_room), nor on a
+	# puzzle tray that is still being solved.
+	if not GameState.encounters_enabled:
+		return
+	if _enc_grace > 0.0:
+		_enc_grace = maxf(0.0, _enc_grace - delta)
+		_enc_last = player.position
+		return
+	var zone := Encounters.zone_for_room(room_id)
+	if zone == "" or (not puzzle.is_empty() and not _puzzle_solved()):
+		_enc_left = -1.0
+		_enc_last = player.position
+		return
+	var moved := player.position.distance_to(_enc_last)
+	_enc_last = player.position
+	if moved > 0.5 and moved < 40.0:
+		_enc_advance(moved)
+
+
+func _enc_advance(moved: float) -> void:
+	var zone := Encounters.zone_for_room(room_id)
+	if zone == "" or Encounters.rate(zone) <= 0.0:
+		_enc_left = -1.0
+		return
+	if _enc_left < 0.0:
+		_enc_left = Encounters.next_walk(_enc_rng)
+		return
+	_enc_left -= moved
+	if _enc_left > 0.0:
+		return
+	_enc_left = Encounters.next_walk(_enc_rng)
+	if _enc_rng.randf() >= Encounters.rate(zone):
+		return
+	_start_encounter(zone)
+
+
+func _start_encounter(zone: String) -> void:
+	var enemy_id := Encounters.pick(zone, _enc_rng, GameState.recent_monsters())
+	if enemy_id == "":
+		return
+	GameState.note_encounter(room_id, enemy_id)
+	# Where to put the player back after the battle (same spot, like Undertale).
+	GameState.set_flag("enc_pos", {"room": room_id, "x": player.position.x, "y": player.position.y})
+	busy = true
+	player.can_move = false
+	_enc_left = -1.0
+	battle_requested.emit(enemy_id, "")
 
 
 func _sync_spared_npcs() -> void:
@@ -906,3 +971,8 @@ func debug_check_plates() -> void:
 func debug_rebuild() -> void:
 	_rebuild_colliders()
 	_build_interactables()
+
+
+func debug_enc_walk(px: float) -> void:
+	# Tests: advance the real encounter walk counter by `px` pixels.
+	_enc_advance(px)

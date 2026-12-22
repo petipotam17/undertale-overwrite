@@ -1048,7 +1048,9 @@ func _draw() -> void:
 		shake = Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5)) * (shake_screen / 0.8)
 	# Background.
 	draw_rect(Rect2(0, 0, 640, 480), Color(0, 0, 0))
-	var bg_file := "battlebg_0.png" if int(time * 2.5) % 2 == 0 else "battlebg_1.png"
+	# Pass P2: the boss arena is STATIC too: the two-sided arena (battlebg_1)
+	# for phases 1-2, the junk pile for phase 3. No time-based frame swap.
+	var bg_file := "battlebg_1.png"
 	if phase == 3:
 		bg_file = "garbagebg_0.png"
 	var bgt := UiKit.tex("res://assets/battle/ui/" + bg_file)
