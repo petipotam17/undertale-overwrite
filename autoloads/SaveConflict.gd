@@ -181,7 +181,9 @@ func player_save_summary() -> String:
 	if d.is_empty():
 		return ""
 	var secs := int(float(d.get("play_time", 0.0)))
-	return "LV %d  EXP %d  %d:%02d" % [int(d.get("lv", 1)), int(d.get("xp", 0)), secs / 60, secs % 60]
+	var ch := int(d.get("chapter", 1))
+	var roman := str(Story.CHAPTERS.get(ch, {}).get("roman", str(ch)))
+	return "Ch. %s  LV %d  EXP %d  %d:%02d" % [roman, int(d.get("lv", 1)), int(d.get("xp", 0)), secs / 60, secs % 60]
 
 
 func frisk_stats_line() -> String:

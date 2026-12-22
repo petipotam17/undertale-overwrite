@@ -194,10 +194,10 @@ func _draw_summary() -> void:
 		"Deaths: %d" % GameState.deaths,
 		"Time: %s" % GameState.format_time(),
 	]
-	var y := 248.0
+	var y := 244.0
 	for l in lines:
 		UiKit.draw_text_center(self, Vector2(320, y), str(l), 15, Color(0.9, 0.9, 0.9))
-		y += 20.0
+		y += 19.0
 	UiKit.draw_text_center(self, Vector2(320, 378), "CREDITS", 11, UiKit.YELLOW)
 	UiKit.draw_text_center(self, Vector2(320, 390), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
 	UiKit.draw_text_center(self, Vector2(320, 401), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)

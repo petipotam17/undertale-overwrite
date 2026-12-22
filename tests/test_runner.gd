@@ -97,6 +97,7 @@ func _run_all() -> void:
 	await _test_pass13()
 	await _test_pass14()
 	_test_pass15()
+	_test_pass16()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1518,7 +1519,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.6", "project version is 1.0.6")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "project version is 1.0.7")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1550,7 +1551,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.6"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.7"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1629,11 +1630,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.6", "version is now 1.0.6")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.6"') and presets.contains('application/version="1.0.6"') and presets.contains('application/product_version="1.0.6.0"'), "export presets carry 1.0.6")
+	check(presets.contains('application/short_version="1.0.7"') and presets.contains('application/version="1.0.7"') and presets.contains('application/product_version="1.0.7.0"'), "export presets carry 1.0.7")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.6") and build_readme.contains("v1.0.6"), "build/README.md documents version 1.0.6")
+	check(build_readme.contains("1.0.7") and build_readme.contains("v1.0.7"), "build/README.md documents version 1.0.7")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1789,7 +1790,7 @@ func _test_pass14() -> void:
 	var doc := FileAccess.get_file_as_string("res://docs/MUSIC_ECOUTE.md")
 	check(doc.contains("Square 8-bit") and doc.contains("snare") and doc.contains("glock") and doc.contains("hi14") and doc.contains("hotland") and doc.contains("snowdin"), "MUSIC_ECOUTE.md says what to listen to: square of title, snare vs glock of snowdin, hi14 of hotland")
 	check(doc.contains("_24s.mp3") and doc.contains("0 échantillon écrêté"), "MUSIC_ECOUTE.md lists the excerpts and the no-clipping check")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.6", "version is now 1.0.6")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
 	# Boss checkpoints are retry points: full HP and a 3-item kit are written to the save.
 	var hp_before: int = GameState.hp
 	GameState.hp = 5
@@ -1817,4 +1818,15 @@ func _test_pass15() -> void:
 	check(j.contains("REALITY STABILITY") and j.contains("OVERWRITE") and j.contains("CALM") and j.contains("ERASE") and j.contains("RESET"), "JOUER.md explains stability, ACT OVERWRITE, calm and the two endings")
 	check(j.contains("docs/audio_extraits") and j.contains("title_24s.mp3") and j.contains("snowdin_24s.mp3") and j.contains("hotland_24s.mp3"), "JOUER.md points to the 11 music excerpts and the three priority listens")
 	check(j.contains("ZQSD") and j.contains("SAVE") and j.contains("OPTIONS"), "JOUER.md lists controls, save and options")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.6", "version is now 1.0.6")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
+
+
+func _test_pass16() -> void:
+	# Pass 16: save line shows the chapter, credits spacing, 1.0.7.
+	var sc := FileAccess.get_file_as_string("res://autoloads/SaveConflict.gd")
+	var pi := sc.find("func player_save_summary")
+	var fi := sc.find("func frisk_stats_line")
+	check(pi >= 0 and fi > pi and sc.substr(pi, fi - pi).contains("Ch. %s  LV %d  EXP %d  %d:%02d"), "the title save line shows the chapter with LV, EXP and time")
+	var esrc := FileAccess.get_file_as_string("res://scripts/ending.gd")
+	check(esrc.contains("var y := 244.0") and esrc.contains("y += 19.0") and esrc.contains('"CREDITS", 11, UiKit.YELLOW'), "credits block keeps a clear gap under the stats")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
