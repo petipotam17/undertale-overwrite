@@ -521,4 +521,4 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 - Passe 14 — **écoute** : 11 extraits MP3 24 s sans écrêtage dans `docs/audio_extraits/`
   (`tools/music_extracts.py`) et la planche `docs/MUSIC_ECOUTE.md` (square de title, snare vs
   glock de snowdin, hi14 de hotland).
-- Passe 14 — **build 1.0.5** : release GitHub v1.0.5 (macOS, Linux, Windows), 1925 tests.
+- Passe 14 — **build 1.0.5** : release GitHub v1.0.5 (macOS, Linux, Windows), 1926 tests.

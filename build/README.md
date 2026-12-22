@@ -116,7 +116,7 @@ exclus du paquet).
   écrit PERFECT / GOOD / MISS.
 - Sons : OPTIONS joue un son à l'ouverture et à chaque réglage modifié.
 - Musiques : `title`, `snowdin`, `hotland` re-rendus avec voix square 8-bit et percussion.
-- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1925 tests verts.
+- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1926 tests verts.
 
 ## Passe 13 (1.0.4)
 
@@ -141,4 +141,4 @@ exclus du paquet).
 - Boss ajusté pour rester jouable à la main : reprise de phase avec PV pleins et 3 objets de base ;
   phase 2 moins dense (attaque 7,5 s, mots corrompus toutes 0,55 s, dégâts 2, slashs 0,58 s).
 - Extraits d'écoute 24 s : `docs/MUSIC_ECOUTE.md` et `docs/audio_extraits/`.
-- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1925 tests verts.
+- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1926 tests verts.

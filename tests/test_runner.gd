@@ -1789,3 +1789,11 @@ func _test_pass14() -> void:
 	check(doc.contains("Square 8-bit") and doc.contains("snare") and doc.contains("glock") and doc.contains("hi14") and doc.contains("hotland") and doc.contains("snowdin"), "MUSIC_ECOUTE.md says what to listen to: square of title, snare vs glock of snowdin, hi14 of hotland")
 	check(doc.contains("_24s.mp3") and doc.contains("0 échantillon écrêté"), "MUSIC_ECOUTE.md lists the excerpts and the no-clipping check")
 	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.5", "version is now 1.0.5")
+	# Boss checkpoints are retry points: full HP and a 3-item kit are written to the save.
+	var hp_before: int = GameState.hp
+	GameState.hp = 5
+	GameState.items = ["Monster Candy"]
+	SaveConflict.update_checkpoint("boss", "corridor", Vector2(344, 340), 2)
+	var psv: Dictionary = SaveConflict.player_save
+	check(int(psv.get("hp", 0)) == int(GameState.max_hp) and (psv.get("items", []) as Array).size() == 3, "boss checkpoint save stores full HP and a 3-item retry kit")
+	GameState.hp = hp_before

@@ -2139,7 +2139,7 @@ func _run_varianttest() -> void:
 		await _wait(0.1)
 	await _wait(0.5)
 	await _speed_dialogs(20)
-	FuncCheck.call("boss death -> LOAD restarts the boss at phase 1 with the saved HP", current != null and current.has_method("_do_fight_minigame") and int(current.phase) == 1 and GameState.hp == 9 and GameState.deaths == 1)
+	FuncCheck.call("boss death -> LOAD restarts the boss at phase 1 with full HP from the boss checkpoint", current != null and current.has_method("_do_fight_minigame") and int(current.phase) == 1 and GameState.hp == GameState.max_hp and GameState.deaths == 1)
 	# ============================================================ 5. puzzles: fail then succeed with real input	# ============================================================ 5. puzzles: fail then succeed with real input
 	GameState.new_run()
 	start_overworld("snowdin", Vector2(320, 300))
