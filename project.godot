@@ -7,7 +7,7 @@ config_version=5
 
 config/name="UNDERTALE: OVERWRITE"
 config/description="An Undertale fangame: the After-Neutral timeline, where two people fight for the same save file."
-config/version="1.0.4"
+config/version="1.0.5"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0, 0, 0, 1)

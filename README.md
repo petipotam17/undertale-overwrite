@@ -16,15 +16,15 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.4, aucune installation de Godot requise)
+## Télécharger (build 1.0.5, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.4>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.5>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.4.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.4.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.4.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.5.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.5.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.5.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
@@ -505,3 +505,20 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
 - Passe 13 — **musiques ré-équilibrées** : `title`, `snowdin`, `hotland` à -22,3 / -21,4 /
   -21,3 dB RMS avec 0 écrêtage ; analyse par mesure dans `docs/MUSIC_ANALYSIS.md`.
 - Passe 13 — **build 1.0.4** : release GitHub v1.0.4 (macOS, Linux, Windows), 1911 tests.
+- Passe 14 — **3e dalle et marche réelle des 79 rooms** : la dalle 3 s'active à (320,430) et le
+  dialogue de résolution figeait l'ancien pilote (Z en trop) ; `tools/realwalk.py` lit maintenant
+  l'état `S` de `walk_trace.log` (room, position, dalles, sorties, dialogue, combat, panneaux) et
+  pilote le build macOS au clavier réel de `ruins_entry` à `corridor` : 79 rooms, 78 transitions,
+  0 échec, 79 captures de room et 234 captures de transition (`/tmp/walk13`, copie dans
+  `docs/build/p14_*`). Runes (3 dalles), carillons de Waterfall (pale-cyan-rose), combat de
+  Vegetoid (ACT > OVERWRITE, MERCY > Spare) et clavier CORE 3-1-5 joués aux touches réelles.
+- Passe 14 — **boss Frisk entier en fenêtre** : phases 1, 2 et 3 jouées aux touches réelles
+  jusqu'à la victoire (phase 2 à 148 s, phase 3 à 314 s, victoire ~338 s, 1 perte puis reprise),
+  fin ERASE puis fin RESET (`--start-at ending`) jouées jusqu'au résumé et retour au titre.
+  Corrections : reprise de phase avec PV pleins et 3 objets de base ; phase 2 moins dense
+  (attaque 9,0 → 7,5 s, mots corrompus 0,24 → 0,55 s, dégâts 3 → 2, fenêtre des slashs
+  0,46 → 0,58 s). Le pilote `tools/bossplay.py` lit `boss_trace.log` (`B … bul=…`).
+- Passe 14 — **écoute** : 11 extraits MP3 24 s sans écrêtage dans `docs/audio_extraits/`
+  (`tools/music_extracts.py`) et la planche `docs/MUSIC_ECOUTE.md` (square de title, snare vs
+  glock de snowdin, hi14 de hotland).
+- Passe 14 — **build 1.0.5** : release GitHub v1.0.5 (macOS, Linux, Windows), 1925 tests.

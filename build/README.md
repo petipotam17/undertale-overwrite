@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.4)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.5)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.4.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.4.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.4.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.5.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.5.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.5.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.4>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.5>
 
 ## macOS : premier lancement
 
@@ -74,9 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.4`) et sur l'écran de fin
+- Version affichée en bas à droite de l'écran-titre (`v1.0.5`) et sur l'écran de fin
   (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
-  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.4 (2026)`.
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.5 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.
@@ -105,7 +105,7 @@ exclus du paquet).
 - 3 nouvelles fleurs-écho (Napstablook, sages du CORE, couloir de New Home).
 - 3 événements de zone joués une seule fois par sauvegarde : pont de Waterfall, magma de
   Hotland, apparition de Frisk dans le couloir de New Home (drapeaux `ev_*` dans la sauvegarde).
-- Version 1.0.4 sur le titre, les crédits et `Info.plist`.
+- Version 1.0.5 sur le titre, les crédits et `Info.plist`.
 
 ## Passe 12 (1.0.4)
 
@@ -116,7 +116,7 @@ exclus du paquet).
   écrit PERFECT / GOOD / MISS.
 - Sons : OPTIONS joue un son à l'ouverture et à chaque réglage modifié.
 - Musiques : `title`, `snowdin`, `hotland` re-rendus avec voix square 8-bit et percussion.
-- Version 1.0.4 au titre, dans les crédits, `Info.plist` et les presets.
+- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1925 tests verts.
 
 ## Passe 13 (1.0.4)
 
@@ -129,4 +129,16 @@ exclus du paquet).
   `docs/MUSIC_ANALYSIS.md`.
 - Boss Frisk joué en fenêtre avec touches réelles (tracé `boss_trace.log`) : phase 1, attaques
   reçues, Game Over puis reprise avec HP restauré. Phases 2 et 3 non terminées à la main.
-- Version 1.0.4 partout.
+- Version 1.0.5 partout.
+
+## Passe 14 (1.0.5)
+
+- Marche au clavier réel sur le build macOS de `ruins_entry` à `corridor` : 79 rooms, 78 transitions,
+  0 échec (trace d'état `S` : room, position, dalles, sorties, dialogue, combat). Captures et journal :
+  `docs/build/p14_*.jpg` et `docs/build/p14_walk.log`.
+- Boss Frisk en fenêtre jusqu'à la victoire (phases 1, 2, 3) et les deux fins (ERASE, RESET) ;
+  journaux `docs/build/p14_bossplay.log` et `p14_ending_reset.log`.
+- Boss ajusté pour rester jouable à la main : reprise de phase avec PV pleins et 3 objets de base ;
+  phase 2 moins dense (attaque 7,5 s, mots corrompus toutes 0,55 s, dégâts 2, slashs 0,58 s).
+- Extraits d'écoute 24 s : `docs/MUSIC_ECOUTE.md` et `docs/audio_extraits/`.
+- Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1925 tests verts.

@@ -1,0 +1,212 @@
+[   0.05] window pid=72992 wid=6351 ending=erase
+[   0.11] PHASE 1 reached at 0.1s (hp=20 boss=240)
+[   0.20] phase=1 INTRO boss=240 hp=20 ow=0 atk=0 
+[   2.04] phase=1 INTRO boss=240 hp=20 ow=0 atk=0 
+[   3.70] phase=1 RESULT boss=230 hp=20 ow=1 atk=0 
+[   5.29] phase=1 ENEMY_TALK boss=230 hp=20 ow=1 atk=1 
+[   6.96] phase=1 ENEMY_ATTACK boss=230 hp=20 ow=1 atk=1 
+[   8.50] phase=1 ENEMY_ATTACK boss=230 hp=20 ow=1 atk=1 
+[  10.00] phase=1 ENEMY_ATTACK boss=230 hp=20 ow=1 atk=1 
+[  11.50] phase=1 ENEMY_ATTACK boss=230 hp=20 ow=1 atk=1 
+[  13.04] phase=1 ENEMY_ATTACK boss=230 hp=20 ow=1 atk=1 
+[  14.55] phase=1 ENEMY_ATTACK boss=230 hp=16 ow=1 atk=1 
+[  16.61] phase=1 RESULT boss=220 hp=16 ow=2 atk=1 
+[  18.16] phase=1 ENEMY_TALK boss=220 hp=16 ow=2 atk=2 
+[  19.81] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  21.41] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  22.92] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  24.44] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  25.96] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  27.46] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=2 atk=2 
+[  29.57] phase=1 RESULT boss=210 hp=16 ow=3 atk=2 
+[  31.12] phase=1 ENEMY_TALK boss=210 hp=16 ow=3 atk=3 
+[  32.80] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  34.31] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  35.81] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  37.32] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  38.83] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  40.34] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=3 atk=3 
+[  42.21] phase=1 MERCY_SUB boss=210 hp=16 ow=3 atk=3 
+[  44.46] phase=1 FRISK_ITEM boss=186 hp=16 ow=0 atk=3 
+[  46.84] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=0 atk=4 
+[  48.36] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=0 atk=4 
+[  49.86] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=0 atk=4 
+[  51.38] phase=1 ENEMY_ATTACK boss=220 hp=16 ow=0 atk=4 
+[  52.89] phase=1 ENEMY_ATTACK boss=220 hp=12 ow=0 atk=4 
+[  54.40] phase=1 ENEMY_ATTACK boss=220 hp=12 ow=0 atk=4 
+[  56.23] phase=1 ITEM_SUB boss=220 hp=8 ow=0 atk=4 
+[  57.85] phase=1 ENEMY_TALK boss=220 hp=18 ow=0 atk=5 
+[  59.53] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  61.03] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  62.57] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  64.11] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  65.64] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  67.16] phase=1 ENEMY_ATTACK boss=220 hp=18 ow=0 atk=5 
+[  69.16] phase=1 RESULT boss=210 hp=18 ow=1 atk=5 
+[  70.71] phase=1 ENEMY_TALK boss=210 hp=18 ow=1 atk=6 
+[  72.40] phase=1 ENEMY_ATTACK boss=210 hp=18 ow=1 atk=6 
+[  73.94] phase=1 ENEMY_ATTACK boss=210 hp=18 ow=1 atk=6 
+[  75.45] phase=1 ENEMY_ATTACK boss=210 hp=14 ow=1 atk=6 
+[  76.97] phase=1 ENEMY_ATTACK boss=210 hp=10 ow=1 atk=6 
+[  78.49] phase=1 ENEMY_ATTACK boss=210 hp=10 ow=1 atk=6 
+[  80.03] phase=1 ENEMY_ATTACK boss=210 hp=10 ow=1 atk=6 
+[  81.54] phase=1 ITEM_SUB boss=210 hp=10 ow=1 atk=6 
+[  83.14] phase=1 ENEMY_TALK boss=210 hp=20 ow=1 atk=7 
+[  84.81] phase=1 ENEMY_ATTACK boss=210 hp=20 ow=1 atk=7 
+[  86.32] phase=1 ENEMY_ATTACK boss=210 hp=20 ow=1 atk=7 
+[  87.82] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=1 atk=7 
+[  89.33] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=1 atk=7 
+[  90.84] phase=1 ENEMY_ATTACK boss=210 hp=16 ow=1 atk=7 
+[  92.34] phase=1 ENEMY_ATTACK boss=210 hp=12 ow=1 atk=7 
+[  94.45] phase=1 RESULT boss=200 hp=12 ow=2 atk=7 
+[  96.06] phase=1 ENEMY_TALK boss=200 hp=12 ow=2 atk=8 
+[  97.73] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=8 
+[  99.23] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=8 
+[ 100.74] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=8 
+[ 102.28] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=8 
+[ 103.80] phase=1 ENEMY_ATTACK boss=200 hp=8 ow=2 atk=8 
+[ 105.31] phase=1 ENEMY_ATTACK boss=200 hp=8 ow=2 atk=8 
+[ 106.89] phase=1 ITEM_SUB boss=200 hp=8 ow=2 atk=8 
+[ 108.51] phase=1 ENEMY_TALK boss=200 hp=16 ow=2 atk=9 
+[ 110.19] phase=1 ENEMY_ATTACK boss=200 hp=16 ow=2 atk=9 
+[ 111.69] phase=1 ENEMY_ATTACK boss=200 hp=16 ow=2 atk=9 
+[ 113.20] phase=1 ENEMY_ATTACK boss=200 hp=16 ow=2 atk=9 
+[ 114.73] phase=1 ENEMY_ATTACK boss=200 hp=16 ow=2 atk=9 
+[ 116.24] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=9 
+[ 117.75] phase=1 ENEMY_ATTACK boss=200 hp=12 ow=2 atk=9 
+[ 119.84] phase=1 RESULT boss=190 hp=12 ow=3 atk=9 
+[ 121.38] phase=1 ENEMY_TALK boss=190 hp=12 ow=3 atk=10 
+[ 123.06] phase=1 ENEMY_ATTACK boss=190 hp=12 ow=3 atk=10 
+[ 124.56] phase=1 ENEMY_ATTACK boss=190 hp=12 ow=3 atk=10 
+[ 126.07] phase=1 ENEMY_ATTACK boss=190 hp=12 ow=3 atk=10 
+[ 127.57] phase=1 ENEMY_ATTACK boss=190 hp=8 ow=3 atk=10 
+[ 129.08] phase=1 ENEMY_ATTACK boss=190 hp=4 ow=3 atk=10 
+[ 130.59] phase=1 ENEMY_ATTACK boss=190 hp=4 ow=3 atk=10 
+[ 132.22] phase=1 ITEM_SUB boss=190 hp=4 ow=3 atk=10 
+[ 135.16] phase=1 ENEMY_TALK boss=166 hp=4 ow=0 atk=11 
+[ 136.78] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 138.38] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 139.91] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 141.44] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 142.96] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 144.46] phase=1 ENEMY_ATTACK boss=166 hp=4 ow=0 atk=11 
+[ 146.64] phase=1 RESULT boss=156 hp=4 ow=1 atk=11 
+[ 148.18] PHASE 2 reached at 148.2s (hp=4 boss=156)
+[ 148.29] phase=2 PHASE_TRANSITION boss=156 hp=4 ow=1 atk=11 
+[ 150.14] phase=2 PHASE_TRANSITION boss=160 hp=4 ow=1 atk=11 
+[ 151.98] phase=2 PHASE_TRANSITION boss=160 hp=4 ow=1 atk=11 
+[ 153.89] phase=2 RESULT boss=150 hp=4 ow=2 atk=11 
+[ 155.44] phase=2 ENEMY_TALK boss=150 hp=4 ow=2 atk=12 
+[ 157.11] phase=2 ENEMY_ATTACK boss=150 hp=4 ow=2 atk=12 
+[ 158.62] phase=2 ENEMY_ATTACK boss=150 hp=4 ow=2 atk=12 
+[ 160.13] phase=2 ENEMY_ATTACK boss=150 hp=4 ow=2 atk=12 
+[ 161.64] phase=2 ENEMY_ATTACK boss=150 hp=4 ow=2 atk=12 
+[ 163.16] phase=2 ENEMY_ATTACK boss=150 hp=4 ow=2 atk=12 
+[ 165.08] phase=2 ACT_SUB boss=150 hp=4 ow=2 atk=12 
+[ 167.32] phase=2 ENEMY_TALK boss=140 hp=4 ow=3 atk=13 
+[ 169.00] phase=2 ENEMY_ATTACK boss=140 hp=4 ow=3 atk=13 
+[ 170.51] phase=2 ENEMY_ATTACK boss=140 hp=4 ow=3 atk=13 
+[ 172.05] phase=2 ENEMY_ATTACK boss=140 hp=4 ow=3 atk=13 
+[ 173.57] phase=2 ENEMY_ATTACK boss=140 hp=4 ow=3 atk=13 
+[ 175.08] phase=2 ENEMY_ATTACK boss=140 hp=1 ow=3 atk=13 
+[ 177.38] phase=2 MERCY_SUB boss=140 hp=1 ow=3 atk=13 
+[ 179.58] phase=2 ENEMY_TALK boss=116 hp=1 ow=0 atk=14 
+[ 181.26] phase=2 ENEMY_ATTACK boss=116 hp=1 ow=0 atk=14 
+[ 182.84] phase=2 ENEMY_ATTACK boss=116 hp=1 ow=0 atk=14 
+[ 184.37] phase=2 ENEMY_ATTACK boss=116 hp=1 ow=0 atk=14 
+[ 185.64] LOSE state reached (hp=0 phase=2) lose #1; pressing Z to retry
+[ 190.99] phase=2 INTRO boss=160 hp=20 ow=0 atk=0 
+[ 193.13] phase=2 RESULT boss=150 hp=20 ow=1 atk=0 
+[ 194.73] phase=2 ENEMY_TALK boss=150 hp=20 ow=1 atk=1 
+[ 196.40] phase=2 ENEMY_ATTACK boss=150 hp=20 ow=1 atk=1 
+[ 197.90] phase=2 ENEMY_ATTACK boss=150 hp=20 ow=1 atk=1 
+[ 199.41] phase=2 ENEMY_ATTACK boss=150 hp=20 ow=1 atk=1 
+[ 200.92] phase=2 ENEMY_ATTACK boss=150 hp=20 ow=1 atk=1 
+[ 202.43] phase=2 ENEMY_ATTACK boss=150 hp=20 ow=1 atk=1 
+[ 204.27] phase=2 ACT_SUB boss=150 hp=20 ow=1 atk=1 
+[ 206.49] phase=2 ENEMY_TALK boss=140 hp=20 ow=2 atk=2 
+[ 208.18] phase=2 ENEMY_ATTACK boss=140 hp=20 ow=2 atk=2 
+[ 209.72] phase=2 ENEMY_ATTACK boss=140 hp=20 ow=2 atk=2 
+[ 211.24] phase=2 ENEMY_ATTACK boss=140 hp=20 ow=2 atk=2 
+[ 212.75] phase=2 ENEMY_ATTACK boss=140 hp=20 ow=2 atk=2 
+[ 214.26] phase=2 ENEMY_ATTACK boss=140 hp=20 ow=2 atk=2 
+[ 216.16] phase=2 ACT_SUB boss=140 hp=20 ow=2 atk=2 
+[ 218.47] phase=2 ENEMY_TALK boss=130 hp=20 ow=3 atk=3 
+[ 220.08] phase=2 ENEMY_ATTACK boss=130 hp=20 ow=3 atk=3 
+[ 221.73] phase=2 ENEMY_ATTACK boss=130 hp=20 ow=3 atk=3 
+[ 223.27] phase=2 ENEMY_ATTACK boss=130 hp=20 ow=3 atk=3 
+[ 224.78] phase=2 ENEMY_ATTACK boss=130 hp=17 ow=3 atk=3 
+[ 226.29] phase=2 ENEMY_ATTACK boss=130 hp=14 ow=3 atk=3 
+[ 228.46] phase=2 MERCY_SUB boss=130 hp=14 ow=3 atk=3 
+[ 230.74] phase=2 FRISK_ITEM boss=106 hp=14 ow=0 atk=3 
+[ 233.15] phase=2 ENEMY_ATTACK boss=126 hp=14 ow=0 atk=4 
+[ 234.67] phase=2 ENEMY_ATTACK boss=126 hp=14 ow=0 atk=4 
+[ 236.17] phase=2 ENEMY_ATTACK boss=126 hp=14 ow=0 atk=4 
+[ 237.69] phase=2 ENEMY_ATTACK boss=126 hp=14 ow=0 atk=4 
+[ 239.19] phase=2 ENEMY_ATTACK boss=126 hp=14 ow=0 atk=4 
+[ 240.86] phase=2 MENU boss=126 hp=14 ow=0 atk=4 
+[ 243.65] phase=2 ENEMY_TALK boss=116 hp=14 ow=1 atk=5 
+[ 245.33] phase=2 ENEMY_ATTACK boss=116 hp=14 ow=1 atk=5 
+[ 246.84] phase=2 ENEMY_ATTACK boss=116 hp=14 ow=1 atk=5 
+[ 248.36] phase=2 ENEMY_ATTACK boss=116 hp=11 ow=1 atk=5 
+[ 249.87] phase=2 ENEMY_ATTACK boss=116 hp=11 ow=1 atk=5 
+[ 251.41] phase=2 ENEMY_ATTACK boss=116 hp=8 ow=1 atk=5 
+[ 253.37] phase=2 ITEM_SUB boss=116 hp=8 ow=1 atk=5 
+[ 254.98] phase=2 ENEMY_TALK boss=116 hp=18 ow=1 atk=6 
+[ 256.65] phase=2 ENEMY_ATTACK boss=116 hp=18 ow=1 atk=6 
+[ 258.16] phase=2 ENEMY_ATTACK boss=116 hp=15 ow=1 atk=6 
+[ 259.66] phase=2 ENEMY_ATTACK boss=116 hp=12 ow=1 atk=6 
+[ 261.16] phase=2 ENEMY_ATTACK boss=116 hp=12 ow=1 atk=6 
+[ 262.67] phase=2 ENEMY_ATTACK boss=116 hp=12 ow=1 atk=6 
+[ 264.19] phase=2 MENU boss=116 hp=12 ow=1 atk=6 
+[ 266.88] phase=2 ENEMY_TALK boss=106 hp=12 ow=2 atk=7 
+[ 268.55] phase=2 ENEMY_ATTACK boss=106 hp=12 ow=2 atk=7 
+[ 270.17] phase=2 ENEMY_ATTACK boss=106 hp=12 ow=2 atk=7 
+[ 271.72] phase=2 ENEMY_ATTACK boss=106 hp=12 ow=2 atk=7 
+[ 273.22] phase=2 ENEMY_ATTACK boss=106 hp=9 ow=2 atk=7 
+[ 274.73] phase=2 ENEMY_ATTACK boss=106 hp=6 ow=2 atk=7 
+[ 276.65] phase=2 ITEM_SUB boss=106 hp=6 ow=2 atk=7 
+[ 278.26] phase=2 ENEMY_TALK boss=106 hp=16 ow=2 atk=8 
+[ 279.93] phase=2 ENEMY_ATTACK boss=106 hp=16 ow=2 atk=8 
+[ 281.43] phase=2 ENEMY_ATTACK boss=106 hp=16 ow=2 atk=8 
+[ 282.94] phase=2 ENEMY_ATTACK boss=106 hp=16 ow=2 atk=8 
+[ 284.46] phase=2 ENEMY_ATTACK boss=106 hp=16 ow=2 atk=8 
+[ 285.96] phase=2 ENEMY_ATTACK boss=106 hp=16 ow=2 atk=8 
+[ 287.91] phase=2 ACT_SUB boss=106 hp=16 ow=2 atk=8 
+[ 290.17] phase=2 ENEMY_TALK boss=96 hp=16 ow=3 atk=9 
+[ 291.85] phase=2 ENEMY_ATTACK boss=96 hp=16 ow=3 atk=9 
+[ 293.37] phase=2 ENEMY_ATTACK boss=96 hp=13 ow=3 atk=9 
+[ 294.87] phase=2 ENEMY_ATTACK boss=96 hp=10 ow=3 atk=9 
+[ 296.38] phase=2 ENEMY_ATTACK boss=96 hp=10 ow=3 atk=9 
+[ 297.89] phase=2 ENEMY_ATTACK boss=96 hp=7 ow=3 atk=9 
+[ 300.02] phase=2 ITEM_SUB boss=96 hp=7 ow=3 atk=9 
+[ 301.65] phase=2 ENEMY_TALK boss=96 hp=15 ow=3 atk=10 
+[ 303.33] phase=2 ENEMY_ATTACK boss=96 hp=15 ow=3 atk=10 
+[ 304.87] phase=2 ENEMY_ATTACK boss=96 hp=15 ow=3 atk=10 
+[ 306.41] phase=2 ENEMY_ATTACK boss=96 hp=12 ow=3 atk=10 
+[ 307.95] phase=2 ENEMY_ATTACK boss=96 hp=12 ow=3 atk=10 
+[ 309.49] phase=2 ENEMY_ATTACK boss=96 hp=9 ow=3 atk=10 
+[ 311.49] phase=2 ITEM_SUB boss=96 hp=9 ow=3 atk=10 
+[ 314.53] PHASE 3 reached at 314.5s (hp=9 boss=72)
+[ 314.64] phase=3 PHASE_TRANSITION boss=72 hp=9 ow=0 atk=10 
+[ 316.44] phase=3 PHASE_TRANSITION boss=80 hp=9 ow=0 atk=10 
+[ 318.29] phase=3 PHASE_TRANSITION boss=80 hp=9 ow=0 atk=10 
+[ 320.09] phase=3 PHASE_TRANSITION boss=80 hp=9 ow=0 atk=10 
+[ 321.78] phase=3 PHASE3 boss=80 hp=9 ow=0 atk=10 p3t=1.1 rw=0 det=8
+[ 323.46] phase=3 PHASE3 boss=80 hp=5 ow=0 atk=10 p3t=2.8 rw=0 det=21
+[ 325.09] phase=3 PHASE3 boss=80 hp=5 ow=0 atk=10 p3t=4.4 rw=7 det=33
+[ 326.74] phase=3 PHASE3 boss=80 hp=1 ow=0 atk=10 p3t=6.0 rw=40 det=45
+[ 328.38] phase=3 PHASE3 boss=80 hp=1 ow=0 atk=10 p3t=7.7 rw=66 det=58
+[ 330.01] phase=3 PHASE3 boss=80 hp=1 ow=0 atk=10 p3t=9.3 rw=96 det=70
+[ 334.54] phase=3 VICTORY boss=80 hp=1 ow=0 atk=10 
+[ 338.06] boss result: ending lose_count=1 phase_times={1: 0.10734796524047852, 2: 148.1785089969635, 3: 314.5277760028839}
+[ 338.06] ending scene reached: estage=choice
+[ 338.57] choice screen: selected=0 -> confirming erase
+[ 346.98] summary reached: estage=summary
+[ 350.96] after summary: S={'room': 'Title', 'x': '-1', 'y': '-1', 'dlg': '0', 'battle': '0', 'plates': '', 'exits': ''}
+[ 350.96] ending ok=True
+[ 350.96] RESULT ending ending=erase ok=True
+'dlg': '0', 'battle': '0', 'plates': '', 'exits': ''}
+[ 350.96] ending ok=True
+[ 350.96] RESULT ending ending=erase ok=True
+bossplay rc=0

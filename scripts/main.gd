@@ -2262,3 +2262,70 @@ func _dump_rooms() -> void:
 	f.close()
 	print("[dump] rooms written ", out.order.size())
 	get_tree().quit()
+
+
+var _st_t := 0.0
+
+func _process(delta: float) -> void:
+	# With `-- --trace-rooms`, write one state line (room, position, plates, exits,
+	# dialog, battle) every 0.12 s for the real-key walking driver.
+	if not (OS.get_cmdline_user_args().has("--trace-rooms") or OS.get_cmdline_args().has("--trace-rooms")):
+		return
+	_st_t -= delta
+	if _st_t > 0.0:
+		return
+	_st_t = 0.12
+	var rid := "?"
+	var x := -1
+	var y := -1
+	var dlg := 1 if Dialog.active else 0
+	var battle := 0
+	var plates := ""
+	var exits := ""
+	var extra := ""
+	if current != null:
+		if current.get("room_id") != null:
+			rid = str(current.get("room_id"))
+			var bz = current.get("busy")
+			var op = current.get("options")
+			var sp2 = current.get("save_panel")
+			var tr = current.get("transitioning")
+			var pz0 = current.get("puzzle_state")
+			extra = " busy=%d opt=%d save=%d tr=%d key=%d" % [1 if bz == true else 0, 1 if (op != null and op.get("open") == true) else 0, 1 if (sp2 != null and sp2.get("is_open") == true) else 0, 1 if tr == true else 0, 1 if (pz0 is Dictionary and pz0.get("active") == true) else 0]
+			if pz0 is Dictionary and pz0.get("active") == true:
+				var kc := int(pz0.get("cursor", 0))
+				var kd := ""
+				for dv in pz0.get("digits", []):
+					kd += str(int(dv))
+				extra += " kc=%d kd=%s" % [kc, kd]
+			var pl = current.get("player")
+			if pl != null:
+				x = int(round(pl.position.x)); y = int(round(pl.position.y))
+			var pz = current.get("puzzle_state")
+			if pz is Dictionary and pz.has("on"):
+				for v in pz["on"]:
+					plates += "1" if bool(v) else "0"
+			var rm = current.get("room")
+			if rm is Dictionary:
+				for e in rm.get("exits", []):
+					var g := str(e.get("gate", ""))
+					exits += "1" if (g == "" or GameState.get_flag(g, false)) else "0"
+		elif current.has_method("_do_fight_minigame") or current.has_method("_phase3_loop"):
+			rid = "boss" if current.has_method("_phase3_loop") else "battle"
+			battle = 1
+			dlg = 0
+			var bsub = current.get("sub_items")
+			extra = " bst=%d bmenu=%d bsub=%d bnsub=%d" % [int(current.get("state")) if current.get("state") != null else -1, int(current.get("menu_index")) if current.get("menu_index") != null else 0, int(current.get("sub_index")) if current.get("sub_index") != null else 0, (bsub as Array).size() if bsub is Array else 0]
+		else:
+			rid = str(current.name)
+			var stg = current.get("stage")
+			if stg != null:
+				var sel = current.get("selected")
+				extra = " estage=%s esel=%d" % [str(stg), int(sel) if sel != null else 0]
+	var tf := FileAccess.open("user://walk_trace.log", FileAccess.READ_WRITE)
+	if tf == null:
+		tf = FileAccess.open("user://walk_trace.log", FileAccess.WRITE)
+	if tf != null:
+		tf.seek_end()
+		tf.store_line("S room=%s x=%d y=%d dlg=%d battle=%d plates=%s exits=%s%s" % [rid, x, y, dlg, battle, plates, exits, extra])
+		tf.close()

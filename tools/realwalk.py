@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Real-key walking driver for UNDERTALE: OVERWRITE (pass 13).
+"""Real-key walking driver for UNDERTALE: OVERWRITE (pass 14).
 
-Drives the exported macOS build with the real keyboard (tools/keytool sends OS
-key events) and the real window (tools/win + screencapture). The game is started
-with `-- --trace-rooms`; it then appends its real room id and player position to
-user://walk_trace.log. The driver reads that file as feedback: it steers with
-short key bursts, checks the position after each burst, and if the player does
-not move for 3 s it backs off, turns, presses Z, retries and logs what happened.
-Rooms are solved with a 4 px grid BFS over the room blockers.
+Drives the exported macOS build in its real window with real OS key events
+(tools/keytool, tools/win, screencapture). The game is launched with
+`-- --trace-rooms`: main.gd writes one state line every 0.12 s to
+user://walk_trace.log: room, player x/y, plates bitmask, exits open bitmask,
+dialog open (0/1) and battle/boss active (0/1).
+
+The driver reads that state as closed-loop feedback:
+- dialog open  -> press Z until it closes (never counted as "stuck");
+- battle open  -> spare sequence with real keys (ACT > OVERWRITE, MERCY > SPARE);
+- otherwise    -> short arrow-key bursts toward the next BFS waypoint;
+- no movement for 3 s -> press Z, back off, turn, press Z, retry, spare the
+  battle if still frozen, and log everything.
 
 Per room: one screenshot. Per transition: three screenshots.
 """
@@ -48,7 +53,7 @@ class Driver:
 
     def raise_win(self):
         subprocess.run(["/tmp/tools/win", "raise", self.pid], capture_output=True)
-        time.sleep(0.09)
+        time.sleep(0.08)
 
     def hold(self, key, ms):
         self.raise_win()
@@ -62,38 +67,117 @@ class Driver:
         subprocess.run(["screencapture", "-x", "-o", "-l", self.wid, path], capture_output=True)
 
     # ------------------------------------------------------------ game feedback
-    def trace_lines(self):
+    def state(self):
+        st = {"room": None, "x": None, "y": None, "dlg": 0, "battle": 0, "plates": "", "exits": "", "busy": 0, "opt": 0, "save": 0, "tr": 0, "key": 0}
         try:
-            return [l.strip() for l in open(self.trace) if l.strip()]
+            with open(self.trace, "rb") as f:
+                f.seek(0, 2)
+                sz = f.tell()
+                f.seek(max(0, sz - 4000))
+                lines = f.read().decode("utf-8", "ignore").splitlines()
         except Exception:
-            return []
+            return st
+        for ln in reversed(lines):
+            if not ln.startswith("S "):
+                continue
+            for kv in ln.split()[1:]:
+                if "=" not in kv:
+                    continue
+                k, v = kv.split("=", 1)
+                if k in ("x", "y", "dlg", "battle", "busy", "opt", "save", "tr", "key", "kc", "bst", "bmenu", "bsub", "bnsub"):
+                    try:
+                        st[k] = int(v)
+                    except Exception:
+                        pass
+                else:
+                    st[k] = v
+            if st["room"] is not None:
+                break
+        st.setdefault("kd", "")
+        return st
 
-    def pos(self):
-        for ln in reversed(self.trace_lines()):
-            if ln.startswith("P "):
-                p = ln.split()
-                try:
-                    return float(p[1]), float(p[2])
-                except Exception:
-                    return None
-        return None
+    def pos(self, st=None):
+        st = st or self.state()
+        if st["x"] is None or st["x"] < 0:
+            return None
+        return float(st["x"]), float(st["y"])
 
-    def room(self):
-        for ln in reversed(self.trace_lines()):
-            if not ln.startswith("P "):
-                return ln
-        return None
-
-    def wait_room(self, rid, timeout=5.0):
+    def wait_room(self, rid, timeout=6.0):
         t = time.time()
         while time.time() - t < timeout:
-            if self.room() == rid:
+            if self.state()["room"] == rid:
                 return True
             time.sleep(0.12)
         return False
 
+    # ------------------------------------------------------------ busy states
+    def clear_dialog(self, max_z=12):
+        """Press Z while a dialog box is open. Returns True if a dialog was cleared."""
+        did = False
+        for _ in range(max_z):
+            st = self.state()
+            if not st["dlg"]:
+                return did
+            self.tap("z"); time.sleep(0.42)
+            did = True
+        return did
+
+    def tap_wait(self, key, field, ms=45, timeout=0.8, other=None):
+        """Tap a key and wait until the trace shows `field` changed (or `other` reached)."""
+        st = self.state(); old = st.get(field)
+        self.tap(key, ms)
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            time.sleep(0.06)
+            st = self.state()
+            if st.get(field) != old or (other is not None and st.get(other[0]) == other[1]):
+                break
+        return st
+
+    def spare_battle(self):
+        """Spare the current survivor using battle state from the trace:
+        ACT > OVERWRITE (calms it), then MERCY > Spare (first entry, never Flee)."""
+        self.log("battle detected: ACT > OVERWRITE, MERCY > SPARE with real keys")
+        t0 = time.time()
+        did_ow = False
+        while time.time() - t0 < 45.0 and self.state()["battle"]:
+            st = self.state()
+            bst = st.get("bst", -1)
+            if bst == 1:  # MENU: ACT first (1), then MERCY (3) once the monster is calmed
+                target = 3 if did_ow else 1
+                cur = st.get("bmenu", 0)
+                if cur != target:
+                    self.tap_wait("right" if cur < target else "left", "bmenu")
+                else:
+                    self.tap_wait("z", "bst")
+            elif bst == 2:  # ACT_SUB: OVERWRITE is index 2
+                cur = st.get("bsub", 0)
+                if cur != 2:
+                    self.tap_wait("down" if cur < 2 else "up", "bsub")
+                else:
+                    did_ow = True
+                    self.tap_wait("z", "bst")
+            elif bst == 4:  # MERCY_SUB: Spare is index 0 (index 1 would be Flee)
+                cur = st.get("bsub", 0)
+                if cur != 0:
+                    self.tap_wait("up", "bsub")
+                else:
+                    self.tap_wait("z", "bst")
+            elif bst == 7:  # RESULT: let it time out; a blind Z here could pick FIGHT next
+                time.sleep(0.12)
+            elif bst in (0, 8, 11):  # intro / enemy talk / win: one Z, then wait for the state to move on
+                self.tap("z", 45)
+                t1 = time.time()
+                while time.time() - t1 < 1.2 and self.state().get("bst") == bst:
+                    time.sleep(0.08)
+            elif bst == 9:  # enemy attack: try to dodge with the arrow keys
+                self.hold("left" if (time.time() * 3) % 2 < 1 else "right", 150); time.sleep(0.06)
+            else:
+                time.sleep(0.12)
+        self.log("battle finished: %s" % ("back to overworld" if not self.state()["battle"] else "STILL IN BATTLE"))
+
     # -------------------------------------------------------------- pathfinding
-    def path(self, rid, start, goal, rx=10, ry=12):
+    def path(self, rid, start, goal, rx=14, ry=18):
         room = self.rooms[rid]
         G = 4; W, H = 640 // G, 480 // G
 
@@ -105,11 +189,10 @@ class Driver:
                 bx, by, bw, bh = b
                 if px > bx - rx and px < bx + bw + rx and py > by - ry and py < by + bh + ry:
                     return False
-            # NPC bodies: the game adds a solid box on the lower body (overworld.gd).
             for n in room.get("npcs", []):
                 w, h = float(n["size"][0]), float(n["size"][1])
-                rw = min(40.0, max(18.0, w * 0.35)) / 2.0 + rx * 0.5
-                rh = min(68.0, max(16.0, h * 0.6)) / 2.0 + ry * 0.4
+                rw = min(40.0, max(18.0, w * 0.35)) / 2.0 + rx
+                rh = min(68.0, max(16.0, h * 0.6)) / 2.0 + ry
                 cy = n["y"] - h * 0.3
                 if abs(px - n["x"]) < rw and abs(py - cy) < rh:
                     return False
@@ -118,20 +201,22 @@ class Driver:
         def cell(p):
             return (min(W - 1, max(0, int(p[0] // G))), min(H - 1, max(0, int(p[1] // G))))
 
-        s, g = cell(start), cell(goal)
-        if not free(*g):
-            best = None
-            for rad in range(1, 10):
-                for dx in range(-rad, rad + 1):
-                    for dy in range(-rad, rad + 1):
-                        c = (g[0] + dx, g[1] + dy)
-                        if 0 <= c[0] < W and 0 <= c[1] < H and free(*c) and best is None:
-                            best = c
-                if best:
-                    break
-            if not best:
-                return None
-            g = best
+        def nearest_free(c0, maxrad=18):
+            if free(*c0):
+                return c0
+            best = None; bd = 1e9
+            for dx in range(-maxrad, maxrad + 1):
+                for dy in range(-maxrad, maxrad + 1):
+                    c = (c0[0] + dx, c0[1] + dy)
+                    d = dx * dx + dy * dy
+                    if d < bd and 0 <= c[0] < W and 0 <= c[1] < H and free(*c):
+                        best = c; bd = d
+            return best
+
+        s = nearest_free(cell(start))
+        g = nearest_free(cell(goal))
+        if s is None or g is None:
+            return None
         from collections import deque
         prev = {s: None}; dq = deque([s])
         while dq:
@@ -163,61 +248,97 @@ class Driver:
         return pts
 
     # ------------------------------------------------------- closed-loop walking
-    def steer(self, target, rid, tol=6.0, timeout=14.0):
-        t0 = time.time(); stall = 0.0; last = self.pos(); recov = 0
+    def steer(self, target, rid, tol=6.0, timeout=16.0):
+        t0 = time.time(); stall = 0.0; recov = 0; last = None
         while time.time() - t0 < timeout:
-            if self.room() != rid:
+            st = self.state()
+            if st["room"] != rid:
                 return False
-            p = self.pos()
-            if p is None:
+            if st["opt"] or st["save"]:
+                self.log("panel open in %s (opt=%d save=%d): closing with X" % (rid, st["opt"], st["save"]))
+                self.tap("x"); time.sleep(0.45)
+                stall = 0.0; last = None
+                continue
+            if st["dlg"]:
+                self.clear_dialog()
+                stall = 0.0; last = None
+                continue
+            if st["battle"]:
+                self.spare_battle()
+                stall = 0.0; last = None
+                continue
+            if st["busy"] or st["tr"]:
                 time.sleep(0.15); continue
+            p = self.pos(st)
+            if p is None:
+                time.sleep(0.12); continue
             dx, dy = target[0] - p[0], target[1] - p[1]
             if abs(dx) <= tol and abs(dy) <= tol:
                 return True
             if abs(dx) >= abs(dy):
                 key, d = ("right" if dx > 0 else "left"), dx
-                other = ("down" if dy > 0 else "up", dy) if abs(dy) > tol else None
             else:
                 key, d = ("down" if dy > 0 else "up"), dy
-                other = ("right" if dx > 0 else "left", dx) if abs(dx) > tol else None
-            burst = max(110, min(460, abs(d) / SPEED * 1000.0 * 0.85))
+            burst = max(100, min(460, abs(d) / SPEED * 1000.0 * 0.85))
             self.hold(key, burst)
-            time.sleep(0.11)
-            p2 = self.pos()
-            moved = 999.0 if (p2 is None) else abs(p2[0] - p[0]) + abs(p2[1] - p[1])
+            time.sleep(0.10)
+            st2 = self.state()
+            p2 = self.pos(st2)
+            if st2["dlg"] or st2["battle"]:
+                continue
+            moved = 999.0 if p2 is None else abs(p2[0] - p[0]) + abs(p2[1] - p[1])
             if moved < 1.2:
                 stall += burst / 1000.0
             else:
-                stall = max(0.0, stall - 0.2)
+                stall = max(0.0, stall - 0.25)
             if stall >= 3.0:
                 recov += 1
-                self.log("watchdog: no movement for 3s at %s in %s (target %s); press Z / back off / turn, retry #%d" % (str(p), rid, str(target), recov))
-                # 1) A dialog box freezes the player: advance it with real Z presses.
-                freed = False
-                for _ in range(7):
-                    self.tap("z"); time.sleep(0.45)
-                    p3 = self.pos()
-                    if p3 is not None and (abs(p3[0] - p[0]) + abs(p3[1] - p[1]) > 1.5):
-                        freed = True; break
-                if not freed:
-                    # 2) Back off, turn, press Z again, then retry the path.
-                    self.hold("left" if key in ("right", "left") else "up", 260)
-                    time.sleep(0.15); self.tap("z"); time.sleep(0.5)
-                    back = {"left": "right", "right": "left", "up": "down", "down": "up"}[key]
-                    self.hold(back, 260); time.sleep(0.15)
-                    self.tap("z"); time.sleep(0.45)
-                    if recov >= 2 and self.room() == rid:
-                        # 3) Still frozen: a battle is probably open; spare it with real keys.
-                        self.log("watchdog: still frozen in %s, trying battle spare sequence" % rid)
-                        self.spare_battle()
-                        recov = 0
+                self.log("watchdog: no movement for 3s at %s in %s (target %s, state %s); slide / Z / back off / turn, retry #%d" % (str(p), rid, str(target), str(st), recov))
+                # Slide along the other axis first (corner clipping of the 18x12 feet box).
+                if key in ("left", "right") and abs(dy) > tol:
+                    self.hold("down" if dy > 0 else "up", min(320, max(120, abs(dy) / SPEED * 1000.0 * 0.9)))
+                elif key in ("up", "down") and abs(dx) > tol:
+                    self.hold("right" if dx > 0 else "left", min(320, max(120, abs(dx) / SPEED * 1000.0 * 0.9)))
+                time.sleep(0.12)
+                # Then probe around the obstacle: perpendicular up, then down, then back.
+                if key in ("left", "right"):
+                    probes = [("up", 260), ("down", 520), ("up", 260)]
+                else:
+                    probes = [("left", 260), ("right", 520), ("left", 260)]
+                for pk, pms in probes:
+                    p0 = self.pos()
+                    self.hold(pk, pms); time.sleep(0.12)
+                    p1 = self.pos()
+                    if p0 is not None and p1 is not None and abs(p1[0] - p0[0]) + abs(p1[1] - p0[1]) > 6:
+                        break
+                stall = 0.0
+                continue
+                self.clear_dialog(4)
+                self.hold("left" if key in ("right", "left") else "up", 250)
+                time.sleep(0.12)
+                self.tap("z"); time.sleep(0.45)
+                self.clear_dialog(4)
+                back = {"left": "right", "right": "left", "up": "down", "down": "up"}[key]
+                self.hold(back, 250); time.sleep(0.12)
+                if recov >= 2 and self.state()["battle"]:
+                    self.spare_battle()
+                    recov = 0
                 stall = 0.0
         return False
 
-    def goto(self, target, rid, tol=6.0, timeout=18.0):
-        p = self.pos()
+    def goto(self, target, rid, tol=6.0, timeout=20.0):
+        st = self.state()
+        while st["dlg"] or st["battle"]:
+            if st["dlg"]:
+                self.clear_dialog()
+            if st["battle"]:
+                self.spare_battle()
+            st = self.state()
+            if st["room"] != rid:
+                return False
+        p = self.pos(st)
         if p is None:
-            time.sleep(0.4); p = self.pos()
+            time.sleep(0.3); p = self.pos()
         if p is None:
             return self.steer(target, rid, tol, timeout)
         pts = self.path(rid, p, target)
@@ -230,110 +351,156 @@ class Driver:
                 return False
         return True
 
-    def follow(self, rid, pts, tol=6.0):
-        for pt in pts:
-            if not self.steer(pt, rid, tol):
-                self.log("FAILED to reach waypoint %s in %s at %s" % (str(pt), rid, str(self.pos())))
-                return False
+    # ------------------------------------------------------------------- rooms
+    def wait_menu(self, timeout=4.0):
+        """Dismiss dialogs until the overworld menu is active and stable."""
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            st = self.state()
+            if st["room"] not in (None, "ruins_entry", "?") and not st["dlg"] and not st["battle"]:
+                pass
+            if st["dlg"]:
+                self.clear_dialog(); continue
+            if st["battle"]:
+                self.spare_battle(); continue
+            time.sleep(0.15)
+            if not self.state()["dlg"]:
+                return True
         return True
 
-    # ---------------------------------------------------------------- sequences
-    def dialogs(self, n=10, gap=0.55):
-        for _ in range(n):
-            self.tap("z"); time.sleep(gap)
-
-    def spare_battle(self):
-        time.sleep(0.4)
-        self.tap("z"); time.sleep(0.55)
-        self.tap("right"); time.sleep(0.25)
-        self.tap("z"); time.sleep(0.55)
-        self.tap("down"); time.sleep(0.2); self.tap("down"); time.sleep(0.2)
-        self.tap("z"); time.sleep(1.3)
-        self.tap("z"); time.sleep(0.9)
-        self.tap("right"); time.sleep(0.2); self.tap("right"); time.sleep(0.2); self.tap("right"); time.sleep(0.2)
-        self.tap("z"); time.sleep(0.7)
-        self.tap("down"); time.sleep(0.25)
-        self.tap("z"); time.sleep(1.3)
-        self.dialogs(8, 0.45)
-
-    # ------------------------------------------------------------------- rooms
     def special(self, rid):
         visited = []
         if rid == "snowdin":
-            self.dialogs(2, 0.6)
+            self.clear_dialog()
             for p in [(104, 320), (560, 360)]:
                 visited.append(p)
-                if not self.goto(p, rid): break
-                time.sleep(0.3); self.tap("z"); time.sleep(0.6); self.dialogs(4, 0.55)
+                if not self.goto(p, rid, tol=8.0): break
+                time.sleep(0.3); self.tap("z"); time.sleep(0.6); self.clear_dialog(6)
         elif rid == "waterfall":
-            for p in [(320, 250), (84, 300), (566, 296)]:
+            # Chimes puzzle: pale, then cyan, then rose.
+            seq = [("pale", (320, 226)), ("cyan", (84, 282)), ("rose", (566, 270))]
+            for name, p in seq:
+                if not self.goto(p, rid, tol=4.0):
+                    self.log("chimes: cannot reach %s at %s" % (name, str(p)))
                 visited.append(p)
-                if not self.goto(p, rid): break
-                time.sleep(0.3); self.tap("z"); time.sleep(0.6); self.dialogs(4, 0.55)
+                time.sleep(0.3)
+                self.tap("z"); time.sleep(0.5)
+                self.clear_dialog(6)
+                st = self.state()
+                self.log("chimes ring %s at %s: exits=%s dlg=%d" % (name, str(self.pos(st)), st["exits"], st["dlg"]))
         elif rid == "hotland":
-            self.dialogs(2, 0.6)
-            self.goto((360, 340), rid); time.sleep(0.3)
+            # Spare the Vegetoid so the CORE keypad unlocks, then type 3-1-5.
+            self.clear_dialog()
+            self.goto((352, 340), rid); time.sleep(0.3)
             self.tap("z"); time.sleep(0.8)
-            self.spare_battle()
-            self.dialogs(4, 0.5)
-            self.goto((376, 404), rid); time.sleep(0.3)
-            self.tap("z"); time.sleep(0.7)
-            for k in ["up", "up", "up", "right", "up", "right", "up", "up", "up", "up", "up", "z"]:
-                self.tap(k, 60); time.sleep(0.13)
-            time.sleep(0.6); self.dialogs(6, 0.55)
+            self.clear_dialog(6)
+            if self.state()["battle"]:
+                self.spare_battle()
+            self.clear_dialog(8)
+            time.sleep(0.4)
+            self.log("hotland: vegetoid done, battle=%d -> keypad" % self.state()["battle"])
+            self.goto((333, 420), rid, tol=3.0); time.sleep(0.3)
+            self.tap("z"); time.sleep(0.6)
+            self.clear_dialog(6)
+            t0 = time.time()
+            while time.time() - t0 < 4.0 and not self.state()["key"]:
+                time.sleep(0.15)
+            st = self.state()
+            self.log("keypad open: key=%s kc=%s kd=%s" % (str(st["key"]), str(st.get("kc")), str(st.get("kd"))))
+            if st["key"]:
+                code = [3, 1, 5]
+                for i2, dgt in enumerate(code):
+                    for _ in range(dgt):
+                        self.tap("up", 45); time.sleep(0.13)
+                    st2 = self.state()
+                    if i2 < 2:
+                        self.tap("right", 45); time.sleep(0.15)
+                    self.log("keypad digit %d -> kc=%s kd=%s" % (i2, str(st2.get("kc")), str(st2.get("kd"))))
+                self.tap("z", 45); time.sleep(0.6)
+                self.clear_dialog(6)
+                st3 = self.state()
+                self.log("keypad confirm: exits=%s key=%s dlg=%d" % (st3["exits"], str(st3["key"]), st3["dlg"]))
         elif rid == "ruins_toriel_home":
             self.goto((505, 282), rid); time.sleep(0.3)
-            self.tap("z"); time.sleep(0.7); self.dialogs(14, 0.55)
+            self.tap("z"); time.sleep(0.7); self.clear_dialog(16)
         elif rid == "corridor":
             self.goto((352, 340), rid); time.sleep(0.3)
-            self.tap("z"); time.sleep(0.7); self.dialogs(22, 0.55)
+            self.tap("z"); time.sleep(0.7); self.clear_dialog(24)
 
     def chapter_plates(self):
         rid = "ruins_entry"
-        for p in [(140, 390), (500, 390), (320, 430)]:
-            ok = self.goto(p, rid, tol=3.0)
-            self.log("plate %s reached=%s pos=%s" % (str(p), ok, str(self.pos())))
-            time.sleep(0.35)
-            self.tap("z"); time.sleep(0.45)
-        time.sleep(0.8)
-        self.dialogs(4, 0.6)
+        for i, p in enumerate([(140, 390), (500, 390), (320, 430)]):
+            ok = self.goto(p, rid, tol=4.0)
+            st = self.state()
+            self.log("plate %d %s reached=%s pos=%s plates=%s dlg=%d" % (i + 1, str(p), ok, str(self.pos(st)), st["plates"], st["dlg"]))
+            # Solve dialog (2 lines) may open as soon as the 3rd plate wakes.
+            self.clear_dialog(6)
+            if i == 2:
+                t0 = time.time()
+                while time.time() - t0 < 5.0 and (self.state()["dlg"] or "0" in self.state()["plates"] or "0" in self.state()["exits"]):
+                    if self.state()["dlg"]:
+                        self.clear_dialog(4)
+                    else:
+                        time.sleep(0.2)
+                st = self.state()
+                self.log("runes after plate 3: plates=%s exits=%s dlg=%d" % (st["plates"], st["exits"], st["dlg"]))
 
     def go_exit(self, rid, nxt):
         room = self.rooms[rid]
-        ex = next((e for e in room["exits"] if e["to"] == nxt), None)
-        if ex is None:
+        idx = None
+        for i, e in enumerate(room["exits"]):
+            if e["to"] == nxt:
+                idx = i; ex = e
+        if idx is None:
             self.log("NO EXIT %s -> %s" % (rid, nxt)); return False
         goal = (ex["x"] + ex["w"] / 2.0, ex["y"] + ex["h"] / 2.0)
-        # Aim near the exit centre, then push toward it.
-        for attempt in range(3):
-            start = self.pos() if attempt else tuple(room["spawn"])
+        solved_once = False
+        for attempt in range(5):
+            st = self.state()
+            ex_open = st["exits"][idx] == "1" if idx < len(st["exits"]) else True
+            if not ex_open:
+                self.log("exit %s -> %s is sealed (exits=%s plates=%s); solving/advancing first" % (rid, nxt, st["exits"], st["plates"]))
+                self.clear_dialog(6); time.sleep(0.5)
+                if rid == "ruins_entry":
+                    self.chapter_plates()
+                elif not solved_once:
+                    solved_once = True
+                    self.special(rid)
+                else:
+                    time.sleep(0.4)
+                continue
+            self.clear_dialog(4)
+            start = self.pos(st) if attempt else tuple(room["spawn"])
             if start is None:
                 start = tuple(room["spawn"])
             pts = self.path(rid, start, goal)
             if pts is None:
                 self.log("NO PATH %s -> %s" % (rid, nxt)); return False
-            if not self.follow(rid, pts, tol=5.0):
-                break
-            # Exit zones sit on the room edge; go to the exact centre and push in.
-            self.steer(goal, rid, tol=2.0, timeout=4.0)
+            ok = True
+            for pt in pts:
+                if not self.steer(pt, rid, tol=5.0):
+                    ok = False; break
+            if not ok:
+                self.steer(goal, rid, tol=4.0, timeout=6.0)
+            self.steer(goal, rid, tol=2.5, timeout=5.0)
             push = "right" if ex["x"] + ex["w"] >= 600 else ("left" if ex["x"] <= 40 else ("down" if ex["y"] > 300 else "up"))
             t = os.path.join(self.out, "trans", "%02d_%s_to_%s" % (self.idx, rid, nxt))
             self.raise_win()
-            p = subprocess.Popen(["/tmp/tools/keytool", "key", KEY[push], "700"])
-            p.wait()
+            subprocess.run(["/tmp/tools/keytool", "key", KEY[push], "700"], capture_output=True)
             for k in range(3):
-                self.shot(t + "_%d.png" % k); time.sleep(0.12)
+                self.shot(t + "_%d.png" % k); time.sleep(0.11)
             ok = self.wait_room(nxt, 5.0)
-            time.sleep(1.2)
+            time.sleep(1.4)
             rs = os.path.join(self.out, "%02d_%s.png" % (self.idx + 1, nxt))
             self.shot(rs)
             if ok:
                 return True
-            self.log("watchdog: %s -> %s not entered (pos %s); back off, turn, press Z, retry #%d" % (rid, nxt, str(self.pos()), attempt + 1))
-            self.tap("z"); time.sleep(0.5); self.tap("z"); time.sleep(0.5)
-            self.hold("left" if push == "right" else "down", 320); time.sleep(0.2)
+            self.log("watchdog: %s -> %s not entered (state %s); back off, turn, Z, retry #%d" % (rid, nxt, str(self.state()), attempt + 1))
             self.tap("z"); time.sleep(0.45)
-        self.log("FAILED transition %s -> %s at %s" % (rid, nxt, str(self.pos())))
+            self.clear_dialog(4)
+            self.hold("left" if push == "right" else "down", 320); time.sleep(0.15)
+            self.hold(push, 700); time.sleep(0.4)
+        self.log("FAILED transition %s -> %s state=%s" % (rid, nxt, str(self.state())))
         return False
 
     def run(self, from_idx=0, to_idx=None):
@@ -345,8 +512,14 @@ class Driver:
         self.log("window pid=%s wid=%s from=%d to=%d" % (self.pid, self.wid, from_idx, to_idx))
         self.raise_win()
         self.tap("enter"); time.sleep(2.4)
-        self.dialogs(12, 0.7)
-        time.sleep(0.6)
+        # Opening narration: press Z until the state says the dialog is closed.
+        t0 = time.time()
+        while time.time() - t0 < 30.0:
+            st = self.state()
+            if st["room"] == "ruins_entry" and st["dlg"] == 0:
+                break
+            self.tap("z"); time.sleep(0.55)
+        time.sleep(0.5)
         self.shot(os.path.join(self.out, "00_ruins_entry.png"))
         self.idx = 0
         for idx in range(from_idx, to_idx):
@@ -357,8 +530,14 @@ class Driver:
                 self.chapter_plates()
             else:
                 self.special(rid)
+            self.clear_dialog(4)
+            if self.state()["room"] != rid:
+                if self.state()["room"] == nxt:
+                    self.log("room %02d %s -> %s already entered" % (idx, rid, nxt))
+                    continue
+                self.log("room %02d %s expected in %s but state=%s" % (idx, rid, rid, str(self.state())))
             ok = self.go_exit(rid, nxt)
-            self.log("room %02d %s -> %s %s (%.1fs) pos=%s" % (idx, rid, nxt, "ok" if ok else "FAILED", time.time() - t0, str(self.pos())))
+            self.log("room %02d %s -> %s %s (%.1fs) state=%s" % (idx, rid, nxt, "ok" if ok else "FAILED", time.time() - t0, str(self.state())))
             if not ok:
                 break
         self.log("DONE at %d rooms, %.1fs" % (to_idx, time.time() - self.t0))

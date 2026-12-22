@@ -1,0 +1,12 @@
+[   0.05] window pid=73814 wid=6375 ending=reset
+[   0.12] boss result: ending lose_count=0 phase_times={}
+[   0.12] ending scene reached: estage=choice
+[   0.67] choice screen: selected=1 -> confirming reset
+[   7.95] summary reached: estage=summary
+[  11.96] after summary: S={'room': 'Title', 'x': '-1', 'y': '-1', 'dlg': '0', 'battle': '0', 'plates': '', 'exits': ''}
+[  11.96] ending ok=True
+[  11.96] RESULT ending ending=reset ok=True
+g': '0', 'battle': '0', 'plates': '', 'exits': ''}
+[  11.96] ending ok=True
+[  11.96] RESULT ending ending=reset ok=True
+bossplay rc=0

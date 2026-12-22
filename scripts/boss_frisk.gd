@@ -492,7 +492,7 @@ func _enemy_turn() -> void:
 			"FRISK is looking for something. A button. LOAD.",
 		]
 		line_text = "* " + lines2[attack_count % lines2.size()]
-		attack_duration = 9.0
+		attack_duration = 7.5
 		if attack_count == 0 or ui_cracks == 0:
 			ui_offsets = [rng.randf_range(-34, 34), rng.randf_range(-34, 34), rng.randf_range(-34, 34), rng.randf_range(-34, 34)]
 		ui_cracks = mini(10, ui_cracks + 2)
@@ -785,7 +785,7 @@ func _update_attack(delta: float) -> void:
 				spawn_timer = 1.05
 			else:
 				_spawn_corrupt_text()
-				spawn_timer = 0.24
+				spawn_timer = 0.55
 			wave_index += 1
 
 	var i := bullets.size() - 1
@@ -829,13 +829,13 @@ func _spawn_boss_slash() -> void:
 		x = clampf(soul_pos.x + (58.0 if soul_pos.x < 320.0 else -58.0), box.position.x + 40, box.end.x - 40)
 	_spawn_p3_bullet({"pos": Vector2(x, box.position.y + box.size.y * 0.5), "vel": Vector2.ZERO,
 		"size": Vector2(22, box.size.y * 0.5), "color": Color(1, 0.15, 0.15), "kind": "warn",
-		"life": 0.46, "max_life": 0.46, "dmg": 4})
+		"life": 0.58, "max_life": 0.58, "dmg": 4})
 	# Second cut slightly offset for a slash arc feeling.
 	var x2 := clampf(x + (34.0 if rng.randf() < 0.5 else -34.0), box.position.x + 40, box.end.x - 40)
 	if absf(x2 - soul_pos.x) > 50.0:
 		_spawn_p3_bullet({"pos": Vector2(x2, box.position.y + box.size.y * 0.5), "vel": Vector2.ZERO,
 			"size": Vector2(12, box.size.y * 0.5), "color": Color(1, 0.15, 0.15), "kind": "warn",
-			"life": 0.62, "max_life": 0.62, "dmg": 3})
+			"life": 0.74, "max_life": 0.74, "dmg": 3})
 
 
 func _spawn_boss_knife_rain() -> void:
@@ -873,20 +873,41 @@ func _hurt(dmg: int) -> void:
 # ================================================================ PROCESS
 
 var _btrace_t := 0.0
+var _b_state_last := -1
+var _b_state_t := 0.0
 
 func _trace_boss(delta: float) -> void:
-	# With `-- --trace-rooms`, write phase / HP for the real-key boss play log.
+	# With `-- --trace-rooms`, write one boss state line every 0.10 s for the
+	# real-key boss driver: phase, state, HP, meters, soul positions, nearest
+	# bullet, menu/sub-menu indices, time spent in the current state.
+	if state != _b_state_last:
+		_b_state_last = state
+		_b_state_t = 0.0
+	_b_state_t += delta
 	if not (OS.get_cmdline_user_args().has("--trace-rooms") or OS.get_cmdline_args().has("--trace-rooms")):
 		return
 	_btrace_t -= delta
 	if _btrace_t > 0.0:
 		return
-	_btrace_t = 0.25
+	_btrace_t = 0.10
+	var nx := 0.0
+	var ny := 0.0
+	var nk := "-"
+	var nd := 9999.0
+	var bl := ""
+	for b in bullets:
+		var dv: Vector2 = b.pos - soul_pos
+		var dl := dv.length()
+		if dl < nd:
+			nd = dl; nx = dv.x; ny = dv.y; nk = str(b.get("kind", "?"))
+		if bl.length() < 9000:
+			var hs: Vector2 = b.size
+			bl += "%s:%d:%d:%d:%d:%d:%d:%.2f;%s" % [str(b.get("kind", "?")), int(b.pos.x), int(b.pos.y), int(b.vel.x), int(b.vel.y), int(hs.x), int(hs.y), float(b.life), ("1" if str(b.get("kind", "")) == "warn" else "0")]
 	var tf := FileAccess.open("user://boss_trace.log", FileAccess.READ_WRITE)
 	if tf == null:
 		tf = FileAccess.open("user://boss_trace.log", FileAccess.WRITE)
 	tf.seek_end()
-	tf.store_line("B phase=%d state=%d boss=%d hp=%d attack=%d" % [phase, state, boss_hp, GameState.hp, attack_count])
+	tf.store_line("B phase=%d state=%d boss=%d hp=%d attack=%d ow=%d load=%d/%d lt=%.2f p3t=%.2f rw=%.1f det=%.1f sx=%d sy=%d fx=%d fy=%d n=%d nx=%d ny=%d nd=%d nk=%s menu=%d sub=%d nsub=%d st=%.2f bul=%s" % [phase, state, boss_hp, GameState.hp, attack_count, overwrite_meter, load_grab, load_need, load_t, p3_time, rewrite, determination, int(soul_pos.x), int(soul_pos.y), int(frisk_soul.x), int(frisk_soul.y), bullets.size(), int(nx), int(ny), int(minf(nd, 999.0)), nk, menu_index, sub_index, sub_items.size(), _b_state_t, bl])
 	tf.close()
 
 

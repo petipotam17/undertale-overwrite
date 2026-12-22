@@ -269,6 +269,13 @@ func timeline_conflict() -> void:
 func update_checkpoint(mode: String, room: String, spawn: Vector2, boss_phase: int = 1) -> void:
 	GameState.checkpoint = {"mode": mode, "room": room, "spawn": spawn, "boss_phase": boss_phase}
 	sync_from_state(spawn)
+	if mode == "boss":
+		# Boss phase checkpoints are retry points: a LOAD restores full HP and a basic
+		# three-item kit instead of the depleted values of the fight in progress.
+		player_save["hp"] = int(GameState.max_hp)
+		var it: Array = player_save.get("items", [])
+		if it.size() < 3:
+			player_save["items"] = ["Monster Candy", "Monster Candy", "Sea Tea"]
 	write_player_save()
 
 

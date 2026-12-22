@@ -379,8 +379,6 @@ func _trace_pos(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
-	if _trace_on:
-		_trace_pos(delta)
 	_gate_msg_cooldown = maxf(0.0, _gate_msg_cooldown - delta)
 	if options != null and options.open:
 		player.can_move = false

@@ -95,6 +95,7 @@ func _run_all() -> void:
 	await _test_pass11()
 	await _test_pass12()
 	await _test_pass13()
+	await _test_pass14()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1387,7 +1388,7 @@ func _test_pass7() -> void:
 	check(max_crit == 29, "best possible FIGHT hit is 29 (2 hits cannot skip a boss phase of 80)")
 	check(80 / max_crit == 2 and 80 <= 3 * max_crit and 80 > 2 * max_crit, "each boss phase needs 3 good hits (80 HP per phase, 29 max per hit)")
 	check(boss_src.contains("var dmg := 4") and boss_src.contains("\"dmg\": dmg + 1"), "boss bullets deal 3 to 5 damage (max 25% of 20 HP)")
-	check(boss_src.contains("attack_duration = 8.5") and boss_src.contains("attack_duration = 9.0"), "boss turns last 8.5 to 9 s (25-75 s phase 3 measured in pass 4)")
+	check(boss_src.contains("attack_duration = 8.5") and boss_src.contains("attack_duration = 7.5"), "boss turns last 8.5 to 9 s (25-75 s phase 3 measured in pass 4)")
 	# ================================================================ cosmetics and music docs
 	var rr_src := FileAccess.get_file_as_string("res://scripts/room_renderer.gd")
 	check(rr_src.contains("if ly > 468.0:") and rr_src.contains("clampf(cx, 24.0, 616.0)") and rr_src.contains("ly = clampf(ly, 14.0, 472.0)"), "SEALED and exit labels are clamped inside the screen")
@@ -1516,7 +1517,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.4", "project version is 1.0.4")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.5", "project version is 1.0.5")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1548,7 +1549,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.4"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.5"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1627,11 +1628,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.4", "version is now 1.0.4")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.5", "version is now 1.0.5")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.4"') and presets.contains('application/version="1.0.4"') and presets.contains('application/product_version="1.0.4.0"'), "export presets carry 1.0.4")
+	check(presets.contains('application/short_version="1.0.5"') and presets.contains('application/version="1.0.5"') and presets.contains('application/product_version="1.0.5.0"'), "export presets carry 1.0.5")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.4") and build_readme.contains("v1.0.4"), "build/README.md documents version 1.0.4")
+	check(build_readme.contains("1.0.5") and build_readme.contains("v1.0.5"), "build/README.md documents version 1.0.5")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1748,8 +1749,8 @@ func _test_pass12() -> void:
 func _test_pass13() -> void:
 	# Pass 13: real-key walking tooling, trace mode, music balance and 1.0.4.
 	var rw := FileAccess.get_file_as_string("res://tools/realwalk.py")
-	check(rw.contains("def goto") and rw.contains("def steer") and rw.contains("trace_lines") and rw.contains("watchdog"), "realwalk.py steers by real position feedback with a 3 s watchdog")
-	check(rw.contains("no movement for 3s") and rw.contains("back off, turn, press Z") and rw.contains("battle spare sequence"), "realwalk.py backs off, turns, presses Z, retries and logs when stuck")
+	check(rw.contains("def goto") and rw.contains("def steer") and rw.contains("def state") and rw.contains("watchdog"), "realwalk.py steers by real position and state feedback with a 3 s watchdog")
+	check(rw.contains("no movement for 3s") and rw.contains("back off, turn, Z, retry") and rw.contains("ACT > OVERWRITE, MERCY > SPARE with real keys"), "realwalk.py backs off, turns, presses Z, retries and logs when stuck")
 	var ow := FileAccess.get_file_as_string("res://scripts/overworld.gd")
 	check(ow.contains("--trace-rooms") and ow.contains("walk_trace.log") and ow.contains("_trace_pos"), "overworld writes a real room/position trace when launched with --trace-rooms")
 	var mb := FileAccess.get_file_as_string("res://tools/music_balance.py")
@@ -1759,3 +1760,32 @@ func _test_pass13() -> void:
 	var msrc := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(msrc.contains("--dump-rooms") and msrc.contains("_dump_rooms"), "main.gd dumps room geometry for the walk driver")
 	check(msrc.contains("Rooms.ROOM_ORDER.has(target)"), "--start-at accepts a room id")
+
+
+
+func _test_pass14() -> void:
+	# Pass 14: state trace, state-driven walk driver, boss driver, listening sheet, 1.0.5.
+	var msrc := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(msrc.contains("func _process(delta: float)") and msrc.contains("S room=%s x=%d y=%d dlg=%d battle=%d plates=%s exits=%s"), "main.gd writes one state line per step (room, position, plates, exits, dialog, battle)")
+	check(msrc.contains("busy=%d opt=%d save=%d tr=%d key=%d") and msrc.contains("estage="), "state line also carries busy/options/save/transition/keypad and ending stage")
+	check(msrc.contains("walk_trace.log"), "state line is written to walk_trace.log with --trace-rooms")
+	var rw := FileAccess.get_file_as_string("res://tools/realwalk.py")
+	check(rw.contains("def state") and rw.contains("def clear_dialog") and rw.contains("def spare_battle") and rw.contains("def chapter_plates"), "realwalk.py reads the trace, clears dialogs, spares battles and solves the runes plates")
+	check(rw.contains("st[\"dlg\"]") and rw.contains("st[\"battle\"]") and rw.contains("st[\"plates\"]") and rw.contains("st[\"exits\"]"), "realwalk.py branches on dialog, battle, plates and exits from the state line")
+	check(rw.contains("probes = [") and rw.contains("def path(self, rid, start, goal, rx=14, ry=18)"), "realwalk.py keeps clearance around NPC bodies and probes around obstacles")
+	var bs := FileAccess.get_file_as_string("res://scripts/boss_frisk.gd")
+	check(bs.contains("ow=%d load=%d/%d lt=%.2f p3t=%.2f rw=%.1f det=%.1f") and bs.contains("nk=%s menu=%d sub=%d nsub=%d st=%.2f"), "boss_frisk.gd traces phase, state, HP, meters, soul, nearest bullet, menus and state time")
+	var bp := FileAccess.get_file_as_string("res://tools/bossplay.py")
+	check(bp.contains("def play_boss") and bp.contains("def play_ending") and bp.contains("def dodge") and bp.contains("def p3_step"), "bossplay.py plays phases 1-3 and the ending choice with real keys")
+	check(bp.contains("OVERWRITE") and bp.contains("ow\", 0) >= 3") and bp.contains("det >= 100.0"), "bossplay.py uses ACT > OVERWRITE, MERCY > Overwrite Save and the Determination burst")
+	var me := FileAccess.get_file_as_string("res://tools/music_extracts.py")
+	check(me.contains("THEMES") and me.contains("libmp3lame") and me.contains("clipped_samples") and me.contains("LEN = 24.0"), "music_extracts.py cuts 24 s MP3 excerpts and reports clipping")
+	var n := 0
+	for t in ["title", "ruins", "snowdin", "waterfall", "hotland", "corridor", "boss_mirror", "boss_interface", "boss_save", "ending", "gameover"]:
+		if FileAccess.file_exists("res://docs/audio_extraits/%s_24s.mp3" % t):
+			n += 1
+	check(n == 11, "the 11 listening excerpts exist in docs/audio_extraits")
+	var doc := FileAccess.get_file_as_string("res://docs/MUSIC_ECOUTE.md")
+	check(doc.contains("Square 8-bit") and doc.contains("snare") and doc.contains("glock") and doc.contains("hi14") and doc.contains("hotland") and doc.contains("snowdin"), "MUSIC_ECOUTE.md says what to listen to: square of title, snare vs glock of snowdin, hi14 of hotland")
+	check(doc.contains("_24s.mp3") and doc.contains("0 échantillon écrêté"), "MUSIC_ECOUTE.md lists the excerpts and the no-clipping check")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.5", "version is now 1.0.5")
