@@ -446,50 +446,35 @@ class Driver:
                 self.log("runes after plate 3: plates=%s exits=%s dlg=%d" % (st["plates"], st["exits"], st["dlg"]))
 
     def _corridor_box(self, rid, ex, nxt):
-        """Last Corridor - Dimensional Box: a maze of 20 px corridors with one straight
-        passage at feet y 332..340. Real keys: align in that band, then hold right."""
-        def align_y(ty, budget=3.0):
-            t0 = time.time()
-            while time.time() - t0 < budget:
-                st = self.state()
-                if st["room"] != rid:
+        """Last Corridor - Dimensional Box: a maze of 20 px corridors. The one
+        passage found by the 8 px walker goes (74,332) -> (120,336) -> down to
+        y 384 -> right to x 424 -> up to y 352 -> right to x 616 -> exit.
+        Real keys: steer waypoint by waypoint with a 2 px tolerance, then push
+        right through the exit zone. (A straight run at y 334 hit the column at
+        x 128..208 and stopped at x 382.)"""
+        way = [(120.0, 336.0), (120.0, 384.0), (424.0, 384.0), (424.0, 352.0), (614.0, 352.0)]
+        for wp in way:
+            ok = False
+            for _ in range(3):
+                if self.state()["room"] != rid:
                     return True
-                if st["dlg"]:
-                    self.clear_dialog(); continue
-                if st["busy"] or st["tr"]:
-                    time.sleep(0.1); continue
-                p = self.pos(st)
-                if p is None:
-                    time.sleep(0.06); continue
-                dy = ty - p[1]
-                if abs(dy) <= 1.5:
-                    return True
-                self.tap("down" if dy > 0 else "up", 26 if abs(dy) > 4 else 16)
-                time.sleep(0.10)
-            return False
-        align_y(334.0)
+                if self.steer(wp, rid, tol=2.0, timeout=14.0):
+                    ok = True
+                    break
+            if not ok:
+                self.log("corridor_box: stuck before %s at %s" % (str(wp), str(self.pos())))
         t0 = time.time()
-        while time.time() - t0 < 40.0:
-            st = self.state()
-            if st["room"] != rid:
+        while time.time() - t0 < 2.0:
+            if self.state()["room"] != rid:
                 return True
-            if st["dlg"]:
-                self.clear_dialog(); continue
-            if st["busy"] or st["tr"]:
-                time.sleep(0.1); continue
-            p = self.pos(st)
-            if p is None:
-                time.sleep(0.06); continue
-            if ex["x"] <= p[0] <= ex["x"] + ex["w"] and ex["y"] <= p[1] <= ex["y"] + ex["h"]:
-                # inside the exit zone: one more push and wait for the room change
-                self.hold("right", 220)
-                if self.wait_room(nxt, 3.0):
-                    return True
-            if abs(p[1] - 334.0) > 1.5:
-                align_y(334.0, 1.0)
+            p = self.pos()
+            if p is None or p[0] < 606.0:
+                self.steer((614.0, 352.0), rid, tol=2.0, timeout=6.0)
                 continue
-            self.hold("right", 140)
-            time.sleep(0.03)
+            self.hold("right", 120)
+            time.sleep(0.04)
+            if self.state()["room"] == nxt:
+                return True
         return self.wait_room(nxt, 4.0)
 
     def go_exit(self, rid, nxt):
