@@ -426,3 +426,9 @@ utilisée via `UiKit.font()` avec anticrénelage, hinting et subpixel désactiv�
 
 - Aucun nouvel asset : réglage TEXT SPEED, ligne d'objectif du bandeau, crédits complétés.
 - `export_presets.cfg`, `Info.plist` et `build/README.md` passent en 1.0.1 ; release GitHub v1.0.1.
+
+
+## Passe 11 — build 1.0.2
+
+- Aucun fichier d'asset ajouté : Monster Kid, Flowey, Alphys (portrait), menus objets et textes.
+- Version 1.0.2 dans `project.godot`, les presets, `Info.plist`, le titre et les crédits.

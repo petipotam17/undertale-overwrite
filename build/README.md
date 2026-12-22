@@ -94,3 +94,15 @@ Godot --headless --path . --export-release "Windows" "build/windows/UNDERTALE_OV
 
 Les presets sont dans `export_presets.cfg` (tests, outils, docs, captures et `build/` sont
 exclus du paquet).
+
+## Passe 11 (1.0.2)
+
+- Waterfall, Hotland/CORE et New Home : 15 PNJ et objets parlants ajoutés avec les sprites et
+  portraits d'origine (Monster Kid, Flowey, Alphys sur le moniteur du labo, affiche et écran
+  Mettaton, stand des araignées, enseigne de Gerson, coin de Shyren, photo de famille, bureau
+  d'Asgore, ascenseur, miroir). Les objets sans sprite (enseignes, écrans, miroirs) s'ouvrent
+  avec Z et affichent READ / LISTEN / TALK.
+- 3 nouvelles fleurs-écho (Napstablook, sages du CORE, couloir de New Home).
+- 3 événements de zone joués une seule fois par sauvegarde : pont de Waterfall, magma de
+  Hotland, apparition de Frisk dans le couloir de New Home (drapeaux `ev_*` dans la sauvegarde).
+- Version 1.0.2 sur le titre, les crédits et `Info.plist`.

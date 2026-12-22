@@ -261,3 +261,22 @@ cruauté, il la rend possible et la raconte.
 - **Crédits de fin complets** : scénario/code/tests, remerciement (« Thank you for playing.
   Stay determined. »), `Build 1.0.1 (2026)`.
 - Build 1.0.1 : titre et crédits affichent `v1.0.1`, release GitHub v1.0.1 (macOS, Linux, Windows).
+
+
+## Passe 11 — chapitres 3–5 et deux fins
+
+- **Waterfall** : Monster Kid (peur d'abord, puis il tient son rôle de futur héros), Flowey qui
+  renvoie aux fleurs-écho, l'enseigne de Gerson (« You're not him. Browsing is free. »), le coin
+  de Shyren, l'écho de Napstablook (« i'm crying because you stopped »).
+- **Hotland/CORE** : stand des araignées, Monster Kid, Alphys sur le moniteur du labo (elle a
+  tout filmé et « gardé les données »), affiche Mettaton raturée CANCELLED, écran MTT News
+  (« Be wonderful anyway. »), écho des sages qui rappelle la prophétie jamais lue par Frisk.
+- **New Home** : Flowey (« a graveyard with good furniture »), photo de famille craquelée,
+  bureau d'Asgore et sa note (« I will try to be better today. »), ascenseur bloqué sur THRONE
+  ROOM, miroir de The End (« Frisk's reflection... is just tired. »), écho du couloir.
+- **Événements de zone** : pont de Waterfall (une présence écoute, sans colère), magma de
+  Hotland (un œil patient, puis la chaleur baisse d'un degré), couloir de New Home (Frisk
+  apparaît un pas, puis le couloir est vide). Chacun pose son drapeau `ev_*` au checkpoint.
+- **Fins** : ERASE (musique `ending`, hall doré, `frisk_save.json — ERASED`, « THE TIMELINE IS
+  FREE ») et RESET (musique `title`, rouge, fichier « still corrupted, still there », « THE RISKY
+  RESET ») ; les deux écrivent le résumé et la sauvegarde, puis Z revient au titre.

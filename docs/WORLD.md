@@ -111,3 +111,11 @@ s'approche par le haut. Vérifié à la fenêtre sur `ruins_entry` et par test p
 
 - Chaque bandeau de chapitre porte une ligne d'objectif pour que le joueur sache où aller sans
   deviner (affichée 4,6 s sous le sous-titre, au-dessus du HUD). Aucun changement de rooms.
+
+
+## Passe 11 — zones vivantes
+
+- `data/extras.gd` : `NPCS`, `ECHOES`, `ROOM_EVENTS` fusionnés par `Rooms.get_room()`.
+  Aucune room déplacée, aucun nouvel asset. Les PNJ « décor » (sans texture) ne bloquent pas et
+  affichent leur propre verbe (READ / LISTEN / TALK).
+- La tournée `--tour` lit désormais les événements de zone avant chaque capture de room.

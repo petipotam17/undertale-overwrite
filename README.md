@@ -16,23 +16,24 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.1, aucune installation de Godot requise)
+## Télécharger (build 1.0.2, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.1>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.2>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.1.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.1.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.1.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.2.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.2.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.2.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
 sauvegardes, dépannage, reconstruction) : [`build/README.md`](build/README.md). Captures de la
-fenêtre du build exporté : `docs/build/`. Version `1.0.1` affichée sur l'écran-titre et dans les
-crédits de fin (crédits complets avec remerciements et numéro de build). Nouveautés 1.0.1 :
-réglage **TEXT SPEED** (SLOW / NORMAL / FAST) dans OPTIONS, ligne d'objectif dans le bandeau de
-chaque chapitre, crédits de fin complétés.
+fenêtre du build exporté : `docs/build/`. Version `1.0.2` affichée sur l'écran-titre et dans les crédits de fin. Nouveautés 1.0.2 :
+Waterfall, Hotland/CORE et New Home repeuplés (Monster Kid, Flowey, Alphys sur son écran,
+affiche et écran Mettaton, stand des araignées, enseigne de Gerson, coin de Shyren, souvenirs
+de New Home), 3 nouvelles fleurs-écho, 3 événements de zone scriptés avec drapeau sauvegardé.
+Nouveautés 1.0.1 : réglage TEXT SPEED, ligne d'objectif par chapitre, crédits complets.
 
 ---
 
@@ -199,7 +200,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1865 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1893 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -452,3 +453,26 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   identifié qui justifie d'inventer du contenu hors Undertale.
 - Passe 10 — **musiques** : associations thème/room inchangées ; `tools/analyze_music.py` reste
   sans écrêtage ; il reste impossible d'écouter à l'oreille (11 thèmes, niveau relatif, pas).
+
+- Passe 11 — **chapitres 3–5 vivants** (assets existants uniquement, aucun sprite Pixellab) :
+  - Waterfall : Monster Kid (Rain Room, arène d'Undyne), Flowey (Bridge Seed), enseigne du shop
+    de Gerson, coin chantant de Shyren, fleur-écho de Napstablook (Raft Room).
+  - Hotland/CORE : stand des araignées, Monster Kid (Bad Opinion Zone), Alphys sur le moniteur
+    du labo (portrait `alphys_neutral`), affiche Mettaton (CORE View), écran MTT News (CORE
+    Lobby), écho des sages (Sage's Path).
+  - New Home : Flowey (Foyer), photo de famille, bureau d'Asgore, panneau d'ascenseur, miroir
+    (The End), fleur-écho du couloir.
+  - 3 événements de zone joués une fois à l'entrée : pont de Waterfall, magma de Hotland,
+    apparition de Frisk dans le couloir de New Home (drapeaux `ev_water_bridge`, `ev_hot_magma`,
+    `ev_newhome_hall` écrits au checkpoint). Les NPC « décor » (enseignes, écrans, miroirs)
+    affichent READ / LISTEN dans l'invite.
+- Passe 11 — **deux fins à la main** dans la fenêtre (build 1.0.2) : voir captures
+  `docs/build/p11_*.png` (écran de choix, épilogues ERASE et RESET, résumés, retour au titre,
+  CONTINUE après chaque fin).
+- Passe 11 — **tournée complète** : les 79 rooms sont capturées par `--tour` (134 captures,
+  `screenshots/`, planches `docs/contact_sheet_*.png`) ; le tour lit maintenant les événements
+  de zone avant chaque capture. Limite : la traversée room par room n'est pas refaite à la main
+  en clavier réel sur les 79 rooms ; elle est couverte par la tournée et `--speedrun` (78
+  transitions marchées).
+- Passe 11 — **build 1.0.2** : version dans `project.godot`, `export_presets.cfg`, le titre et
+  les crédits ; release GitHub v1.0.2 (macOS, Linux, Windows).

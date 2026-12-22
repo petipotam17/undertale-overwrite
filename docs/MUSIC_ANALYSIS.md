@@ -52,3 +52,12 @@ ces chiffres ne remplacent pas une écoute à l'oreille.
   le fondu de 0,12 s puis `Audio.shutdown()` (silence propre entre les scènes et à la sortie).
 - Toujours à écouter à la main : justesse perçue des 11 thèmes, niveau relatif musique/SFX
   après réglage utilisateur, pas (`step.wav`) et blip de texte.
+
+
+## Passe 11 — nouveaux événements
+
+- Aucun thème importé ni modifié. Les événements de zone se jouent sous la musique du chapitre
+  (Waterfall, Hotland, New Home) ; les fins gardent ERASE → `ending`, RESET → `title`, et les
+  écho-fleurs gardent le silence de scène habituel (`Audio.stop_music()` seulement aux fins).
+- À écouter à la main : équilibre musique/SFX sous les nouveaux dialogues, et boucle des thèmes
+  de Waterfall, Hotland et New Home (inchangés depuis la passe 7).

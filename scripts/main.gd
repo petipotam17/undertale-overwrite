@@ -733,6 +733,11 @@ func _run_tour() -> void:
 		var r := Rooms.get_room(rid)
 		var owr: Node = current
 		owr.enter_room(rid, r.spawn + Vector2(60, 0))
+		# Pass 11: a zone event opens automatically on first entry; read it before the shot.
+		await _wait(0.75)
+		if Dialog.active:
+			await _tour_dialog(12)
+			await _wait(0.2)
 		# A chapter banner shows for ~2 s when the chapter changes: let it fade.
 		await _wait(2.7 if r.chapter != last_ch else 0.45)
 		last_ch = r.chapter
