@@ -44,3 +44,11 @@ ces chiffres ne remplacent pas une écoute à l'oreille.
   plein écran mémorisé et appliqué au lancement (vérifié en fenêtre : 1920×1080 → 1280×960).
 - Toujours pas d'oreille humaine : à écouter à la main, écran-titre → fin, la boucle de chaque
   thème, les fondus de 0,12 s et le niveau des pas (`step.wav`, −14 dB) par rapport aux thèmes.
+
+## Passe 10 — vérification sans oreille
+
+- Thèmes inchangés (mêmes associations room/chapitre/boss/fin) ; `tools/analyze_music.py` :
+  aucun écrêtage, boucles propres, niveaux homogènes (voir tableau passe 7) ; l'arrêt passe par
+  le fondu de 0,12 s puis `Audio.shutdown()` (silence propre entre les scènes et à la sortie).
+- Toujours à écouter à la main : justesse perçue des 11 thèmes, niveau relatif musique/SFX
+  après réglage utilisateur, pas (`step.wav`) et blip de texte.

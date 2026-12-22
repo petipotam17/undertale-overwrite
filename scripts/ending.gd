@@ -198,9 +198,11 @@ func _draw_summary() -> void:
 	for l in lines:
 		UiKit.draw_text_center(self, Vector2(320, y), str(l), 15, Color(0.9, 0.9, 0.9))
 		y += 20.0
-	UiKit.draw_text_center(self, Vector2(320, 380), "CREDITS", 11, UiKit.YELLOW)
-	UiKit.draw_text_center(self, Vector2(320, 392), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
-	UiKit.draw_text_center(self, Vector2(320, 403), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)
-	UiKit.draw_text_center(self, Vector2(320, 414), "Music: LMMS 1.2.2 + UNDERTALE SoundFont (local). Engine: Godot 4.6.", 10, UiKit.GREY)
-	UiKit.draw_text_center(self, Vector2(320, 430), "Version " + str(ProjectSettings.get_setting("application/config/version", "1.0.0")), 10, UiKit.DIM)
-	UiKit.draw_text_center(self, Vector2(320, 450), "Z / ENTER: return to title", 13, UiKit.DIM if int(time * 2.0) % 3 != 0 else UiKit.WHITE)
+	UiKit.draw_text_center(self, Vector2(320, 378), "CREDITS", 11, UiKit.YELLOW)
+	UiKit.draw_text_center(self, Vector2(320, 390), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 401), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 412), "Music: LMMS 1.2.2 + UNDERTALE SoundFont (local). Engine: Godot 4.6.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 424), "Scenario, level design, code & tests: Octave and Freebuff.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 436), "Thank you for playing. Stay determined.", 11, Color(0.96, 0.9, 0.7))
+	UiKit.draw_text_center(self, Vector2(320, 448), "Build " + str(ProjectSettings.get_setting("application/config/version", "1.0.0")) + " (2026)", 10, UiKit.DIM)
+	UiKit.draw_text_center(self, Vector2(320, 462), "Z / ENTER: return to title", 12, UiKit.DIM if int(time * 2.0) % 3 != 0 else UiKit.WHITE)

@@ -8,7 +8,7 @@ signal quit_requested
 var open := false
 var selected := 0
 var time := 0.0
-var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "FULLSCREEN", "QUIT GAME", "BACK"]
+var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "TEXT SPEED", "FULLSCREEN", "QUIT GAME", "BACK"]
 var _last_vol_tick := 0.0
 # The menu opens on a key press (Z on the title, X in the overworld). Without this
 # guard, the same press would be read by _process on the opening frame and would
@@ -62,20 +62,22 @@ func _process(delta: float) -> void:
 		close_menu()
 		return
 	elif Input.is_action_just_pressed("interact"):
-		if selected == 2:
+		if selected == 3:
 			Settings.set_fullscreen(not Settings.fullscreen)
 			Audio.play_sfx("confirm")
-		elif selected == 3:
+		elif selected == 4:
 			close_menu()
 			quit_requested.emit()
 			return
-		elif selected == 4:
+		elif selected == 5:
 			close_menu()
 			return
 		elif selected == 0:
 			_adjust(0, 1.0)
 		elif selected == 1:
 			_adjust(1, 1.0)
+		elif selected == 2:
+			_adjust(2, 1.0)
 	queue_redraw()
 
 
@@ -91,6 +93,11 @@ func _adjust(row: int, dir: float) -> void:
 		if not is_equal_approx(before2, Settings.sfx_volume):
 			Audio.play_sfx("select")
 	elif row == 2:
+		var before3 := Settings.text_speed
+		Settings.step_text_speed(dir)
+		if not is_equal_approx(before3, Settings.text_speed):
+			Audio.play_sfx("select")
+	elif row == 3:
 		Settings.set_fullscreen(not Settings.fullscreen)
 		Audio.play_sfx("confirm")
 
@@ -109,13 +116,13 @@ func debug_press(action: String) -> void:
 		"right":
 			_adjust(selected, 1.0)
 		"interact":
-			if selected == 2:
+			if selected == 3:
 				Settings.set_fullscreen(not Settings.fullscreen)
-			elif selected == 3:
+			elif selected == 4:
 				open = false
 				visible = false
 				quit_requested.emit()
-			elif selected == 4:
+			elif selected == 5:
 				open = false
 				visible = false
 				closed.emit()
@@ -134,12 +141,12 @@ func _draw() -> void:
 	var bx := 140.0
 	var by := 108.0
 	var bw := 360.0
-	var bh := 300.0
+	var bh := 330.0
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.02, 0.02, 0.04, 0.96))
 	draw_rect(Rect2(bx, by, bw, bh), UiKit.WHITE, false, 2.0)
 	UiKit.draw_text_center(self, Vector2(320, by + 34), "OPTIONS", 24, UiKit.YELLOW)
 	for i in rows.size():
-		var y := by + 82.0 + i * 38.0
+		var y := by + 78.0 + i * 34.0
 		var label := str(rows[i])
 		var col := UiKit.YELLOW if i == selected else UiKit.WHITE
 		var jx := (sin(time * 36.0) * 1.5) if i == selected else 0.0
@@ -150,6 +157,8 @@ func _draw() -> void:
 		elif i == 1:
 			val = _bar(Settings.sfx_volume)
 		elif i == 2:
+			val = Settings.text_speed_name()
+		elif i == 3:
 			val = "ON" if Settings.fullscreen else "OFF"
 		if val != "":
 			UiKit.draw_text(self, Vector2(bx + 214, y), val, 16, col)

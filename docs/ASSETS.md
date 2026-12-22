@@ -421,3 +421,8 @@ utilisée via `UiKit.font()` avec anticrénelage, hinting et subpixel désactiv�
 - `build/README.md` : lancement, plein écran, sauvegardes, dépannage Gatekeeper/SmartScreen,
   reconstruction. `docs/build/` : captures de la fenêtre du build exporté.
 - Poids : app macOS 220 Mo (PCK 45,6 Mo), binaire Linux 117 Mo, Windows 150 Mo.
+
+## Passe 10 — build 1.0.1
+
+- Aucun nouvel asset : réglage TEXT SPEED, ligne d'objectif du bandeau, crédits complétés.
+- `export_presets.cfg`, `Info.plist` et `build/README.md` passent en 1.0.1 ; release GitHub v1.0.1.

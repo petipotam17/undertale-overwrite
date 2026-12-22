@@ -9,6 +9,7 @@ var _banner_duration := 3.0
 var _banner_roman := ""
 var _banner_title := ""
 var _banner_subtitle := ""
+var _banner_goal := ""
 var _display_stability := 35.0
 var _time := 0.0
 
@@ -33,12 +34,13 @@ func set_hint(text: String) -> void:
 	hint_text = text
 
 
-func show_banner(roman: String, title: String, subtitle: String) -> void:
+func show_banner(roman: String, title: String, subtitle: String, goal: String = "") -> void:
 	_banner_roman = roman
 	_banner_title = title
 	_banner_subtitle = subtitle
+	_banner_goal = goal
 	_banner_t = 0.0
-	_banner_duration = 3.2
+	_banner_duration = 4.6 if goal != "" else 3.2
 
 
 func banner_active() -> bool:
@@ -118,8 +120,10 @@ func _draw() -> void:
 		var jitter := 0.0
 		if SaveConflict.get_corruption() > 0.3:
 			jitter = sin(_time * 37.0) * 1.5
-		draw_rect(Rect2(0, 152, 640, 116), Color(0, 0, 0, 0.62 * a))
+		draw_rect(Rect2(0, 152, 640, 142 if _banner_goal != "" else 116), Color(0, 0, 0, 0.62 * a))
 		var accent := Color(0.96, 0.93, 0.75, a)
 		UiKit.draw_text_center(self, Vector2(320 + jitter, 188), "CHAPTER %s" % _banner_roman, 15, accent)
 		UiKit.draw_text_center(self, Vector2(320 + jitter, 222), _banner_title, 26, Color(1, 1, 1, a))
-		UiKit.draw_text_center(self, Vector2(320 - jitter, 248), _banner_subtitle, 16, Color(1.0, 0.55, 0.55, a))
+		UiKit.draw_text_center(self, Vector2(320 - jitter, 248), _banner_subtitle, 16, Color(0.96, 0.93, 0.75, a))
+		if _banner_goal != "":
+			UiKit.draw_text_center(self, Vector2(320, 276), _banner_goal, 13, Color(0.88, 0.9, 0.94, a))

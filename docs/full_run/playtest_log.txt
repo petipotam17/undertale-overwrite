@@ -1,0 +1,17 @@
+Godot Engine v4.6.stable.official.89cea1439 - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[play] start (real input, attacks ON)
+[play] title -> Overworld in 2.8s
+[play] walked to Froggit=true at (371.3963, 342.5795) (8.0s)
+[play] battle ruins/froggit_ruins (walked, attacks ON): hp 20->20 hits=[] time=16.2s
+[play] battle snowdin/migosp: hp 20->12 hits=[4, 4] fought_dealt=0 time=16.9s alive=true
+[play] battle waterfall/loox: hp 12->12 hits=[] fought_dealt=0 time=17.3s alive=true
+[play] battle hotland/vegetoid: hp 12->12 hits=[] fought_dealt=0 time=16.7s alive=true
+[play] battle core/moldsmal: hp 12->12 hits=[] fought_dealt=0 time=17.5s alive=true
+[play] battle throne/whimsun: hp 12->12 hits=[] fought_dealt=28 time=28.7s alive=true
+[play] phase3 bursts=0 rewrite=100 hp=6
+[play] boss phase3 -> victory hits=[3, 3] hp=6 time=101.1s
+[play] boss end: fights=9 boss_hp=-1 hp=6 hits=[3, 3] time=104.2s current=Ending
+[play] end: current=Ending hp=6 items=3 total=256.7s
+[play] done

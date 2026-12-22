@@ -91,6 +91,7 @@ func _run_all() -> void:
 	_test_pass7()
 	_test_pass8()
 	await _test_pass9()
+	await _test_pass10()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -783,7 +784,7 @@ func _test_new_content() -> void:
 	var opt_closed := []
 	opt.closed.connect(func(): opt_closed.append(true))
 	opt.open_menu()
-	check(opt.open and opt.visible and opt.rows.size() == 5, "options menu opens with 5 rows (volumes, fullscreen, quit, back)")
+	check(opt.open and opt.visible and opt.rows.size() == 6, "options menu opens with 6 rows (volumes, text speed, fullscreen, quit, back)")
 	opt.debug_press("right")
 	check(is_equal_approx(Settings.music_volume, 0.9), "options: right raises music volume")
 	opt.debug_press("left")
@@ -792,6 +793,11 @@ func _test_new_content() -> void:
 	opt.debug_press("down")
 	opt.debug_press("left")
 	check(is_equal_approx(Settings.sfx_volume, 0.7), "options: left lowers SFX volume")
+	opt.debug_press("down")
+	opt.debug_press("left")
+	check(is_equal_approx(Settings.text_speed, 0.65), "options: left slows the text (SLOW)")
+	opt.debug_press("right")
+	check(is_equal_approx(Settings.text_speed, 1.0), "options: right restores NORMAL text speed")
 	opt.debug_press("down")
 	opt.debug_press("interact")
 	check(Settings.fullscreen, "options: interact toggles fullscreen on")
@@ -803,7 +809,7 @@ func _test_new_content() -> void:
 	opt.debug_press("interact")
 	check(not opt.open and quit_hits.size() == 1, "options: QUIT GAME closes the menu and asks to quit")
 	opt.open_menu()
-	for k in 4:
+	for k in 5:
 		opt.debug_press("down")
 	opt.debug_press("interact")
 	check(not opt.open and opt_closed.size() == 1 and quit_hits.size() == 1, "options: BACK closes the menu")
@@ -1507,18 +1513,18 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.0", "project version is 1.0.0")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.1", "project version is 1.0.1")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
-	check(ending_src.contains("CREDITS") and ending_src.contains('"Version " + str(ProjectSettings.get_setting("application/config/version"'), "ending credits show the version")
+	check(ending_src.contains("CREDITS") and ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"'), "ending credits show the build number")
 	# Options: 5 rows, QUIT GAME wired, no footer overlap.
 	var opt_src := FileAccess.get_file_as_string("res://scripts/options_menu.gd")
 	check(opt_src.contains('"QUIT GAME"') and opt_src.contains("signal quit_requested"), "options has a QUIT GAME row with its own signal")
 	var ow_src := FileAccess.get_file_as_string("res://scripts/overworld.gd")
 	check(ow_src.contains("options.quit_requested.connect(func(): title_requested.emit())"), "overworld QUIT GAME returns to the title screen")
 	check(title_src.contains("options.quit_requested.connect(func(): quit_game.emit())"), "title QUIT GAME quits the game")
-	check(opt_src.contains("var bh := 300.0") and opt_src.contains("by + 82.0 + i * 38.0") and opt_src.contains("by + bh - 16"), "options panel is tall enough for 5 rows (help line does not overlap BACK)")
+	check(opt_src.contains("var bh := 330.0") and opt_src.contains("by + 78.0 + i * 34.0") and opt_src.contains("by + bh - 16"), "options panel is tall enough for 6 rows (help line does not overlap BACK)")
 	# Glitch layer: no fixed-size override under full-rect anchors (startup warning).
 	var gl_src := FileAccess.get_file_as_string("res://scripts/glitch_layer.gd")
 	check(gl_src.contains("set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)") and not gl_src.contains("size = Vector2(640, 480)"), "glitch layer fills the screen without the anchor-size warning")
@@ -1539,11 +1545,11 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.0"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.1"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
-	check(readme_src.contains("Télécharger") and readme_src.contains("1.0.0") and readme_src.contains("build/README.md"), "project README points to the downloadable build")
+	check(readme_src.contains("Télécharger") and readme_src.contains("1.0.1") and readme_src.contains("build/README.md"), "project README points to the downloadable build")
 	# Real overworld: tall survivor body blocks the player and TALK still shows.
 	GameState.new_run()
 	GameState.set_flag("intro_ruins", true)
@@ -1573,3 +1579,54 @@ func _test_pass9() -> void:
 	ow.queue_free()
 	await _wait(0.2)
 	SaveConflict.set_frisk_pressure(0.0)
+
+
+func _test_pass10() -> void:
+	# ============================================================ pass 10: comfort, clarity, build 1.0.1
+	# Text speed setting: 3 steps, cycles, persists, scales the typewriter.
+	Settings.set_text_speed(1.0)
+	check(Settings.text_speed_name() == "NORMAL", "text speed default is NORMAL")
+	Settings.step_text_speed(1.0)
+	check(is_equal_approx(Settings.text_speed, 1.6) and Settings.text_speed_name() == "FAST", "text speed steps up to FAST")
+	Settings.step_text_speed(1.0)
+	check(is_equal_approx(Settings.text_speed, 0.65) and Settings.text_speed_name() == "SLOW", "text speed wraps FAST -> SLOW")
+	Settings.set_text_speed(99.0)
+	check(is_equal_approx(Settings.text_speed, 1.6), "text speed snaps to the nearest step")
+	Settings.set_text_speed(0.65)
+	Settings.load_settings()
+	check(is_equal_approx(Settings.text_speed, 0.65), "text speed persists in settings.cfg")
+	Settings.set_text_speed(1.0)
+	var db_src := FileAccess.get_file_as_string("res://scripts/dialog_box.gd")
+	check(db_src.contains('float(opts.get("speed", 38.0)) * Settings.text_speed'), "dialog typewriter speed uses the TEXT SPEED setting")
+	var opt_src := FileAccess.get_file_as_string("res://scripts/options_menu.gd")
+	check(opt_src.contains('"TEXT SPEED"') and opt_src.contains("Settings.step_text_speed(dir)") and opt_src.contains("Settings.text_speed_name()"), "OPTIONS exposes TEXT SPEED (SLOW / NORMAL / FAST)")
+	# Chapter goals: each chapter banner tells the player where to go.
+	var StoryScript = load("res://data/story.gd")
+	var goals_ok := true
+	for ch in [1, 2, 3, 4, 5]:
+		var g := str(StoryScript.CHAPTERS[ch].get("goal", ""))
+		if g.length() < 20 or g.length() > 90:
+			goals_ok = false
+	check(goals_ok, "the 5 chapter banners carry a one-line goal (20..90 chars)")
+	var hud_src := FileAccess.get_file_as_string("res://scripts/overworld_hud.gd")
+	check(hud_src.contains("goal: String = \"\"") and hud_src.contains("_banner_goal"), "HUD banner shows the chapter goal under the subtitle")
+	var ow_src := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow_src.contains('str(meta.get("goal", ""))'), "overworld passes the chapter goal to the banner")
+	var hud: Control = load("res://scripts/overworld_hud.gd").new()
+	add_child(hud)
+	await _wait(0.1)
+	hud.show_banner("I", "THE RUINS", "THE SILENCE", "Walk right, into the Ruins.")
+	check(hud.banner_active() and is_equal_approx(hud._banner_duration, 4.6), "banner with a goal stays 4.6 s")
+	hud.queue_free()
+	await _wait(0.1)
+	# Credits: thanks + build mention.
+	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
+	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
+	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
+	# Build 1.0.1 metadata.
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.1", "version is now 1.0.1")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(presets.contains('application/short_version="1.0.1"') and presets.contains('application/version="1.0.1"') and presets.contains('application/product_version="1.0.1.0"'), "export presets carry 1.0.1")
+	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
+	check(build_readme.contains("1.0.1") and build_readme.contains("v1.0.1"), "build/README.md documents version 1.0.1")
+	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")

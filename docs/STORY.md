@@ -247,3 +247,17 @@ cruauté, il la rend possible et la raconte.
   chevauche plus BACK ; version `1.0.0` sur le titre et dans les crédits de fin.
 - Build macOS/Linux/Windows 1.0.0 dans `build/` et en release GitHub, avec icône, README de
   lancement (`build/README.md`) et captures de la fenêtre exportée (`docs/build/`).
+
+## Passe 10 — confort, lisibilité, build 1.0.1
+
+- **TEXT SPEED** dans OPTIONS (SLOW 0,65× / NORMAL 1,0× / FAST 1,6×, flèches gauche/droite,
+  persisté dans `settings.cfg`) : la vitesse de frappe du dialogue (`dialog_box.gd`) est
+  multipliée par ce réglage. OPTIONS passe à 6 lignes (panneau 330 px, lignes 78 + 34·i) pour
+  que l'aide reste séparée de BACK.
+- **Bandeau de chapitre avec objectif** : chaque chapitre affiche sous son sous-titre une ligne
+  qui dit où aller (Ruines : « Walk right, into the Ruins… » ; Snowdin : « Cross Snowdin… » ;
+  Waterfall : « Follow the echo flowers… » ; Hotland/CORE : « Reach the CORE… » ; New Home :
+  « Go to the Last Corridor. Frisk is waiting for you. »), durée 4,6 s.
+- **Crédits de fin complets** : scénario/code/tests, remerciement (« Thank you for playing.
+  Stay determined. »), `Build 1.0.1 (2026)`.
+- Build 1.0.1 : titre et crédits affichent `v1.0.1`, release GitHub v1.0.1 (macOS, Linux, Windows).

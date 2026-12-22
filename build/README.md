@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.0)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.1)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.0.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.0.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.0.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.1.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.1.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.1.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.0>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.1>
 
 ## macOS : premier lancement
 
@@ -37,6 +37,11 @@ complémentaires** → **Exécuter quand même**.
 
 Pendant un combat : **FIGHT** (Z puis Z pour frapper), **ACT** (parler, calmer, OVERWRITE),
 **ITEM** (soigner), **MERCY** (épargner ou fuir).
+
+**TEXT SPEED** (OPTIONS) règle la vitesse d'affichage du texte : **SLOW**, **NORMAL** (défaut)
+ou **FAST**, avec les flèches gauche/droite ; le choix est conservé dans `settings.cfg`.
+Un bandeau de chapitre (4,6 s) annonce le titre et une ligne d'objectif (« Walk right, into the
+Ruins… »).
 
 ## Plein écran
 
@@ -69,8 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.0`) et sur l'écran de fin
-  (« THE TIMELINE IS FREE » / « THE RISKY RESET »), qui liste aussi les crédits.
+- Version affichée en bas à droite de l'écran-titre (`v1.0.1`) et sur l'écran de fin
+  (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.1 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.

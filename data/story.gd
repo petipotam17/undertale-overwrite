@@ -3,11 +3,11 @@ extends RefCounted
 ## Chapter metadata, intro/ending narration and misc story text.
 
 const CHAPTERS := {
-	1: {"roman": "I", "title": "THE RUINS", "subtitle": "THE SILENCE", "music": "ruins"},
-	2: {"roman": "II", "title": "SNOWDIN", "subtitle": "THE PARANOIA", "music": "snowdin"},
-	3: {"roman": "III", "title": "WATERFALL", "subtitle": "THE TRUTH", "music": "waterfall"},
-	4: {"roman": "IV", "title": "HOTLAND & THE CORE", "subtitle": "THE LAST WITNESS", "music": "hotland"},
-	5: {"roman": "V", "title": "NEW HOME & THE LAST CORRIDOR", "subtitle": "THE CLASH", "music": "corridor"},
+	1: {"roman": "I", "title": "THE RUINS", "subtitle": "THE SILENCE", "music": "ruins", "goal": "Walk right, into the Ruins. The monsters here remember a knife."},
+	2: {"roman": "II", "title": "SNOWDIN", "subtitle": "THE PARANOIA", "music": "snowdin", "goal": "Cross Snowdin. Someone is watching you from the trees."},
+	3: {"roman": "III", "title": "WATERFALL", "subtitle": "THE TRUTH", "music": "waterfall", "goal": "Follow the echo flowers. They remember what Frisk did."},
+	4: {"roman": "IV", "title": "HOTLAND & THE CORE", "subtitle": "THE LAST WITNESS", "music": "hotland", "goal": "Reach the CORE. The last witness is waiting at the top."},
+	5: {"roman": "V", "title": "NEW HOME & THE LAST CORRIDOR", "subtitle": "THE CLASH", "music": "corridor", "goal": "Go to the Last Corridor. Frisk is waiting for you."},
 }
 
 const OPENING_LINES := [

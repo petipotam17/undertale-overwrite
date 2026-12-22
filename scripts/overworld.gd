@@ -171,7 +171,7 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	var meta: Dictionary = Story.CHAPTERS.get(ch, {})
 	if _shown_chapter != ch:
 		_shown_chapter = ch
-		hud.show_banner(str(meta.get("roman", "")), str(meta.get("title", "")), str(meta.get("subtitle", "")))
+		hud.show_banner(str(meta.get("roman", "")), str(meta.get("title", "")), str(meta.get("subtitle", "")), str(meta.get("goal", "")))
 	Audio.play_music(str(meta.get("music", "ruins")))
 
 	# Chapter entry / travel is an automatic checkpoint (also written to disk).

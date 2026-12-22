@@ -80,7 +80,7 @@ func play(lines: Array, opts: Dictionary = {}) -> void:
 	_lines = _normalize(lines)
 	if _lines.is_empty():
 		return
-	speed = float(opts.get("speed", 38.0))
+	speed = float(opts.get("speed", 38.0)) * Settings.text_speed
 	_line_index = 0
 	_done = false
 	active = true

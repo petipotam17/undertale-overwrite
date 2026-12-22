@@ -16,21 +16,23 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.0, aucune installation de Godot requise)
+## Télécharger (build 1.0.1, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.0>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.1>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.0.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.0.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.0.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.1.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.1.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.1.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
 sauvegardes, dépannage, reconstruction) : [`build/README.md`](build/README.md). Captures de la
-fenêtre du build exporté : `docs/build/`. Version `1.0.0` affichée sur l'écran-titre et dans les
-crédits de fin.
+fenêtre du build exporté : `docs/build/`. Version `1.0.1` affichée sur l'écran-titre et dans les
+crédits de fin (crédits complets avec remerciements et numéro de build). Nouveautés 1.0.1 :
+réglage **TEXT SPEED** (SLOW / NORMAL / FAST) dans OPTIONS, ligne d'objectif dans le bandeau de
+chaque chapitre, crédits de fin complétés.
 
 ---
 
@@ -197,7 +199,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1846 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1865 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -245,7 +247,7 @@ ne parle plus aux PNJ), OPTIONS à 5 lignes avec QUIT GAME (retour au titre en j
 depuis le titre) et panneau agrandi sans chevauchement, collision des grands PNJ (corps de
 Froggit Survivor bloquant, rayon TALK adapté, test physique réel), couche de glitch sans
 avertissement d'ancrage, arrêt propre de l'audio à la sortie (`Audio.shutdown`), volumes arrondis
-au centième, version `1.0.0` sur le titre et les crédits, presets d'export macOS/Linux/Windows,
+au centième, version `1.0.1` sur le titre et les crédits, presets d'export macOS/Linux/Windows,
 icône `.icns`, `build/README.md` et captures du build dans `docs/build/`.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
@@ -426,3 +428,27 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   relatif musique/SFX. La fin complète (boss → écran de fin → crédits → retour au titre) n'a pas
   été rejouée à la main en fenêtre cette passe : elle est couverte par `--speedrun` (headless,
   23 contrôles) et par les captures de la tournée.
+
+- Passe 10 — **partie complète en fenêtre (1.0.1)** : le build macOS 1.0.1 a été lancé en vraie
+  fenêtre et joué du titre à la fin (`-- --playtest` : entrées réelles dans la fenêtre, attaques
+  actives ; journal et planches de captures dans `docs/full_run/`, 35 captures toutes les 7 s) :
+  titre → ouverture → 6 combats (Froggit Ruins, Migosp Snowdin, Loox Waterfall, Vegetoid
+  Hotland, Moldsmal CORE, Whimsun Throne ; ACT/FIGHT/MERCY, 20 PV puis 12 PV après 2 coups
+  encaissés) → boss Frisk en 3 phases (101 s, victoire à 6 PV) → écran de choix ERASE HIS SAVE /
+  RESET EVERYTHING → sortie propre, total 256,7 s. S'y ajoutent des **sessions clavier réelles**
+  sur le build 1.0.1 : OPTIONS à 6 lignes avec **TEXT SPEED** passé à FAST (capture
+  `docs/build/p10_text_speed_fast.png`, `settings.cfg` mis à jour), sauvegarde au point de
+  `ruins_entry` (panneau « File saved. The reality steadies a little. »), retour au titre par
+  QUIT GAME, CONTINUE qui recharge la sauvegarde au point sauvegardé avec le bandeau de chapitre
+  et sa ligne d'objectif, écran de fin (`p10_ending_choice.png`) puis épilogue ERASE joué à la
+  main. Correctifs de la passe : test des crédits aligné sur `Build <version>`, docs à jour.
+  Limites : la traversée des 79 rooms n'est pas refaite à la main room par room cette passe (le
+  playtest couvre le trajet scénarisé jusqu'à la fin ; la tournée de captures et `--speedrun`
+  couvrent le reste) ; la fin RESET n'a pas été rejouée en fenêtre cette passe (couverte par
+  `--varianttest`/`--speedrun`).
+- Passe 10 — **densité** : 79 rooms (72 dans `world_rooms.gd`, 7 de base), 6 survivants combattus
+  (un par zone), 4 énigmes de rooms de base (lanternes, chimes, code, runes) + 4 portes/gates,
+  15 PNJ, points de sauvegarde dans chaque room, objets dans les zones ; aucun passage creux
+  identifié qui justifie d'inventer du contenu hors Undertale.
+- Passe 10 — **musiques** : associations thème/room inchangées ; `tools/analyze_music.py` reste
+  sans écrêtage ; il reste impossible d'écouter à l'oreille (11 thèmes, niveau relatif, pas).

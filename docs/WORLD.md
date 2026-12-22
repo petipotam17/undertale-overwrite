@@ -106,3 +106,8 @@ joueur pouvait marcher dans leur corps. La collision couvre maintenant le bas du
 (`max(50, h × 0,72)`, soit 80 px pour Froggit Survivor) pour que **TALK** reste proposé quand on
 s'approche par le haut. Vérifié à la fenêtre sur `ruins_entry` et par test physique
 (`_test_pass9`).
+
+## Passe 10 — lisibilité du parcours
+
+- Chaque bandeau de chapitre porte une ligne d'objectif pour que le joueur sache où aller sans
+  deviner (affichée 4,6 s sous le sous-titre, au-dessus du HUD). Aucun changement de rooms.
