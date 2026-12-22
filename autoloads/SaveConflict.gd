@@ -105,8 +105,10 @@ func _write_json(path: String, data: Dictionary) -> void:
 func ensure_saves() -> void:
 	player_save = _read_json(PLAYER_SAVE_PATH)
 	if player_save.is_empty():
+		# First launch: keep the default in memory only. No player_save.json is
+		# written until the player really starts and saves, so the title does not
+		# offer CONTINUE to someone who never played.
 		player_save = _default_player_save()
-		_write_json(PLAYER_SAVE_PATH, player_save)
 	frisk_save = _read_json(FRISK_SAVE_PATH)
 	if frisk_save.is_empty():
 		frisk_save = default_frisk_save()

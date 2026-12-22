@@ -455,7 +455,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("[X] OPTIONS")
 	# First minutes: a small controls reminder in the top-right corner.
 	if int(GameState.chapter) == 1 and float(GameState.play_time) < 40.0 and room_id == "ruins_entry":
-		hud.set_hint("ARROWS / WASD: MOVE    Z / ENTER: TALK, CONFIRM    X: OPTIONS")
+		hud.set_hint("ARROWS / WASD: MOVE (ZQSD too)    Z / ENTER: TALK, CONFIRM    X: OPTIONS")
 	else:
 		hud.set_hint("")
 

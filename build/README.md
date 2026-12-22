@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.5)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.6)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.5.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.5.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.5.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.6.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.6.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.6.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.5>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.6>
 
 ## macOS : premier lancement
 
@@ -74,9 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.5`) et sur l'écran de fin
+- Version affichée en bas à droite de l'écran-titre (`v1.0.6`) et sur l'écran de fin
   (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
-  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.5 (2026)`.
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.6 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.
@@ -142,3 +142,13 @@ exclus du paquet).
   phase 2 moins dense (attaque 7,5 s, mots corrompus toutes 0,55 s, dégâts 2, slashs 0,58 s).
 - Extraits d'écoute 24 s : `docs/MUSIC_ECOUTE.md` et `docs/audio_extraits/`.
 - Version 1.0.5 au titre, dans les crédits, `Info.plist` et les presets ; 1926 tests verts.
+
+## Passe 15 (1.0.6)
+
+- Finitions : au premier lancement le titre n'offre plus CONTINUE et n'affiche plus de fausse
+  sauvegarde ; le texte de combat se replie sur la largeur réelle ; le nom et la barre de vie de
+  l'ennemi sont au-dessus de la boîte (visibles, et plus coupés en mode FIGHT) ; l'aide du
+  premier écran mentionne ZQSD.
+- `docs/JOUER.md` : fiche du joueur (histoire, lancement des 3 builds, touches, 5 chapitres,
+  jauge de stabilité, ACT OVERWRITE, état CALM, Save, deux fins, 11 extraits musicaux).
+- Version 1.0.6 au titre, dans les crédits, `Info.plist` et les presets.

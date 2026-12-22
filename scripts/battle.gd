@@ -786,10 +786,11 @@ func _draw() -> void:
 			mod = Color(0.75, 0.95, 1.0, 0.92)
 		draw_texture_rect(et, Rect2(ex, ey + bob, w, h), false, mod)
 		# Enemy name + HP bar under the sprite, just above the battle box.
-		UiKit.draw_text(self, Vector2(196, 288), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
-		UiKit.draw_hp_bar(self, Vector2(404, 276), enemy_hp, enemy_max_hp, 110)
+		# Kept just above the battle box (top edge y = 250) so the box never covers it.
+		UiKit.draw_text(self, Vector2(196, 246), "%s  LV ?  HP" % str(enemy.get("name", "???")), 13, UiKit.GREY, false)
+		UiKit.draw_hp_bar(self, Vector2(404, 234), enemy_hp, enemy_max_hp, 110)
 		if enemy_calmed:
-			UiKit.draw_text(self, Vector2(524, 288), "CALM", 12, UiKit.CYAN)
+			UiKit.draw_text(self, Vector2(524, 246), "CALM", 12, UiKit.CYAN)
 
 	# Damage number.
 	if damage_number_time > 0.0:
@@ -910,15 +911,13 @@ func _draw_wrapped(text: String, x: float, y: float, width: float, size: int, co
 	var f := UiKit.font()
 	if f == null:
 		return
-	var max_chars := int(width / (size * 0.58))
 	var words := text.split(" ")
 	var lines: Array = []
 	var cur := ""
 	for w in words:
-		if cur == "":
-			cur = w
-		elif cur.length() + 1 + w.length() <= max_chars:
-			cur += " " + w
+		var trial := w if cur == "" else cur + " " + w
+		if cur == "" or f.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+			cur = trial
 		else:
 			lines.append(cur)
 			cur = w
