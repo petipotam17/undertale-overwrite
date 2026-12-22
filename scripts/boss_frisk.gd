@@ -872,7 +872,26 @@ func _hurt(dmg: int) -> void:
 
 # ================================================================ PROCESS
 
+var _btrace_t := 0.0
+
+func _trace_boss(delta: float) -> void:
+	# With `-- --trace-rooms`, write phase / HP for the real-key boss play log.
+	if not (OS.get_cmdline_user_args().has("--trace-rooms") or OS.get_cmdline_args().has("--trace-rooms")):
+		return
+	_btrace_t -= delta
+	if _btrace_t > 0.0:
+		return
+	_btrace_t = 0.25
+	var tf := FileAccess.open("user://boss_trace.log", FileAccess.READ_WRITE)
+	if tf == null:
+		tf = FileAccess.open("user://boss_trace.log", FileAccess.WRITE)
+	tf.seek_end()
+	tf.store_line("B phase=%d state=%d boss=%d hp=%d attack=%d" % [phase, state, boss_hp, GameState.hp, attack_count])
+	tf.close()
+
+
 func _process(delta: float) -> void:
+	_trace_boss(delta)
 	time += delta
 	if invuln > 0.0:
 		invuln = maxf(0.0, invuln - delta)

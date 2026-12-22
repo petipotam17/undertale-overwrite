@@ -522,6 +522,13 @@ def render_song(c, name, spec):
     peak0 = float(abs(data).max())
     if peak0 > 0.65:
         data *= 0.65 / peak0
+    # Pass 13: per-song post gain (dB) to keep the 11 themes at a homogeneous loudness.
+    pg = float(spec.get("post_gain_db", 0.0))
+    if abs(pg) > 0.01:
+        data *= 10.0 ** (pg / 20.0)
+        pk = float(abs(data).max())
+        if pk > 0.65:
+            data *= 0.65 / pk
     n = int(sr * 0.004)
     data[:n] *= np.linspace(0.0, 1.0, n, dtype="float32")[:, None]
     sf.write(out, data, sr, format="OGG", subtype="VORBIS", compression_level=0.6)

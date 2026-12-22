@@ -94,6 +94,7 @@ func _run_all() -> void:
 	await _test_pass10()
 	await _test_pass11()
 	await _test_pass12()
+	await _test_pass13()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1515,7 +1516,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.3", "project version is 1.0.3")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.4", "project version is 1.0.4")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1547,7 +1548,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.3"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.4"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1626,11 +1627,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.3", "version is now 1.0.3")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.4", "version is now 1.0.4")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.3"') and presets.contains('application/version="1.0.3"') and presets.contains('application/product_version="1.0.3.0"'), "export presets carry 1.0.3")
+	check(presets.contains('application/short_version="1.0.4"') and presets.contains('application/version="1.0.4"') and presets.contains('application/product_version="1.0.4.0"'), "export presets carry 1.0.4")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.3") and build_readme.contains("v1.0.3"), "build/README.md documents version 1.0.3")
+	check(build_readme.contains("1.0.4") and build_readme.contains("v1.0.4"), "build/README.md documents version 1.0.4")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1742,3 +1743,19 @@ func _test_pass12() -> void:
 		check(FileAccess.file_exists("res://assets/audio/%s.ogg" % nm), "music %s.ogg is present" % nm)
 	var comp := FileAccess.get_file_as_string("res://tools/compose_lmms2.py")
 	check(comp.contains("Square 8-bit") and comp.contains("8-bit snare"), "compose_lmms2.py carries the pass 12 8-bit layers")
+
+
+func _test_pass13() -> void:
+	# Pass 13: real-key walking tooling, trace mode, music balance and 1.0.4.
+	var rw := FileAccess.get_file_as_string("res://tools/realwalk.py")
+	check(rw.contains("def goto") and rw.contains("def steer") and rw.contains("trace_lines") and rw.contains("watchdog"), "realwalk.py steers by real position feedback with a 3 s watchdog")
+	check(rw.contains("no movement for 3s") and rw.contains("back off, turn, press Z") and rw.contains("battle spare sequence"), "realwalk.py backs off, turns, presses Z, retries and logs when stuck")
+	var ow := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow.contains("--trace-rooms") and ow.contains("walk_trace.log") and ow.contains("_trace_pos"), "overworld writes a real room/position trace when launched with --trace-rooms")
+	var mb := FileAccess.get_file_as_string("res://tools/music_balance.py")
+	check(mb.contains("meas_rms_min_db") and mb.contains("hi14_pct") and mb.contains("low_pct"), "music_balance.py measures per-measure RMS and low/mid/high bands")
+	var comp := FileAccess.get_file_as_string("res://tools/compose_lmms2.py")
+	check(comp.contains("post_gain_db"), "the rebuilt themes carry a per-song post gain for homogeneous loudness")
+	var msrc := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(msrc.contains("--dump-rooms") and msrc.contains("_dump_rooms"), "main.gd dumps room geometry for the walk driver")
+	check(msrc.contains("Rooms.ROOM_ORDER.has(target)"), "--start-at accepts a room id")

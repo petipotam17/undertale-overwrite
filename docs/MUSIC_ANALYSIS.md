@@ -80,3 +80,35 @@ trois (durées 46,8 s / 31,5 s / 29,1 s). `tools/analyze_music.py` reste à 0 é
 11 thèmes ; boucles sans silence de tête/queue.
 À écouter à la main : équilibre de la nouvelle voix square et du snare sur title, snowdin et
 hotland, et l'ensemble des 11 thèmes.
+
+## Passe 13 — équilibre des trois thèmes reconstruits (mesure par mesure)
+
+Outil : `tools/music_balance.py` (RMS global, RMS par mesure au BPM du thème, part d'énergie
+basse < 250 Hz / médium 250 Hz–4 kHz / haute > 4 kHz, dont > 14 kHz, crêtes et écrêtage).
+Avant = passe 11 (sources Git `0aada4e`), après 12 = premier rendu enrichi, après 13 = ré-équilibré.
+
+| Thème | Étape | Crête dB | RMS dB | RMS mesure méd. (min–max) | low / mid / high % | hi14 % | Écrêtage |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| title | avant | -4.38 | -23.97 | -23.7 (-25.5–-23.2) | 4.7 / 94.0 / 1.4 | 0.02 | 0 |
+| title | passe 12 | -4.29 | -23.52 | -23.2 (-25.0–-22.7) | 4.7 / 93.8 / 1.6 | 0.04 | 0 |
+| title | **passe 13** | -3.00 | -22.31 | -22.0 (-23.7–-21.5) | 4.6 / 93.5 / 2.0 | 0.10 | 0 |
+| snowdin | avant | -6.80 | -21.13 | -21.1 (-21.3–-21.0) | 15.4 / 71.4 / 13.2 | 0.00 | 0 |
+| snowdin | passe 12 | -3.31 | -16.86 | -16.9 (-16.9–-16.8) | 14.4 / 67.0 / 18.6 | 6.41 | 0 |
+| snowdin | **passe 13** | -6.73 | -21.40 | -21.4 (-21.5–-21.4) | 14.4 / 66.9 / 18.7 | 6.42 | 0 |
+| hotland | avant | -4.11 | -20.65 | -20.6 (-20.8–-20.6) | 31.1 / 57.8 / 11.1 | 0.00 | 0 |
+| hotland | passe 12 | -2.05 | -18.04 | -18.0 (-18.1–-18.0) | 30.2 / 57.9 / 11.9 | 3.26 | 0 |
+| hotland | **passe 13** | -5.60 | -21.33 | -21.3 (-21.4–-21.3) | 30.0 / 57.9 / 12.1 | 3.31 | 0 |
+
+Références des 8 autres thèmes (inchangés, passe 13) : ruins -21.83 dB, waterfall -22.78,
+corridor -21.97, ending -22.98, gameover -23.93 ; boss_mirror -16.87, boss_interface -15.97,
+boss_save -14.02 (thèmes de boss volontairement plus forts). Les trois thèmes reconstruits
+tombent maintenant dans la plage des thèmes d'ambiance (-21,3 à -22,3 dB), crête -3,0 à -6,7 dB.
+
+Réglages de la passe 13 : gain final par morceau après nivellement de crête (`post_gain_db` :
+title +1,2 dB, snowdin -4,5 dB, hotland -3,3 dB, crête plafonnée à 0,9) ; voix square 8-bit
+remontée (42 / 46 / 44), snare et charleston baissés (28/22 au lieu de 52/40 et 48/38).
+
+Ce qui reste à écouter à l'oreille humaine : le hi14 de snowdin (6,4 %) et hotland (3,3 %) reste
+plus haut que les autres thèmes ; c'est en partie voulu (voix square 8-bit aiguë), mais il faut
+vérifier que le snare ne domine pas la ligne de glock ; la voix square de title (2e moitié) et
+la percussion douce ajoutée ; l'ensemble des 11 thèmes.

@@ -1,0 +1,34 @@
+pid 52750 5657
+  0.0s {'phase': 1, 'state': 0, 'boss': 240, 'hp': 20, 'attack': 0}
+  6.5s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 20, 'attack': 0}
+  9.3s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 20, 'attack': 0}
+ 12.3s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 20, 'attack': 0}
+ 15.2s {'phase': 1, 'state': 8, 'boss': 240, 'hp': 20, 'attack': 1}
+ 16.5s {'phase': 1, 'state': 9, 'boss': 240, 'hp': 20, 'attack': 1}
+ 24.4s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 20, 'attack': 1}
+ 25.1s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 20, 'attack': 1}
+ 26.6s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 20, 'attack': 1}
+ 29.6s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 20, 'attack': 1}
+ 32.4s {'phase': 1, 'state': 8, 'boss': 240, 'hp': 20, 'attack': 2}
+ 33.8s {'phase': 1, 'state': 9, 'boss': 240, 'hp': 20, 'attack': 2}
+ 42.3s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 8, 'attack': 2}
+ 43.9s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 8, 'attack': 2}
+ 46.8s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 8, 'attack': 2}
+ 49.7s {'phase': 1, 'state': 8, 'boss': 240, 'hp': 8, 'attack': 3}
+ 51.0s {'phase': 1, 'state': 9, 'boss': 240, 'hp': 8, 'attack': 3}
+ 56.1s {'phase': 1, 'state': 15, 'boss': 240, 'hp': 0, 'attack': 3}
+ 61.5s {'phase': 1, 'state': 0, 'boss': 240, 'hp': 20, 'attack': 0}
+ 71.2s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 20, 'attack': 0}
+ 74.0s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 20, 'attack': 0}
+ 77.0s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 20, 'attack': 0}
+ 79.9s {'phase': 1, 'state': 8, 'boss': 240, 'hp': 20, 'attack': 1}
+ 81.2s {'phase': 1, 'state': 9, 'boss': 240, 'hp': 20, 'attack': 1}
+ 89.0s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 16, 'attack': 1}
+ 89.7s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 16, 'attack': 1}
+ 91.3s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 16, 'attack': 1}
+ 94.2s {'phase': 1, 'state': 7, 'boss': 240, 'hp': 16, 'attack': 1}
+ 97.2s {'phase': 1, 'state': 8, 'boss': 240, 'hp': 16, 'attack': 2}
+ 98.5s {'phase': 1, 'state': 9, 'boss': 240, 'hp': 16, 'attack': 2}
+107.0s {'phase': 1, 'state': 1, 'boss': 240, 'hp': 12, 'attack': 2}
+108.6s {'phase': 1, 'state': 2, 'boss': 240, 'hp': 12, 'attack': 2}
+final {'phase': 1, 'state': 2, 'boss': 240, 'hp': 12, 'attack': 2}

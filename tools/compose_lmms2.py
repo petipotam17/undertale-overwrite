@@ -169,7 +169,7 @@ def v2_title():
     s = v1.song_title()
     t = pick(s, "Pad", "Harp", "Bass", "Piano")
     pad = t["Pad"]["notes"]
-    return {**s, "description": "Title: piano lead + glock counter-line, choir/strings pad, soft bass, tubular bell accents, D minor.",
+    return {**s, "post_gain_db": 1.2, "description": "Title: piano lead + glock counter-line, choir/strings pad, soft bass, tubular bell accents, 8-bit square answer + light drums, D minor.",
             "tracks": [
                 layer_pad(pad, 16, P_CHOIR, 46, "Choir pad"),
                 layer_pad(pad, 16, P_STRINGS, 40, "Strings pad", pan=-12),
@@ -179,8 +179,8 @@ def v2_title():
                 sf(vel(lower(t["Piano"]["notes"], -12, range(8, 16)), 70, 8), P_GLOCK, 46, "Glock counter", pan=-14, effects=ECHO),
                 accents(pad, 16, P_TUBULAR, 62, "Tubular accents", every=4, octave=2, length=10, effects=REV),
                 # Pass 12: 8-bit square second voice + soft percussion (title was pad + piano only).
-                counter_arp(pad, 16, P_SQUARE, 34, "Square 8-bit answer", pattern=(0, 2, 1, 2), octave=2, step=4, pan=16, bars_range=(8, 16)),
-            ] + sf_drums(16, kick=(0, 8), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit perc", kick_vol=64, hat_vol=34, snare_vol=40)}
+                counter_arp(pad, 16, P_SQUARE, 42, "Square 8-bit answer", pattern=(0, 2, 1, 2), octave=2, step=4, pan=16, bars_range=(8, 16)),
+            ] + sf_drums(16, kick=(0, 8), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit perc", kick_vol=70, hat_vol=40, snare_vol=52)}
 
 
 def v2_ruins():
@@ -203,7 +203,7 @@ def v2_snowdin():
     s = v1.song_snowdin()
     t = pick(s, "Pad", "Piano", "Bass", "Bells")
     pad = t["Pad"]["notes"]
-    return {**s, "description": "Snowdin: glock lead + xylo counter-line, toy piano arpeggio, strings pad, bass, light drums, F major.",
+    return {**s, "post_gain_db": -4.5, "description": "Snowdin: glock lead + xylo counter-line, toy piano arpeggio, strings pad, bass, 8-bit square arp + soft snare/hat, F major.",
             "tracks": [
                 layer_pad(pad, 16, P_STRINGS, 42, "Strings pad", pan=-10),
                 sf(vel(t["Piano"]["notes"], 78, 10), P_PIANO, 56, "Piano arp", pan=10),
@@ -212,8 +212,8 @@ def v2_snowdin():
                 sf(vel(t["Bells"]["notes"], 76, 10), P_XYLO, 56, "Xylo counter", pan=-14),
                 accents(pad, 16, P_CHOIR, 44, "Choir pad", every=1, octave=1, length=16),
                 # Pass 12: 8-bit square second voice + snare/hat on top of the kick (was dark: 0% hi band).
-                counter_arp(pad, 16, P_SQUARE, 38, "Square 8-bit arp", pattern=(0, 1, 2, 1), octave=2, step=4, pan=14),
-            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=40, snare_vol=52) + kick_tracks(s)}
+                counter_arp(pad, 16, P_SQUARE, 46, "Square 8-bit arp", pattern=(0, 1, 2, 1), octave=2, step=4, pan=14),
+            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=22, snare_vol=28) + kick_tracks(s)}
 
 
 def v2_waterfall():
@@ -235,7 +235,7 @@ def v2_waterfall():
 def v2_hotland():
     s = v1.song_hotland()
     t = pick(s, "Arp", "Bass", "Lead", "Lead2")
-    return {**s, "description": "Hotland / CORE: saw lead + square counter-lead, square arp, driving bass, brass stabs, choir pad, drums, C minor.",
+    return {**s, "post_gain_db": -3.3, "description": "Hotland / CORE: saw lead + square counter-lead, square arp, driving bass, brass stabs, choir pad, 8-bit square arp + soft snare/hat, C minor.",
             "tracks": [
                 sf(vel(upper(t["Arp"]["notes"], 12), 72, 10), P_SQUARE, 46, "Square arp", pan=-10),
                 accents([{"bar": b, "step": 0, "note": 48, "length": 16} for b in range(16)] if False else
@@ -248,8 +248,8 @@ def v2_hotland():
                         16, P_BRASS, 54, "Brass stabs", every=2, octave=0, length=4, pan=0),
                 # Pass 12: 8-bit square arp + snare/hat on top of the kick (hi band was 0%).
                 counter_arp([{"bar": b, "step": 0, "note": 48 + 12 * (b % 4), "length": 16} for b in range(16)],
-                            16, P_SQUARE, 34, "Square 8-bit arp", pattern=(0, 2, 1, 2), octave=1, step=2, pan=16),
-            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=38, snare_vol=48) + kick_tracks(s)}
+                            16, P_SQUARE, 44, "Square 8-bit arp", pattern=(0, 2, 1, 2), octave=1, step=2, pan=16),
+            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=22, snare_vol=28) + kick_tracks(s)}
 
 
 def v2_corridor():
@@ -407,6 +407,14 @@ def render_song(c, name, spec):
     peak0 = float(abs(data).max())
     if peak0 > 0.0:
         data *= 0.62 / peak0
+    # Pass 13: per-song post gain (dB) after peak levelling so the rebuilt themes
+    # sit at the same loudness as the other story themes (peak kept below 0.9).
+    pg = float(spec.get("post_gain_db", 0.0))
+    if abs(pg) > 0.01:
+        data *= 10.0 ** (pg / 20.0)
+        pk = float(abs(data).max())
+        if pk > 0.9:
+            data *= 0.9 / pk
     n = int(sr * 0.004)
     data[:n] *= np.linspace(0.0, 1.0, n, dtype="float32")[:, None]
     sfio.write(out, data, sr, format="OGG", subtype="VORBIS", compression_level=0.6)

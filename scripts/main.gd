@@ -45,6 +45,9 @@ func _ready() -> void:
 	if args.has("--varianttest"):
 		_run_varianttest()
 		return
+	if args.has("--dump-rooms"):
+		_dump_rooms()
+		return
 	if args.has("--start-at"):
 		var idx := args.find("--start-at")
 		var target := "1"
@@ -64,7 +67,11 @@ func _ready() -> void:
 				show_ending()
 				return
 			_:
-				start_overworld("ruins_entry", Vector2(320, 280))
+				if Rooms.ROOM_ORDER.has(target):
+					GameState.new_run()
+					start_overworld(target, Rooms.get_room(target).spawn)
+				else:
+					start_overworld("ruins_entry", Vector2(320, 280))
 				return
 	show_title()
 
@@ -2221,3 +2228,37 @@ func _run_varianttest() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	get_tree().quit(0 if ok else 1)
+
+
+func _dump_rooms() -> void:
+	# Machine-readable room geometry for the real-key walking driver (tools/realwalk.py).
+	var out := {"order": [], "rooms": {}}
+	for rid in Rooms.ROOM_ORDER:
+		out.order.append(rid)
+		var r: Dictionary = Rooms.get_room(rid)
+		var ex := []
+		for e in r.get("exits", []):
+			var rr: Rect2 = e.rect
+			var sp: Vector2 = e.get("spawn", Vector2.ZERO)
+			ex.append({"to": str(e.to), "x": rr.position.x, "y": rr.position.y, "w": rr.size.x, "h": rr.size.y, "gate": str(e.get("gate", "")), "label": str(e.get("label", "")), "spawn": [sp.x, sp.y]})
+		var bl := []
+		for b in r.get("blockers", []):
+			var rb: Rect2 = b
+			bl.append([rb.position.x, rb.position.y, rb.size.x, rb.size.y])
+		var np := []
+		for n in r.get("npcs", []):
+			var pp: Vector2 = n.get("pos", Vector2.ZERO)
+			if n.has("drawn") or str(n.get("id", "")) == "scarf" or n.get("flee", false):
+				continue
+			np.append({"id": str(n.get("id", "")), "name": str(n.get("name", "")), "x": pp.x, "y": pp.y, "size": n.get("size", [20, 30])})
+		var sv := []
+		for svv in r.get("saves", []):
+			var spts: Vector2 = svv.get("pos", Vector2.ZERO)
+			sv.append({"id": str(svv.get("id", "")), "x": spts.x, "y": spts.y})
+		var spw: Vector2 = r.get("spawn", Vector2(70, 330))
+		out.rooms[rid] = {"name": str(r.get("name", "")), "chapter": int(r.get("chapter", 0)), "spawn": [spw.x, spw.y], "exits": ex, "blockers": bl, "npcs": np, "saves": sv}
+	var f := FileAccess.open("user://rooms_dump.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+	print("[dump] rooms written ", out.order.size())
+	get_tree().quit()

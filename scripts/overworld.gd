@@ -118,6 +118,15 @@ func enter_room(id: String, spawn: Vector2) -> void:
 		return
 	room_id = id
 	room = Rooms.get_room(id)
+	_trace_on = OS.get_cmdline_user_args().has("--trace-rooms") or OS.get_cmdline_args().has("--trace-rooms")
+	if _trace_on:
+		# Real-key walk driver: leave a trace of rooms actually entered.
+		var tf := FileAccess.open("user://walk_trace.log", FileAccess.READ_WRITE)
+		if tf == null:
+			tf = FileAccess.open("user://walk_trace.log", FileAccess.WRITE)
+		tf.seek_end()
+		tf.store_line(id)
+		tf.close()
 	GameState.current_room = id
 	GameState.chapter = maxi(GameState.chapter, int(room.chapter))
 
@@ -348,9 +357,30 @@ func _update_pressure() -> void:
 	SaveConflict.set_frisk_pressure(p)
 
 
+var _trace_t := 0.0
+var _trace_on := false
+
+func _trace_pos(delta: float) -> void:
+	# With `-- --trace-rooms`, write the real player position for the walk driver.
+	if player == null:
+		return
+	_trace_t -= delta
+	if _trace_t > 0.0:
+		return
+	_trace_t = 0.15
+	var tf := FileAccess.open("user://walk_trace.log", FileAccess.READ_WRITE)
+	if tf == null:
+		return
+	tf.seek_end()
+	tf.store_line("P %d %d" % [int(round(player.position.x)), int(round(player.position.y))])
+	tf.close()
+
+
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
+	if _trace_on:
+		_trace_pos(delta)
 	_gate_msg_cooldown = maxf(0.0, _gate_msg_cooldown - delta)
 	if options != null and options.open:
 		player.can_move = false

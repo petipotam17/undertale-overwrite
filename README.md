@@ -16,15 +16,15 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.3, aucune installation de Godot requise)
+## Télécharger (build 1.0.4, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.3>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.4>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.3.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.3.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.3.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.4.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.4.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.4.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
@@ -200,7 +200,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1904 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1911 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -493,3 +493,15 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   dans `docs/MUSIC_ANALYSIS.md`.
 - Passe 12 — **build 1.0.3** : release GitHub v1.0.3 (macOS, Linux, Windows), version au titre
   et dans les crédits.
+
+- Passe 13 — **outillage de marche réelle** : `tools/realwalk.py` pilote le build macOS au
+  clavier réel (keytool, fenêtre réelle, captures) avec retour de position (`-- --trace-rooms`),
+  chemins BFS (bloqueurs + PNJ), chien de garde 3 s (reculer, tourner, Z, réessayer, journaliser) ;
+  `--dump-rooms` et `--start-at <room>` côté jeu. Limite : le pilote s'arrête dans `ruins_entry`
+  (chambre des runes) ; la traversée complète des 79 rooms reste celle de la tournée et du speedrun.
+- Passe 13 — **boss en fenêtre** : touches réelles avec tracé (`boss_trace.log`) ; phase 1,
+  attaques et perte (20 → 0 PV), Game Over, reprise avec 20/20 PV confirmés ; le boss n'a pas été
+  vaincu à la main (phases 2 et 3 non atteintes ; couvertes par les tests et le speedrun).
+- Passe 13 — **musiques ré-équilibrées** : `title`, `snowdin`, `hotland` à -22,3 / -21,4 /
+  -21,3 dB RMS avec 0 écrêtage ; analyse par mesure dans `docs/MUSIC_ANALYSIS.md`.
+- Passe 13 — **build 1.0.4** : release GitHub v1.0.4 (macOS, Linux, Windows), 1911 tests.
