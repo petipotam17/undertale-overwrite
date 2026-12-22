@@ -283,6 +283,14 @@ func update_checkpoint(mode: String, room: String, spawn: Vector2, boss_phase: i
 	write_player_save()
 
 
+## Write progress to disk without moving the respawn point. Only SAVE points,
+## chapter entries and boss phases move it, like in the real Undertale: death
+## sends the player back to the last SAVE.
+func persist_state(pos: Vector2 = Vector2.ZERO) -> void:
+	sync_from_state(pos)
+	write_player_save()
+
+
 ## Ending: overwrite Frisk's file for good.
 func erase_frisk_save() -> void:
 	frisk_save["erased"] = true

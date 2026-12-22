@@ -98,6 +98,7 @@ func _run_all() -> void:
 	await _test_pass14()
 	_test_pass15()
 	_test_pass16()
+	_test_pass17()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1519,7 +1520,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "project version is 1.0.7")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "project version is 1.0.8")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1551,7 +1552,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.7"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.8"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1630,11 +1631,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.7"') and presets.contains('application/version="1.0.7"') and presets.contains('application/product_version="1.0.7.0"'), "export presets carry 1.0.7")
+	check(presets.contains('application/short_version="1.0.8"') and presets.contains('application/version="1.0.8"') and presets.contains('application/product_version="1.0.8.0"'), "export presets carry 1.0.8")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.7") and build_readme.contains("v1.0.7"), "build/README.md documents version 1.0.7")
+	check(build_readme.contains("1.0.8") and build_readme.contains("v1.0.8"), "build/README.md documents version 1.0.8")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1711,7 +1712,7 @@ func _test_pass11() -> void:
 			ev_flags["bad_lines"] = true
 	check(ev_ch.has(3) and ev_ch.has(4) and ev_ch.has(5) and not ev_flags.has("bad") and not ev_flags.has("bad_lines"), "one scripted zone event in chapters 3, 4 and 5 with unique flags")
 	var ow_src2 := FileAccess.get_file_as_string("res://scripts/overworld.gd")
-	check(ow_src2.contains("Extras.ROOM_EVENTS.get(room_id") and ow_src2.contains('GameState.set_flag(str(ev.get("flag", "")))') and ow_src2.contains('SaveConflict.update_checkpoint("overworld", room_id, player.position)'), "zone events set their flag and write the checkpoint")
+	check(ow_src2.contains("Extras.ROOM_EVENTS.get(room_id") and ow_src2.contains('GameState.set_flag(str(ev.get("flag", "")))') and ow_src2.contains('SaveConflict.persist_state(player.position)'), "zone events set their flag and write the save without moving the respawn point")
 	check(ow_src2.contains('str(n.get("label", "TALK"))'), "scenery NPCs use their own prompt label (READ / LISTEN / TALK)")
 	var rooms_src := FileAccess.get_file_as_string("res://data/rooms.gd")
 	check(rooms_src.contains("Extras.NPCS.get(id") and rooms_src.contains("Extras.ECHOES.get(id"), "Rooms.get_room merges pass 11 NPCs and echoes")
@@ -1790,7 +1791,7 @@ func _test_pass14() -> void:
 	var doc := FileAccess.get_file_as_string("res://docs/MUSIC_ECOUTE.md")
 	check(doc.contains("Square 8-bit") and doc.contains("snare") and doc.contains("glock") and doc.contains("hi14") and doc.contains("hotland") and doc.contains("snowdin"), "MUSIC_ECOUTE.md says what to listen to: square of title, snare vs glock of snowdin, hi14 of hotland")
 	check(doc.contains("_24s.mp3") and doc.contains("0 échantillon écrêté"), "MUSIC_ECOUTE.md lists the excerpts and the no-clipping check")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
 	# Boss checkpoints are retry points: full HP and a 3-item kit are written to the save.
 	var hp_before: int = GameState.hp
 	GameState.hp = 5
@@ -1818,7 +1819,7 @@ func _test_pass15() -> void:
 	check(j.contains("REALITY STABILITY") and j.contains("OVERWRITE") and j.contains("CALM") and j.contains("ERASE") and j.contains("RESET"), "JOUER.md explains stability, ACT OVERWRITE, calm and the two endings")
 	check(j.contains("docs/audio_extraits") and j.contains("title_24s.mp3") and j.contains("snowdin_24s.mp3") and j.contains("hotland_24s.mp3"), "JOUER.md points to the 11 music excerpts and the three priority listens")
 	check(j.contains("ZQSD") and j.contains("SAVE") and j.contains("OPTIONS"), "JOUER.md lists controls, save and options")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
 
 
 func _test_pass16() -> void:
@@ -1829,4 +1830,19 @@ func _test_pass16() -> void:
 	check(pi >= 0 and fi > pi and sc.substr(pi, fi - pi).contains("Ch. %s  LV %d  EXP %d  %d:%02d"), "the title save line shows the chapter with LV, EXP and time")
 	var esrc := FileAccess.get_file_as_string("res://scripts/ending.gd")
 	check(esrc.contains("var y := 244.0") and esrc.contains("y += 19.0") and esrc.contains('"CREDITS", 11, UiKit.YELLOW'), "credits block keeps a clear gap under the stats")
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.7", "version is now 1.0.7")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")
+
+
+func _test_pass17() -> void:
+	# Pass 17: death sends the player back to the last SAVE, not to the fight spot.
+	var sc := FileAccess.get_file_as_string("res://autoloads/SaveConflict.gd")
+	var pi := sc.find("func persist_state")
+	var ei := sc.find("func erase_frisk_save")
+	check(pi >= 0 and ei > pi and sc.substr(pi, ei - pi).contains("sync_from_state(pos)") and sc.substr(pi, ei - pi).contains("write_player_save()") and not sc.substr(pi, ei - pi).contains("update_checkpoint"), "persist_state writes the save without moving the checkpoint")
+	var ow := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow.count("SaveConflict.persist_state(player.position)") == 6, "item, echo, puzzle, NPC talks and zone events keep the respawn point")
+	check(not ow.contains("GameState.set_flag(seen_key)\n\t\t\tSaveConflict.update_checkpoint"), "talking to a monster does not move the respawn point before the battle")
+	check(ow.contains('SaveConflict.update_checkpoint("overworld", id, spawn)') and ow.contains('SaveConflict.update_checkpoint("boss", "corridor", player.position, 1)'), "room entries and the boss still set a checkpoint")
+	var sp := FileAccess.get_file_as_string("res://scripts/save_panel.gd")
+	check(sp.contains('SaveConflict.update_checkpoint("overworld", GameState.current_room, _pos)'), "a SAVE point sets the respawn point")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.8", "version is now 1.0.8")

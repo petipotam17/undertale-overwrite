@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.7)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.8)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.7.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.7.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.7.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.8.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.8.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.8.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.7>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.8>
 
 ## macOS : premier lancement
 
@@ -74,9 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.7`) et sur l'écran de fin
+- Version affichée en bas à droite de l'écran-titre (`v1.0.8`) et sur l'écran de fin
   (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
-  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.7 (2026)`.
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.8 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.
@@ -160,3 +160,11 @@ exclus du paquet).
 - Vérification des 79 rooms sur le build 1.0.6 : les 19 rooms qui apparaissaient en grille noire
   dans les captures de la passe 14 (maisons de Snowdin, Waterfall) affichent bien leur décor.
 - Version 1.0.7 au titre, dans les crédits, `Info.plist` et les presets.
+
+## Passe 17 (1.0.8)
+
+- Reprise après mort comme dans le vrai Undertale : on revient au dernier point de SAVE (ou à
+  l'entrée du chapitre s'il n'y a pas eu de SAVE). Les actions du monde (objet, écho, énigme,
+  PNJ, événement de zone) sauvegardent la progression sans déplacer ce point ; le combat contre
+  un monstre ne le déplace plus non plus.
+- Version 1.0.8 au titre, dans les crédits, `Info.plist` et les presets.

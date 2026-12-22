@@ -16,15 +16,15 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.7, aucune installation de Godot requise)
+## Télécharger (build 1.0.8, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.7>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.8>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.7.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.7.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.7.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.8.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.8.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.8.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
@@ -530,3 +530,8 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   (`Ch. I  LV 1  EXP 0  0:20`), espacement des crédits sous les statistiques, 19 rooms
   (maisons de Snowdin, Waterfall) dont le fond était rendu en grille noire sur le build 1.0.5
   et qui s'affichent correctement sur 1.0.6/1.0.7 (vérifié room par room). Build 1.0.7.
+- Passe 17 — **reprise après mort fidèle à Undertale** : mourir ramène au dernier point de SAVE
+  (et non plus à l'endroit du combat) ; parler à un monstre, prendre un objet, écouter un écho,
+  résoudre une énigme ou déclencher un événement écrit la sauvegarde sans déplacer le point de
+  reprise. Vérifié en fenêtre : SAVE à l'étoile des Ruines, combat contre Froggit, mort, GAME OVER,
+  « But it refused. », reprise sur l'étoile avec PV 20/20. Build 1.0.8.

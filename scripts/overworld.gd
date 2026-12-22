@@ -297,7 +297,7 @@ func _run_room_events() -> void:
 	if not ev.is_empty() and not GameState.get_flag(str(ev.get("flag", ""))):
 		GameState.set_flag(str(ev.get("flag", "")))
 		SaveConflict.stability_add(float(ev.get("stability", 0.0)))
-		SaveConflict.update_checkpoint("overworld", room_id, player.position)
+		SaveConflict.persist_state(player.position)
 		busy = true
 		player.can_move = false
 		await get_tree().create_timer(0.45).timeout
@@ -673,7 +673,7 @@ func _solve_puzzle() -> void:
 	SaveConflict.stability_add(5.0)
 	_rebuild_colliders()
 	_build_interactables()
-	SaveConflict.update_checkpoint("overworld", room_id, player.position)
+	SaveConflict.persist_state(player.position)
 	await Dialog.say(puzzle.get("solved_lines", [{"text": "The seal breaks.", "effect": "none"}]))
 
 
@@ -695,7 +695,7 @@ func _do_echo(e: Dictionary) -> void:
 	renderer.echo_ghost = {}
 	SaveConflict.set_frisk_pressure(0.0)
 	if first:
-		SaveConflict.update_checkpoint("overworld", room_id, player.position)
+		SaveConflict.persist_state(player.position)
 
 
 func _do_item(it: Dictionary) -> void:
@@ -704,7 +704,7 @@ func _do_item(it: Dictionary) -> void:
 	renderer.item_taken[str(it.id)] = true
 	GameState.add_item(str(it.name))
 	SaveConflict.stability_add(2.0)
-	SaveConflict.update_checkpoint("overworld", room_id, player.position)
+	SaveConflict.persist_state(player.position)
 	_build_interactables()
 
 
@@ -715,7 +715,7 @@ func _do_npc(n: Dictionary) -> void:
 			GameState.set_flag("sans_talked")
 			GameState.mark_helped("sans")
 			SaveConflict.stability_add(12.0)
-			SaveConflict.update_checkpoint("overworld", room_id, player.position)
+			SaveConflict.persist_state(player.position)
 		else:
 			await Dialog.say(Story.NPC_AGAIN["sans"])
 		return
@@ -731,7 +731,7 @@ func _do_npc(n: Dictionary) -> void:
 		else:
 			await Dialog.say(n.get("dialog", []))
 			GameState.set_flag(seen_key)
-			SaveConflict.update_checkpoint("overworld", room_id, player.position)
+			# Do not move the respawn here: a death goes back to the last SAVE.
 			busy = false
 			player.can_move = true
 			battle_requested.emit(str(n.battle), npc_id)
@@ -753,7 +753,7 @@ func _do_npc(n: Dictionary) -> void:
 			SaveConflict.stability_add(6.0)
 		else:
 			SaveConflict.stability_add(float(n.get("stability", 3.0)))
-		SaveConflict.update_checkpoint("overworld", room_id, player.position)
+		SaveConflict.persist_state(player.position)
 
 
 func _do_frisk() -> void:
