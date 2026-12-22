@@ -232,3 +232,18 @@ cruauté, il la rend possible et la raconte.
   Moldsmal `bubbles` + `tears` (bulles vertes lentes), Whimsun `flutter` + `flies`. Les balles
   ondulantes conservent leur vitesse verticale (avant, `flutter` restait collé au haut de la
   boîte). Un survivant tué disparaît de la room (plus de sprite ni d'invite).
+
+## Passe 9 — partie réelle en fenêtre et build 1.0.0
+
+- Joué en vraie fenêtre avec de vraies entrées clavier (outil externe de frappe + captures
+  d'écran de la fenêtre) : écran-titre (version `v1.0.0`), ouverture, rappel des touches en haut
+  à droite de `ruins_entry`, déplacement dans les 4 directions sans glissement, dialogue avec
+  Froggit Survivor, combat complet (FIGHT, dégâts, ACT > Check, ACT > OVERWRITE, MERCY > Spare,
+  retour en room avec le monstre calmé et décalé), OPTIONS, plein écran ON/OFF réel (fenêtre
+  1920×1080 puis retour 1280×960), QUIT GAME vers le titre, QUIT depuis le titre, fermeture par
+  le bouton de la fenêtre.
+- Textes/UI : options enrichies d'une ligne **QUIT GAME** (quitter vers le titre en jeu,
+  quitter le jeu depuis le titre) ; panneau agrandi pour que l'aide « ARROWS: change… » ne
+  chevauche plus BACK ; version `1.0.0` sur le titre et dans les crédits de fin.
+- Build macOS/Linux/Windows 1.0.0 dans `build/` et en release GitHub, avec icône, README de
+  lancement (`build/README.md`) et captures de la fenêtre exportée (`docs/build/`).

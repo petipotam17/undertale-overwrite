@@ -6,12 +6,10 @@ var _mat: ShaderMaterial
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/vhs_glitch.gdshader")
 	material = _mat
-	position = Vector2.ZERO
-	size = Vector2(640, 480)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _process(_delta: float) -> void:

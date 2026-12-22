@@ -114,6 +114,28 @@ func stop_music() -> void:
 				music_player.volume_db = from_db)
 
 
+func shutdown() -> void:
+	# Stop every stream before the engine exits: a playing stream at exit leaks
+	# its playback instances and keeps its resource referenced.
+	muted = true
+	_stop_token += 1
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	_fade = null
+	music_name = ""
+	if music_player != null:
+		music_player.stop()
+		music_player.stream = null
+	for p in _sfx_players:
+		p.stop()
+		p.stream = null
+	_cache.clear()
+
+
+func _exit_tree() -> void:
+	shutdown()
+
+
 func _on_music_finished() -> void:
 	# Loop the current track as long as it is still the active one.
 	if music_name != "" and not muted and music_player != null and music_player.stream != null:

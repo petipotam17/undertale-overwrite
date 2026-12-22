@@ -33,3 +33,14 @@ ces chiffres ne remplacent pas une écoute à l'oreille.
 - Justesse musicale (mélodies, harmonies, timbres du soundfont) : non vérifiable par mesure.
 - Agrément du mix (équilibre perçu, côté « Undertale ») : non vérifiable par mesure.
 - Les tempos estimés sont indicatifs (autocorrélation d'enveloppe, sans grille de mesures).
+
+## Passe 9 — arrêt propre et réglages
+
+- `Audio.shutdown()` (appelé par `Main._quit_cleanly()` sur QUIT, QUIT GAME, fermeture de fenêtre
+  et `_exit_tree`) arrête musique et SFX, vide les flux (`stream = null`) et le cache : plus
+  aucun « ObjectDB instances leaked / resources still in use » à la fermeture (vérifié avec
+  `--verbose`).
+- Les volumes sont arrondis au centième dans `settings.cfg` (0.7 et non 0.7000000000000001) ;
+  plein écran mémorisé et appliqué au lancement (vérifié en fenêtre : 1920×1080 → 1280×960).
+- Toujours pas d'oreille humaine : à écouter à la main, écran-titre → fin, la boucle de chaque
+  thème, les fondus de 0,12 s et le niveau des pas (`step.wav`, −14 dB) par rapport aux thèmes.

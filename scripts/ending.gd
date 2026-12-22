@@ -202,4 +202,5 @@ func _draw_summary() -> void:
 	UiKit.draw_text_center(self, Vector2(320, 392), "A non-commercial Undertale fan game. UNDERTALE (c) Toby Fox.", 10, UiKit.GREY)
 	UiKit.draw_text_center(self, Vector2(320, 403), "Sprites, portraits & captures: Undertale wiki, Octave's Assets.", 10, UiKit.GREY)
 	UiKit.draw_text_center(self, Vector2(320, 414), "Music: LMMS 1.2.2 + UNDERTALE SoundFont (local). Engine: Godot 4.6.", 10, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, 430), "Version " + str(ProjectSettings.get_setting("application/config/version", "1.0.0")), 10, UiKit.DIM)
 	UiKit.draw_text_center(self, Vector2(320, 450), "Z / ENTER: return to title", 13, UiKit.DIM if int(time * 2.0) % 3 != 0 else UiKit.WHITE)

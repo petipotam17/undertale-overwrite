@@ -410,3 +410,14 @@ utilisée via `UiKit.font()` avec anticrénelage, hinting et subpixel désactiv�
   `docs/contact_sheet_rooms.png` (79 rooms, 10 colonnes, nom sous chaque vignette + une planche par
   chapitre), `docs/contact_sheet_all_before.png` / `_all.png` (134 captures). Toutes les captures
   ont été relues en planches de 12 (`--reviews`).
+
+## Passe 9 — icône et build 1.0.0
+
+- `assets/icon.icns` (10 tailles, 16 px à 1024 px) et `assets/icon_256.png` : cœur rouge pixelisé
+  sur tuile noire aux coins arrondis, bandes de glitch discrètes ; dérivé du motif `icon.svg`.
+- `export_presets.cfg` : macOS (universel, `com.octave.undertaleoverwrite`, 1.0.0, icône icns,
+  signature ad hoc), Linux x86_64 et Windows x64 (PCK embarqué). Exclus de l'export : `tests/`,
+  `tools/`, `docs/`, `screenshots/`, `build/`, `*.md`, `*.py`.
+- `build/README.md` : lancement, plein écran, sauvegardes, dépannage Gatekeeper/SmartScreen,
+  reconstruction. `docs/build/` : captures de la fenêtre du build exporté.
+- Poids : app macOS 220 Mo (PCK 45,6 Mo), binaire Linux 117 Mo, Windows 150 Mo.

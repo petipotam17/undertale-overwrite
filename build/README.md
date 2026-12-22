@@ -1,0 +1,90 @@
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.0)
+
+Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
+
+| Système | Fichier | Lancement |
+| --- | --- | --- |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.0.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.0.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.0.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+
+Les trois fichiers sont aussi dans la release GitHub :
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.0>
+
+## macOS : premier lancement
+
+L'application est signée localement (signature ad hoc), pas notariée par Apple. Au tout premier
+lancement, macOS peut afficher « impossible d'ouvrir l'application car elle provient d'un
+développeur non identifié » :
+
+- clic droit (ou Ctrl + clic) sur **UNDERTALE OVERWRITE.app** → **Ouvrir** → **Ouvrir** ; ou
+- dans le Terminal : `xattr -dr com.apple.quarantine "/chemin/UNDERTALE OVERWRITE.app"`.
+
+L'icône est un cœur rouge pixelisé sur fond noir (même motif que `icon.svg` du projet).
+
+## Windows : premier lancement
+
+Au premier lancement, SmartScreen peut demander une confirmation : **Informations
+complémentaires** → **Exécuter quand même**.
+
+## Contrôles
+
+| Action | Touches |
+| --- | --- |
+| Se déplacer, choisir un menu | Flèches ou ZQSD (AZERTY) / WASD |
+| Parler, confirmer, avancer le texte, SAVE | Z ou Entrée (ou Espace) |
+| Annuler, revenir, ouvrir OPTIONS en exploration | X ou Échap |
+
+Pendant un combat : **FIGHT** (Z puis Z pour frapper), **ACT** (parler, calmer, OVERWRITE),
+**ITEM** (soigner), **MERCY** (épargner ou fuir).
+
+## Plein écran
+
+Écran-titre → **OPTIONS** → **FULLSCREEN** → **Z** (bascule ON / OFF). En exploration :
+**X** ou **Échap** → **OPTIONS** → **FULLSCREEN**. Le réglage est conservé dans `settings.cfg`.
+La fenêtre par défaut est 1280×960 (image 640×480 ×2, filtre nearest) ; le plein écran garde le
+ratio 4:3 avec des bandes noires sur les écrans 16:9.
+
+## Quitter proprement
+
+- Écran-titre : **QUIT** (ou OPTIONS → QUIT GAME).
+- En jeu : **X** → **QUIT GAME** revient à l'écran-titre (la sauvegarde de room est déjà écrite).
+  L'écran-titre se ferme par **QUIT**. Fermer la fenêtre par le bouton rouge quitte aussi
+  proprement.
+
+## Où sont les sauvegardes
+
+Tout est écrit dans le dossier utilisateur de Godot pour ce jeu (pas dans un dossier temporaire,
+pas dans le bundle de l'application) :
+
+| Système | Dossier |
+| --- | --- |
+| macOS | `~/Library/Application Support/Godot/app_userdata/UNDERTALE- OVERWRITE/` |
+| Linux | `~/.local/share/godot/app_userdata/UNDERTALE- OVERWRITE/` |
+| Windows | `%APPDATA%\Godot\app_userdata\UNDERTALE- OVERWRITE\` |
+
+Fichiers : `player_save.json` (votre sauvegarde : room, PV, LV, EXP, drapeaux), `frisk_save.json`
+(la sauvegarde corrompue de Frisk, décor narratif), `settings.cfg` (volumes, plein écran).
+Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'écran-titre).
+
+## Version et crédits
+
+- Version affichée en bas à droite de l'écran-titre (`v1.0.0`) et sur l'écran de fin
+  (« THE TIMELINE IS FREE » / « THE RISKY RESET »), qui liste aussi les crédits.
+- Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
+  Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
+  originales. Moteur : Godot 4.6.
+
+## Reconstruire depuis les sources
+
+Avec Godot 4.6 et les modèles d'export officiels installés :
+
+```bash
+Godot --headless --path . --export-release "macOS"  "build/macos/UNDERTALE OVERWRITE.app"
+codesign --deep --force --sign - "build/macos/UNDERTALE OVERWRITE.app"
+Godot --headless --path . --export-release "Linux"  "build/linux/UNDERTALE_OVERWRITE.x86_64"
+Godot --headless --path . --export-release "Windows" "build/windows/UNDERTALE_OVERWRITE.exe"
+```
+
+Les presets sont dans `export_presets.cfg` (tests, outils, docs, captures et `build/` sont
+exclus du paquet).

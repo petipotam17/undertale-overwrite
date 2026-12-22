@@ -12,10 +12,13 @@ var current: Node = null
 var glitch_layer: ColorRect
 var game_over_node: Control
 var _dying := false
+var _quitting := false
 var FuncCheck: Callable
 
 
 func _ready() -> void:
+	# Closing the window goes through _quit_cleanly() (stops audio before exit).
+	get_tree().set_auto_accept_quit(false)
 	# Global VHS / glitch post-process layer, always on top.
 	var layer := CanvasLayer.new()
 	layer.name = "PostProcess"
@@ -66,11 +69,26 @@ func _ready() -> void:
 	show_title()
 
 
-func _exit_tree() -> void:
-	# Release cached textures/font and streams before the engine shuts down.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit_cleanly()
+
+
+func _quit_cleanly() -> void:
+	# Stop music and SFX now (no fade tween), then quit: no leaked playback objects.
+	_quitting = true
+	if Audio.has_method("shutdown"):
+		Audio.shutdown()
 	UiKit.clear_cache()
-	if Audio.has_method("stop_music"):
-		Audio.stop_music()
+	get_tree().quit()
+
+
+func _exit_tree() -> void:
+	# Release cached textures/font before the engine shuts down. Audio is only
+	# shut down on a real quit (_quit_cleanly), not when the scene is swapped in tests.
+	UiKit.clear_cache()
+	if _quitting and Audio.has_method("shutdown"):
+		Audio.shutdown()
 
 
 func _clear_current() -> void:
@@ -92,7 +110,7 @@ func show_title() -> void:
 	current = t
 	t.start_new.connect(start_new_game)
 	t.continue_game.connect(continue_game)
-	t.quit_game.connect(func(): get_tree().quit())
+	t.quit_game.connect(_quit_cleanly)
 
 
 func start_new_game() -> void:

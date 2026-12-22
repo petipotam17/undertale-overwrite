@@ -36,13 +36,13 @@ func save_settings() -> void:
 
 
 func set_music_volume(v: float) -> void:
-	music_volume = clampf(v, 0.0, 1.0)
+	music_volume = clampf(snappedf(v, 0.01), 0.0, 1.0)
 	apply()
 	save_settings()
 
 
 func set_sfx_volume(v: float) -> void:
-	sfx_volume = clampf(v, 0.0, 1.0)
+	sfx_volume = clampf(snappedf(v, 0.01), 0.0, 1.0)
 	apply()
 	save_settings()
 

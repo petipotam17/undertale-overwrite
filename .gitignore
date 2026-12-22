@@ -4,3 +4,9 @@
 screenshots/*.import
 
 docs/*.import
+build/macos/
+build/linux/
+build/windows/
+build/*.zip
+build/*.tar.gz
+docs/build/*.import

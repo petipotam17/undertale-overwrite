@@ -3,11 +3,12 @@ extends Control
 ## Used by the title screen and the overworld (X / Escape).
 
 signal closed
+signal quit_requested
 
 var open := false
 var selected := 0
 var time := 0.0
-var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "FULLSCREEN", "BACK"]
+var rows: Array = ["MUSIC VOLUME", "SFX VOLUME", "FULLSCREEN", "QUIT GAME", "BACK"]
 var _last_vol_tick := 0.0
 # The menu opens on a key press (Z on the title, X in the overworld). Without this
 # guard, the same press would be read by _process on the opening frame and would
@@ -66,6 +67,10 @@ func _process(delta: float) -> void:
 			Audio.play_sfx("confirm")
 		elif selected == 3:
 			close_menu()
+			quit_requested.emit()
+			return
+		elif selected == 4:
+			close_menu()
 			return
 		elif selected == 0:
 			_adjust(0, 1.0)
@@ -109,6 +114,10 @@ func debug_press(action: String) -> void:
 			elif selected == 3:
 				open = false
 				visible = false
+				quit_requested.emit()
+			elif selected == 4:
+				open = false
+				visible = false
 				closed.emit()
 			else:
 				_adjust(selected, 1.0)
@@ -125,12 +134,12 @@ func _draw() -> void:
 	var bx := 140.0
 	var by := 108.0
 	var bw := 360.0
-	var bh := 270.0
+	var bh := 300.0
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.02, 0.02, 0.04, 0.96))
 	draw_rect(Rect2(bx, by, bw, bh), UiKit.WHITE, false, 2.0)
 	UiKit.draw_text_center(self, Vector2(320, by + 34), "OPTIONS", 24, UiKit.YELLOW)
 	for i in rows.size():
-		var y := by + 86.0 + i * 40.0
+		var y := by + 82.0 + i * 38.0
 		var label := str(rows[i])
 		var col := UiKit.YELLOW if i == selected else UiKit.WHITE
 		var jx := (sin(time * 36.0) * 1.5) if i == selected else 0.0
@@ -146,7 +155,7 @@ func _draw() -> void:
 			UiKit.draw_text(self, Vector2(bx + 214, y), val, 16, col)
 		if i == selected:
 			UiKit.draw_heart(self, Vector2(bx + 20, y - 7), UiKit.RED, 2)
-	UiKit.draw_text_center(self, Vector2(320, by + bh - 18), "ARROWS: change    Z: confirm    X: back", 11, UiKit.GREY)
+	UiKit.draw_text_center(self, Vector2(320, by + bh - 16), "ARROWS: change    Z: confirm    X: back", 11, UiKit.GREY)
 
 
 func _bar(v: float) -> String:

@@ -16,6 +16,24 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
+## Télécharger (build 1.0.0, aucune installation de Godot requise)
+
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.0>
+
+| Système | Fichier de la release | À faire |
+| --- | --- | --- |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.0.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.0.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.0.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+
+Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
+`build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
+sauvegardes, dépannage, reconstruction) : [`build/README.md`](build/README.md). Captures de la
+fenêtre du build exporté : `docs/build/`. Version `1.0.0` affichée sur l'écran-titre et dans les
+crédits de fin.
+
+---
+
 ## Lancer le jeu
 
 Prérequis : Godot **4.6** (testé avec `4.6.stable.official.89cea1439`, rendu *GL Compatibility*).
@@ -29,7 +47,8 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --editor --path .
 ```
 
-Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, filtre nearest).
+Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, filtre nearest). Pour le
+build autonome, voir la section « Télécharger » ci-dessus.
 
 ### Options de ligne de commande (après `--`)
 
@@ -178,7 +197,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1821 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1846 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -220,7 +239,14 @@ durées/répliques distinctes (aucun doublon), les balles ondulantes gardent leu
 un survivant tué ne laisse ni sprite ni invite, les 20 bruitages existent (dont `step.wav`), fondu
 musical d'entrée/sortie de 0,12 s, ouverture avec ligne de touches + rappel discret dans la
 première room, pronoms de Frisk cohérents et hints capitalisés, décors éclaircis par chapitre
-(luminance mesurée) et mares cyan adoucies, outils et planches-contact présents.
+(luminance mesurée) et mares cyan adoucies, outils et planches-contact présents ; et passe 9
+(partie réelle en fenêtre + build) : X retiré de l'action `interact` (X ouvre OPTIONS et annule,
+ne parle plus aux PNJ), OPTIONS à 5 lignes avec QUIT GAME (retour au titre en jeu, fermeture
+depuis le titre) et panneau agrandi sans chevauchement, collision des grands PNJ (corps de
+Froggit Survivor bloquant, rayon TALK adapté, test physique réel), couche de glitch sans
+avertissement d'ancrage, arrêt propre de l'audio à la sortie (`Audio.shutdown`), volumes arrondis
+au centième, version `1.0.0` sur le titre et les crédits, presets d'export macOS/Linux/Windows,
+icône `.icns`, `build/README.md` et captures du build dans `docs/build/`.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -375,3 +401,28 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   Les raccords approximatifs des décors sont listés dans `docs/WORLD.md` (intérieurs à marges
   noires, cuisine composée, labo, coupures nettes entre chapitres).
 - Pas de traduction (jeu en anglais, docs en français).
+- Passe 9 — **partie réelle en fenêtre** (macOS, clavier réel via outil externe + captures de la
+  fenêtre) : écran-titre (`v1.0.0`), nouvelle partie, ouverture, rappel des touches en haut à
+  droite de `ruins_entry`, marche dans les 4 directions sans glissement, dialogue avec Froggit
+  Survivor, combat complet (FIGHT → jauge → dégâts ; ACT → Check ; ACT → OVERWRITE ; MERCY →
+  Spare ; retour en room, monstre calmé et décalé), OPTIONS (ouverture par X près d'un PNJ ou
+  non), plein écran réel (fenêtre 1920×1080 puis retour 1280×960), QUIT GAME en jeu → écran-titre,
+  QUIT depuis le titre → sortie, fermeture par le bouton rouge → sortie. Corrigés à cette
+  occasion : X ne déclenche plus `interact` (il ouvrait le dialogue d'écho au lieu d'OPTIONS),
+  collision des grands PNJ, panneau OPTIONS (5 lignes + aide), volumes arrondis, et
+  l'avertissement de sortie « ObjectDB instances leaked / 3 resources still in use » (flux audio
+  encore en lecture) : supprimé par `Audio.shutdown()` avant `quit()` — stderr vide à la
+  fermeture, vérifié avec `--verbose`. L'avertissement d'ancrage au lancement
+  (`glitch_layer.gd`) est aussi supprimé.
+- Passe 9 — **build 1.0.0** : app macOS universelle exportée, signée ad hoc, lancée par
+  double-clic et jouée en fenêtre (titre, options, room, dialogue, combat ; captures dans
+  `docs/build/`) ; la sauvegarde du build est bien écrite dans
+  `~/Library/Application Support/Godot/app_userdata/UNDERTALE- OVERWRITE/player_save.json`.
+  Limites : les binaires Linux et Windows sont exportés sans erreur mais **n'ont pas été lancés**
+  (pas de machine Linux/Windows ici) ; l'app macOS n'est pas notariée (clic droit → Ouvrir au
+  premier lancement) ; le plein écran réel n'a été vu que sur cet écran 1920×1080.
+- Passe 9 — **toujours pas d'oreille** : les sons et musiques n'ont pas été écoutés ; restent à
+  écouter à la main les 11 thèmes, les fondus de 0,12 s, le nouveau bruitage de pas et le niveau
+  relatif musique/SFX. La fin complète (boss → écran de fin → crédits → retour au titre) n'a pas
+  été rejouée à la main en fenêtre cette passe : elle est couverte par `--speedrun` (headless,
+  23 contrôles) et par les captures de la tournée.

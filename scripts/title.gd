@@ -27,6 +27,7 @@ func _ready() -> void:
 	options = load("res://scripts/options_menu.gd").new()
 	options.name = "Options"
 	add_child(options)
+	options.quit_requested.connect(func(): quit_game.emit())
 	# The title screen stays almost clean; the corruption belongs to the world.
 	Glitch.base_override = 0.05
 	Glitch.pulse(0.3, 0.35)
@@ -117,6 +118,9 @@ func _draw() -> void:
 			UiKit.draw_heart(self, Vector2(320 - w * 0.5 - 22, y - 7), UiKit.RED, 2)
 
 	UiKit.draw_text_center(self, Vector2(320, 458), "Z / ENTER: confirm    ARROWS / ZQSD (AZERTY) / WASD: move    X: back", 11, UiKit.DIM)
+	var ver := "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	var vw := UiKit.font().get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x if UiKit.font() else 30.0
+	UiKit.draw_text(self, Vector2(628 - vw, 458), ver, 11, UiKit.DIM)
 	# Top-left: the real player save (written on disk), then Frisk's corrupted
 	# file which is narrative decor and is labelled as such.
 	var real_line := SaveConflict.player_save_summary()

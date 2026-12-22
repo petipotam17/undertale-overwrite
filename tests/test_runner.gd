@@ -90,6 +90,7 @@ func _run_all() -> void:
 	_test_pass6()
 	_test_pass7()
 	_test_pass8()
+	await _test_pass9()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -782,7 +783,7 @@ func _test_new_content() -> void:
 	var opt_closed := []
 	opt.closed.connect(func(): opt_closed.append(true))
 	opt.open_menu()
-	check(opt.open and opt.visible and opt.rows.size() == 4, "options menu opens with 4 rows")
+	check(opt.open and opt.visible and opt.rows.size() == 5, "options menu opens with 5 rows (volumes, fullscreen, quit, back)")
 	opt.debug_press("right")
 	check(is_equal_approx(Settings.music_volume, 0.9), "options: right raises music volume")
 	opt.debug_press("left")
@@ -796,9 +797,16 @@ func _test_new_content() -> void:
 	check(Settings.fullscreen, "options: interact toggles fullscreen on")
 	opt.debug_press("interact")
 	check(not Settings.fullscreen, "options: interact toggles fullscreen off")
+	var quit_hits := []
+	opt.quit_requested.connect(func(): quit_hits.append(true))
 	opt.debug_press("down")
 	opt.debug_press("interact")
-	check(not opt.open and opt_closed.size() == 1, "options: BACK closes the menu")
+	check(not opt.open and quit_hits.size() == 1, "options: QUIT GAME closes the menu and asks to quit")
+	opt.open_menu()
+	for k in 4:
+		opt.debug_press("down")
+	opt.debug_press("interact")
+	check(not opt.open and opt_closed.size() == 1 and quit_hits.size() == 1, "options: BACK closes the menu")
 	# Persistence round trip.
 	Settings.set_music_volume(0.6)
 	Settings.set_sfx_volume(0.5)
@@ -1484,3 +1492,84 @@ func _test_pass8() -> void:
 	check(FileAccess.file_exists("res://tools/touchup_backgrounds_p8.py") and FileAccess.file_exists("res://tools/make_step_sfx.py"), "background touch-up and footstep tools exist")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
 	check(readme_src.contains("contact_sheet.py") and readme_src.contains("--varianttest"), "README documents the pass 8 tools")
+
+
+func _test_pass9() -> void:
+	# ============================================================ window-play fixes (passe 9)
+	var interact_keys: Array = []
+	for ev in InputMap.action_get_events("interact"):
+		if ev is InputEventKey:
+			interact_keys.append((ev as InputEventKey).physical_keycode)
+	check(not interact_keys.has(KEY_X), "X is no longer an interact key (it opens OPTIONS, never talks)")
+	var cancel_keys: Array = []
+	for ev in InputMap.action_get_events("cancel"):
+		if ev is InputEventKey:
+			cancel_keys.append((ev as InputEventKey).physical_keycode)
+	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
+	# Version + credits.
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.0", "project version is 1.0.0")
+	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
+	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
+	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
+	check(ending_src.contains("CREDITS") and ending_src.contains('"Version " + str(ProjectSettings.get_setting("application/config/version"'), "ending credits show the version")
+	# Options: 5 rows, QUIT GAME wired, no footer overlap.
+	var opt_src := FileAccess.get_file_as_string("res://scripts/options_menu.gd")
+	check(opt_src.contains('"QUIT GAME"') and opt_src.contains("signal quit_requested"), "options has a QUIT GAME row with its own signal")
+	var ow_src := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow_src.contains("options.quit_requested.connect(func(): title_requested.emit())"), "overworld QUIT GAME returns to the title screen")
+	check(title_src.contains("options.quit_requested.connect(func(): quit_game.emit())"), "title QUIT GAME quits the game")
+	check(opt_src.contains("var bh := 300.0") and opt_src.contains("by + 82.0 + i * 38.0") and opt_src.contains("by + bh - 16"), "options panel is tall enough for 5 rows (help line does not overlap BACK)")
+	# Glitch layer: no fixed-size override under full-rect anchors (startup warning).
+	var gl_src := FileAccess.get_file_as_string("res://scripts/glitch_layer.gd")
+	check(gl_src.contains("set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)") and not gl_src.contains("size = Vector2(640, 480)"), "glitch layer fills the screen without the anchor-size warning")
+	# Clean quit: audio is stopped before exit, window close request is handled.
+	var audio_src := FileAccess.get_file_as_string("res://autoloads/Audio.gd")
+	check(audio_src.contains("func shutdown()") and audio_src.contains("music_player.stream = null") and audio_src.contains("p.stream = null"), "audio shutdown stops music and SFX and drops their streams")
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(main_src.contains("set_auto_accept_quit(false)") and main_src.contains("NOTIFICATION_WM_CLOSE_REQUEST") and main_src.contains("func _quit_cleanly()"), "main handles window close and QUIT through one clean exit path")
+	check(main_src.contains("t.quit_game.connect(_quit_cleanly)"), "title QUIT calls the clean exit path")
+	# Settings: two-decimal rounding so the cfg file stays tidy.
+	Settings.set_music_volume(0.7000000000000001)
+	check(is_equal_approx(Settings.music_volume, 0.7) and absf(Settings.music_volume - 0.7) < 0.000001, "volume values are rounded to two decimals")
+	var cfg_file := ConfigFile.new()
+	cfg_file.load("user://settings.cfg")
+	check(absf(float(cfg_file.get_value("audio", "music_volume", 0.0)) - 0.7) < 0.000001, "settings file stores a clean 0.7, not a long float")
+	Settings.set_music_volume(0.8)
+	Settings.set_sfx_volume(0.8)
+	# Export preset / icon / build docs.
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
+	check(presets.contains('application/short_version="1.0.0"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
+	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
+	var readme_src := FileAccess.get_file_as_string("res://README.md")
+	check(readme_src.contains("Télécharger") and readme_src.contains("1.0.0") and readme_src.contains("build/README.md"), "project README points to the downloadable build")
+	# Real overworld: tall survivor body blocks the player and TALK still shows.
+	GameState.new_run()
+	GameState.set_flag("intro_ruins", true)
+	var ow: Node = preload("res://scenes/Overworld.tscn").instantiate()
+	ow.initial_room = "ruins_entry"
+	ow.initial_spawn = Vector2(320, 280)
+	add_child(ow)
+	await _wait(0.5)
+	var tall_shapes := 0
+	for c in ow.walls_body.get_children():
+		if c is CollisionShape2D and (c as CollisionShape2D).shape is RectangleShape2D and ((c as CollisionShape2D).shape as RectangleShape2D).size.y >= 60.0:
+			tall_shapes += 1
+	check(tall_shapes >= 1, "tall survivor NPC gets a body-height collider")
+	var frog_talk: Dictionary = {}
+	for it in ow.interactables:
+		if str(it.get("id", "")) == "froggit_ruins":
+			frog_talk = it
+	check(is_equal_approx(float(frog_talk.get("h", 0.0)), 112.0), "tall NPC exposes its height for the talk radius")
+	ow.player.position = Vector2(400, 290)
+	await _wait(0.15)
+	Input.action_press("move_down")
+	await _wait(0.9)
+	Input.action_release("move_down")
+	await _wait(0.15)
+	check(ow.player.position.y < 340.0, "player cannot walk into the tall Froggit Survivor (blocked at y=%.0f)" % ow.player.position.y)
+	check(str(ow.nearest.get("id", "")) == "froggit_ruins", "TALK prompt still appears next to the tall survivor")
+	ow.queue_free()
+	await _wait(0.2)
+	SaveConflict.set_frisk_pressure(0.0)

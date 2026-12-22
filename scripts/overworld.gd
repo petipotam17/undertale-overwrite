@@ -94,6 +94,7 @@ func _ready() -> void:
 	options = load("res://scripts/options_menu.gd").new()
 	options.name = "Options"
 	ui.add_child(options)
+	options.quit_requested.connect(func(): title_requested.emit())
 
 	var fade_layer := CanvasLayer.new()
 	fade_layer.name = "Fade"
@@ -208,9 +209,11 @@ func _rebuild_colliders() -> void:
 		var ns := CollisionShape2D.new()
 		var nr := RectangleShape2D.new()
 		var w: float = float(n.get("size", [20, 30])[0])
-		nr.size = Vector2(clampf(w * 0.6, 20.0, 44.0), 16)
+		var h: float = float(n.get("size", [20, 30])[1])
+		# Cover the lower body: tall survivor sprites (112 px) must not be walked through.
+		nr.size = Vector2(clampf(w * 0.35, 18.0, 40.0), clampf(h * 0.6, 16.0, 68.0))
 		ns.shape = nr
-		ns.position = n.pos + Vector2(0, -8)
+		ns.position = n.pos - Vector2(0, h * 0.3)
 		walls_body.add_child(ns)
 
 
@@ -231,7 +234,7 @@ func _build_interactables() -> void:
 		var npos: Vector2 = n.pos
 		if renderer.npc_offset.has(str(n.id)):
 			npos += renderer.npc_offset[str(n.id)]
-		interactables.append({"kind": "npc", "id": str(n.id), "pos": npos, "label": "TALK", "data": n})
+		interactables.append({"kind": "npc", "id": str(n.id), "pos": npos, "label": "TALK", "h": float(n.get("size", [20, 30])[1]), "data": n})
 	for sv in room.get("saves", []):
 		interactables.append({"kind": "save", "id": str(sv.id), "pos": sv.pos, "label": "SAVE", "data": sv})
 	for e in room.get("echoes", []):
@@ -387,10 +390,10 @@ func _process(delta: float) -> void:
 
 	# Nearest interactable.
 	nearest = {}
-	var best := 50.0
+	var best := 9999.0
 	for it in interactables:
 		var d: float = player.position.distance_to(it.pos)
-		var limit := 78.0 if str(it.kind) == "frisk" else 50.0
+		var limit := 78.0 if str(it.kind) == "frisk" else (maxf(50.0, float(it.get("h", 30.0)) * 0.72) if str(it.kind) == "npc" else 50.0)
 		if d < limit and d < best:
 			best = d
 			nearest = it

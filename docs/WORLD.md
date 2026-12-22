@@ -96,3 +96,13 @@ Ordre de jeu d'origine. Pour chaque room : nom d'origine, identifiant, chapitre,
 - **Transitions** : chaque room a une sortie gauche vers la précédente et une sortie droite vers la suivante (ou haut/bas), avec une animation de fondu ; les raccords entre deux décors de chapitres différents sont des coupures nettes (pas de continuité visuelle entre les deux images).
 - **Spawns** : placés sur la bande de marche de chaque room (vérifié par `--walktest` et `--speedrun`).
 
+
+## Passe 9 — collisions des PNJ (fenêtre réelle)
+
+Les grands sprites de survivants (112 px) utilisaient une collision de 16 px à leurs pieds : le
+joueur pouvait marcher dans leur corps. La collision couvre maintenant le bas du corps
+(`hauteur = clamp(h × 0,6, 16..68)`, centrée à `pos.y − h × 0,3`), largeur
+`clamp(w × 0,35, 18..40)`. Le rayon d'interaction des PNJ s'adapte à leur hauteur
+(`max(50, h × 0,72)`, soit 80 px pour Froggit Survivor) pour que **TALK** reste proposé quand on
+s'approche par le haut. Vérifié à la fenêtre sur `ruins_entry` et par test physique
+(`_test_pass9`).
