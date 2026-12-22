@@ -33,6 +33,9 @@ var _fleeing := false
 var _ready_done := false
 
 var puzzle: Dictionary = {}
+var _step_dist := 0.0
+var _step_cooldown := 0.0
+var _last_step_pos := Vector2.ZERO
 var puzzle_state: Dictionary = {}
 var _gate_msg_cooldown := 0.0
 
@@ -119,6 +122,10 @@ func enter_room(id: String, spawn: Vector2) -> void:
 
 	renderer.set_room(room)
 	renderer.npc_gone = {"mk_flee": bool(GameState.get_flag("mk_fled", false))}
+	# Killed survivors leave no sprite and no prompt behind.
+	for n in room.get("npcs", []):
+		if n.has("battle") and GameState.get_flag("killed_" + str(n.battle), false):
+			renderer.npc_gone[str(n.id)] = true
 	renderer.npc_offset = {}
 	renderer.item_taken = {}
 	for it in room.get("items", []):
@@ -346,6 +353,9 @@ func _process(delta: float) -> void:
 	player.can_move = true
 	_update_pressure()
 
+	# Soft footsteps while walking (never during battles, dialogs or menus).
+	_update_steps(delta)
+
 	# Effects of a just-spared monster (colliders / offsets).
 	_sync_spared_npcs()
 
@@ -398,6 +408,11 @@ func _process(delta: float) -> void:
 		hud.set_prompt(lab)
 	else:
 		hud.set_prompt("[X] OPTIONS")
+	# First minutes: a small controls reminder in the top-right corner.
+	if int(GameState.chapter) == 1 and float(GameState.play_time) < 40.0 and room_id == "ruins_entry":
+		hud.set_hint("ARROWS / WASD: MOVE    Z / ENTER: TALK, CONFIRM    X: OPTIONS")
+	else:
+		hud.set_hint("")
 
 	# Options (X / Escape) when nothing is close enough to talk to.
 	if nearest.is_empty() and Input.is_action_just_pressed("cancel") and options != null:
@@ -406,6 +421,23 @@ func _process(delta: float) -> void:
 
 	if not nearest.is_empty() and Input.is_action_just_pressed("interact"):
 		_interact(nearest)
+
+
+func _update_steps(delta: float) -> void:
+	_step_cooldown = maxf(0.0, _step_cooldown - delta)
+	if player == null:
+		return
+	var moved := player.position.distance_to(_last_step_pos)
+	if moved > 0.6:
+		_step_dist += moved
+		_last_step_pos = player.position
+		if _step_dist >= 34.0 and _step_cooldown <= 0.0:
+			_step_dist = 0.0
+			_step_cooldown = 0.22
+			Audio.play_sfx("step", -14.0)
+	else:
+		_step_dist = 0.0
+		_last_step_pos = player.position
 
 
 func _sync_spared_npcs() -> void:
@@ -649,7 +681,7 @@ func _do_npc(n: Dictionary) -> void:
 			if GameState.get_flag(seen_key) and Story.NPC_AGAIN.has(npc_id):
 				await Dialog.say(Story.NPC_AGAIN[npc_id])
 			else:
-				await Dialog.say(n.get("helped_dialog", [{"text": "They seem calmer now.", "effect": "none"}]))
+				await Dialog.say(n.get("helped_dialog", [{"text": "The monster seems calmer now.", "effect": "none"}]))
 			GameState.set_flag(seen_key)
 		else:
 			await Dialog.say(n.get("dialog", []))

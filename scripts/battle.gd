@@ -401,6 +401,21 @@ func _update_attack(delta: float) -> void:
 			"flutter":
 				_spawn_flutter()
 				spawn_timer = 0.46
+			"flies":
+				_spawn_flies()
+				spawn_timer = 0.9
+			"hop":
+				_spawn_hop()
+				spawn_timer = 0.78
+			"steps":
+				_spawn_steps()
+				spawn_timer = 0.62
+			"roots":
+				_spawn_roots()
+				spawn_timer = 1.05
+			"bubbles":
+				_spawn_bubbles()
+				spawn_timer = 0.55
 			_:
 				_spawn_wobble()
 				spawn_timer = 0.55
@@ -410,6 +425,10 @@ func _update_attack(delta: float) -> void:
 	while i >= 0:
 		var b: Dictionary = bullets[i]
 		b.life -= delta
+		if float(b.wob) != 0.0:
+			# The wobble base travels with the bullet's own vertical speed, so a bullet
+			# that falls while wobbling still falls (flutter) and a rising one rises (bubbles).
+			b.base.y += float(b.vel.y) * delta
 		b.pos += b.vel * delta
 		if float(b.wob) != 0.0:
 			b.pos.y = b.base.y + sin(attack_time * float(b.wob_freq) + float(b.phase)) * float(b.wob)
@@ -518,6 +537,103 @@ func _spawn_flutter() -> void:
 			"dmg": int(enemy.get("atk", 3)),
 			"wob": rng.randf_range(10.0, 22.0), "wob_freq": rng.randf_range(5.0, 9.0),
 		})
+
+
+func _spawn_flies() -> void:
+	# Froggit's memory: small pale "startled flies" dart in from the box edges.
+	var atk := int(enemy.get("atk", 3))
+	for k in rng.randi_range(3, 4):
+		var from_side := rng.randf() < 0.72
+		if from_side:
+			var left := rng.randf() < 0.5
+			var y := rng.randf_range(box.position.y + 14, box.end.y - 14)
+			var speed := rng.randf_range(100.0, 135.0)
+			_spawn_bullet({
+				"pos": Vector2(box.position.x - 8 if left else box.end.x + 8, y),
+				"vel": Vector2(speed if left else -speed, rng.randf_range(-12.0, 12.0)),
+				"size": Vector2(4, 4), "color": Color(1.0, 0.93, 0.55), "kind": "circle",
+				"life": 3.2, "dmg": atk,
+				"wob": rng.randf_range(8.0, 16.0), "wob_freq": rng.randf_range(7.0, 11.0),
+			})
+		else:
+			var x := rng.randf_range(box.position.x + 16, box.end.x - 16)
+			_spawn_bullet({
+				"pos": Vector2(x, box.position.y - 8),
+				"vel": Vector2(rng.randf_range(-18.0, 18.0), rng.randf_range(90.0, 120.0)),
+				"size": Vector2(4, 4), "color": Color(1.0, 0.93, 0.55, 0.9), "kind": "circle",
+				"life": 3.2, "dmg": atk,
+			})
+
+
+func _spawn_hop() -> void:
+	# Froggit's memory: a line of green bullets hopping across the floor in arcs.
+	var atk := int(enemy.get("atk", 3))
+	var from_left := rng.randf() < 0.5
+	var y := box.end.y - rng.randf_range(12.0, 20.0)
+	var dir := 1.0 if from_left else -1.0
+	for k in 3:
+		_spawn_bullet({
+			"pos": Vector2((box.position.x - 14.0 if from_left else box.end.x + 14.0) - dir * k * 24.0, y),
+			"vel": Vector2(dir * rng.randf_range(84.0, 100.0), 0.0),
+			"size": Vector2(7, 7), "color": Color(0.55, 0.95, 0.55), "kind": "circle",
+			"life": 6.0, "dmg": atk,
+			"wob": rng.randf_range(22.0, 30.0), "wob_freq": rng.randf_range(4.0, 5.2) + k * 0.3,
+		})
+
+
+func _spawn_steps() -> void:
+	# Migosp's memory: a marching wall of footsteps with one open lane, side to side.
+	var atk := int(enemy.get("atk", 3))
+	var from_left := wave_index % 2 == 0
+	wave_index += 1
+	var lanes := 6
+	var gap := wave_index % lanes
+	var top := box.position.y + 18.0
+	var step := (box.size.y - 36.0) / float(lanes - 1)
+	for k in lanes:
+		if k == gap:
+			continue
+		var y := top + k * step
+		_spawn_bullet({
+			"pos": Vector2(box.position.x - 10 if from_left else box.end.x + 10, y),
+			"vel": Vector2(92.0 if from_left else -92.0, 0.0),
+			"size": Vector2(7, 7), "color": Color(0.80, 0.86, 1.0), "kind": "rect",
+			"life": 5.0, "dmg": atk,
+		})
+
+
+func _spawn_roots() -> void:
+	# Vegetoid's memory: slow roots crawl up from the floor in columns, one lane open.
+	var atk := int(enemy.get("atk", 3))
+	var cols := 3
+	var safe := wave_index % cols
+	wave_index += 1
+	for k in cols:
+		if k == safe:
+			continue
+		var x := box.position.x + box.size.x * (float(k) + 0.5) / float(cols) + rng.randf_range(-14.0, 14.0)
+		for j in 3:
+			_spawn_bullet({
+				"pos": Vector2(x, box.end.y + 12.0 + j * 26.0),
+				"vel": Vector2(0.0, -80.0),
+				"size": Vector2(8, 8), "color": Color(0.72, 0.86, 0.40), "kind": "circle",
+				"life": 4.5, "dmg": atk,
+			})
+
+
+func _spawn_bubbles() -> void:
+	# Moldsmal's memory: slow green bubbles drift up from the vents, swaying.
+	var atk := int(enemy.get("atk", 3))
+	var x := rng.randf_range(box.position.x + 28, box.end.x - 28)
+	var r := rng.randf_range(8.0, 13.0)
+	_spawn_bullet({
+		"pos": Vector2(x, box.end.y + r + 8.0),
+		"vel": Vector2(rng.randf_range(-16.0, 16.0), -rng.randf_range(42.0, 58.0)),
+		"size": Vector2(r, r),
+		"color": Color(0.55, 0.95, 0.75) if rng.randf() < 0.6 else Color(0.85, 1.0, 0.6),
+		"kind": "circle", "life": 5.0, "dmg": atk,
+		"wob": rng.randf_range(10.0, 20.0), "wob_freq": rng.randf_range(1.5, 2.5),
+	})
 
 
 func debug_hurt(dmg: int) -> void:

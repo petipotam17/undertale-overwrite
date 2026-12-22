@@ -89,6 +89,7 @@ func _run_all() -> void:
 	await _test_world_pass3()
 	_test_pass6()
 	_test_pass7()
+	_test_pass8()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -377,7 +378,7 @@ func _test_data_integrity() -> void:
 	for eid in Enemies.enemy_ids():
 		var e := Enemies.get_enemy(eid)
 		for atk in e.attacks:
-			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter"], "enemy %s attack %s valid" % [eid, atk])
+			check(str(atk) in ["wobble", "tears", "slash_memory", "flutter", "flies", "hop", "steps", "roots", "bubbles"], "enemy %s attack %s valid" % [eid, atk])
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
 		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
 	check(Rooms.ROOM_ORDER.size() == 79, "79 rooms in ROOM_ORDER")
@@ -1376,3 +1377,110 @@ func _test_pass7() -> void:
 	var music_doc := FileAccess.get_file_as_string("res://docs/MUSIC_ANALYSIS.md")
 	check(not music_doc.contains("saut de boucle") and not music_doc.contains("énergie au-dessus de 14 kHz"), "music analysis has no remaining seam or >14 kHz issue")
 	check(music_doc.contains("`snowdin`") and music_doc.contains("`boss_interface`"), "music analysis covers snowdin and boss_interface")
+
+
+func _img_stats(path: String) -> Dictionary:
+	var im := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if im == null:
+		return {"mean": 0.0, "hi": 100.0}
+	var w := 160
+	var h := 120
+	im.resize(w, h, Image.INTERPOLATE_BILINEAR)
+	var total := 0.0
+	var hi := 0
+	for y in h:
+		for x in w:
+			var c := im.get_pixel(x, y)
+			var l := (c.r + c.g + c.b) / 3.0 * 255.0
+			total += l
+			if l > 225.0:
+				hi += 1
+	return {"mean": total / float(w * h), "hi": 100.0 * float(hi) / float(w * h)}
+
+
+func _test_pass8() -> void:
+	# ================================================================ pass 8: six distinct survivor movesets
+	var battle_src := FileAccess.get_file_as_string("res://scripts/battle.gd")
+	var implemented := ["wobble", "tears", "slash_memory", "flutter", "flies", "hop", "steps", "roots", "bubbles"]
+	var sets: Dictionary = {}
+	var durations: Dictionary = {}
+	var lines_seen: Dictionary = {}
+	var moves_bad: Array = []
+	var ids := ["froggit_survivor", "migosp_survivor", "loox_survivor", "vegetoid_survivor", "moldsmal_survivor", "whimsun_survivor"]
+	for id in ids:
+		var en: Dictionary = Enemies.get_enemy(id)
+		var atk: Array = en.get("attacks", [])
+		if atk.size() < 2:
+			moves_bad.append("too few attacks " + id)
+		for a in atk:
+			if not implemented.has(str(a)):
+				moves_bad.append("unknown attack %s in %s" % [str(a), id])
+			if not battle_src.contains("\"%s\":" % str(a)) or not battle_src.contains("func _spawn_%s()" % str(a)):
+				moves_bad.append("attack not implemented " + str(a))
+		var key := ",".join(atk)
+		if sets.has(key):
+			moves_bad.append("same attack set as " + str(sets[key]) + ": " + id)
+		sets[key] = id
+		durations[str(en.attack_duration)] = true
+		var al: Array = en.get("attack_lines", [])
+		if al.size() < 2:
+			moves_bad.append("few attack lines " + id)
+		for l in al:
+			if lines_seen.has(str(l)):
+				moves_bad.append("repeated attack line in " + id)
+			lines_seen[str(l)] = true
+	check(moves_bad.is_empty(), "six survivors: each has its own pair of implemented attacks, distinct durations and lines %s" % str(moves_bad))
+	check(sets.size() == 6 and durations.size() == 6, "no two survivors share an attack set or a turn duration")
+	check(battle_src.contains("b.base.y += float(b.vel.y) * delta"), "wobbling bullets keep their vertical speed (flutter falls, bubbles rise)")
+	var ow_src := FileAccess.get_file_as_string("res://scripts/overworld.gd")
+	check(ow_src.contains("killed_\" + str(n.battle)") and ow_src.contains("renderer.npc_gone[str(n.id)] = true"), "a killed survivor leaves no sprite and no prompt")
+	check(ow_src.contains("Audio.play_sfx(\"step\"") and ow_src.contains("func _update_steps("), "soft footsteps play while walking")
+	# ================================================================ audio: sfx, files, fades
+	var audio_src := FileAccess.get_file_as_string("res://autoloads/Audio.gd")
+	for sfx in ["select", "confirm", "cancel", "blip", "step", "hurt", "hit", "slash", "glitch", "overwrite", "save", "heal", "spare", "dust", "crack", "choir", "refuse", "encounter", "gameover", "frisk_item"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % sfx):
+			moves_bad.append("missing sfx " + sfx)
+	check(not moves_bad.has("missing sfx step") and moves_bad.filter(func(x): return str(x).begins_with("missing sfx")).is_empty(), "every sound effect used by the game exists as a .wav %s" % str(moves_bad))
+	check(audio_src.contains("tween_property(music_player, \"volume_db\", target, 0.12)"), "a new music theme fades in over 0.12 s")
+	check(audio_src.contains("tween_property(music_player, \"volume_db\", -60.0, 0.12)") and audio_src.contains("_stop_token"), "stop_music fades out over 0.12 s and a new theme cancels it")
+	var theme_bad: Array = []
+	for th in Audio.MUSIC_NAMES:
+		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % th):
+			theme_bad.append(th)
+	check(theme_bad.is_empty() and Audio.MUSIC_NAMES.size() == 11, "all 11 music themes exist")
+	# ================================================================ opening and first minute
+	check(Story.OPENING_LINES.size() >= 5, "opening narration has a controls line")
+	var last_open: Dictionary = Story.OPENING_LINES[Story.OPENING_LINES.size() - 1]
+	var lo_txt := str(last_open.get("text", ""))
+	check(lo_txt.contains("ARROWS") and lo_txt.contains("WASD") and lo_txt.contains("Z / ENTER") and lo_txt.contains("X for OPTIONS") and lo_txt.contains("Ruins"), "opening tells the new player the keys and where to go")
+	var open_bad := false
+	for e in Story.OPENING_LINES:
+		if not _dialog_fits(e, ""):
+			open_bad = true
+	check(not open_bad, "every opening line fits the dialogue box")
+	var hud_src := FileAccess.get_file_as_string("res://scripts/overworld_hud.gd")
+	check(hud_src.contains("hint_text") and ow_src.contains("ARROWS / WASD: MOVE") and ow_src.contains("Z / ENTER: TALK, CONFIRM"), "a small controls reminder shows in the first room during the first 40 s")
+	# ================================================================ text hygiene
+	var story_src := FileAccess.get_file_as_string("res://data/story.gd")
+	var rooms_src := FileAccess.get_file_as_string("res://data/rooms.gd")
+	check(not story_src.contains("Their HP") and not story_src.contains("They do not look") and not story_src.contains("kill them") and not story_src.contains("They will not be loading"), "Frisk keeps the same pronouns everywhere (he/him in OVERWRITE)")
+	check(not rooms_src.contains("you're not them") and not rooms_src.contains("Hint found: when"), "Monster Kid says him and hints start with a capital letter")
+	check(not ow_src.contains("They seem calmer now."), "generic spared line no longer uses a plural pronoun for one monster")
+	# ================================================================ chapter light coherence
+	var lum_bad: Array = []
+	for item in [["snowdin_sculptures", 70.0], ["snowdin_sans_room", 70.0], ["snowdin_north_river", 70.0], ["hotland_shoot1_left", 70.0], ["hotland_bad_opinion", 70.0], ["core_sages_path", 70.0], ["core", 70.0], ["waterfall_echo_path", 55.0], ["waterfall_raft", 55.0]]:
+		var st := _img_stats("res://assets/backgrounds/%s.png" % str(item[0]))
+		if float(st.mean) < float(item[1]):
+			lum_bad.append("%s=%.1f" % [str(item[0]), float(st.mean)])
+	check(lum_bad.is_empty(), "dark rooms were lifted to their chapter light level (Snowdin and Hotland/CORE readable, Waterfall dark but playable) %s" % str(lum_bad))
+	var pond_bad: Array = []
+	for pn in ["waterfall_box_2", "waterfall_quiet_area"]:
+		var ps := _img_stats("res://assets/backgrounds/%s.png" % pn)
+		if float(ps.hi) > 2.0:
+			pond_bad.append("%s=%.1f%%" % [pn, float(ps.hi)])
+	check(pond_bad.is_empty(), "the glaring cyan ponds were tamed (under 2% near-white pixels) %s" % str(pond_bad))
+	# ================================================================ tools and docs
+	check(FileAccess.file_exists("res://tools/contact_sheet.py") and FileAccess.file_exists("res://docs/contact_sheet_rooms.png") and FileAccess.file_exists("res://docs/contact_sheet_rooms_before.png"), "contact sheet tool exists with before/after room sheets")
+	check(FileAccess.file_exists("res://tools/touchup_backgrounds_p8.py") and FileAccess.file_exists("res://tools/make_step_sfx.py"), "background touch-up and footstep tools exist")
+	var readme_src := FileAccess.get_file_as_string("res://README.md")
+	check(readme_src.contains("contact_sheet.py") and readme_src.contains("--varianttest"), "README documents the pass 8 tools")

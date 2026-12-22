@@ -10,6 +10,8 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_index := 0
 var _cache: Dictionary = {}
 var muted := false
+var _fade: Tween
+var _stop_token := 0
 
 
 func _ready() -> void:
@@ -77,16 +79,39 @@ func play_music(name: String) -> void:
 	var s := _load_stream(name)
 	if s == null:
 		return
+	_stop_token += 1
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
 	music_name = name
 	music_player.stream = s
 	apply_volumes()
 	music_player.play()
+	# Short fade-in (0.12 s) so a new theme never starts with a hard click or jump.
+	var target := music_player.volume_db
+	if target > -70.0:
+		music_player.volume_db = target - 16.0
+		_fade = create_tween()
+		_fade.tween_property(music_player, "volume_db", target, 0.12)
 
 
 func stop_music() -> void:
 	music_name = ""
 	if music_player != null:
-		music_player.stop()
+		if not music_player.playing:
+			music_player.stop()
+			return
+		# Short fade-out (0.12 s) instead of a brutal cut; a new play_music() cancels it.
+		_stop_token += 1
+		var token := _stop_token
+		if _fade != null and _fade.is_valid():
+			_fade.kill()
+		var from_db := music_player.volume_db
+		_fade = create_tween()
+		_fade.tween_property(music_player, "volume_db", -60.0, 0.12)
+		_fade.tween_callback(func():
+			if token == _stop_token and music_name == "" and music_player != null:
+				music_player.stop()
+				music_player.volume_db = from_db)
 
 
 func _on_music_finished() -> void:

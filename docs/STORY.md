@@ -216,3 +216,19 @@ cruauté, il la rend possible et la raconte.
   ils sont maintenant bornés à l'écran.
 - Le titre de la fin RESET promettait « le monde recommence » sans dire que le
   fichier de Frisk restait corrompu : le résumé et l'épilogue le disent.
+
+
+## Passe 8 : début de partie et variantes de combat
+
+- L'ouverture des Ruines compte une 5e ligne qui nomme les touches et la direction :
+  « Move with the ARROWS or WASD. Press Z / ENTER to talk, confirm and SAVE. Press X for OPTIONS.
+  Walk right, into the Ruins. » Un rappel discret des touches s'affiche en haut à droite dans
+  `ruins_entry` pendant les 40 premières secondes (`overworld_hud.gd`, `hint_text`).
+- Frisk garde le même pronom partout (he/him) : les lignes de fin ERASE et le texte de Monster Kid
+  ont été alignés sur le reste du scénario (Sans, Flowey, Toriel, Papyrus disent « he »).
+- Chaque survivant a maintenant sa propre paire d'attaques : Froggit `flies` + `hop` (petites
+  mouches et sauts verts au sol), Migosp `steps` + `slash_memory` (mur de pas avec une voie libre),
+  Loox `tears` + `slash_memory`, Vegetoid `roots` + `wobble` (colonnes de racines montantes),
+  Moldsmal `bubbles` + `tears` (bulles vertes lentes), Whimsun `flutter` + `flies`. Les balles
+  ondulantes conservent leur vitesse verticale (avant, `flutter` restait collé au haut de la
+  boîte). Un survivant tué disparaît de la room (plus de sprite ni d'invite).

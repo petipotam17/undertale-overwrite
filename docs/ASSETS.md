@@ -385,3 +385,28 @@ utilisée via `UiKit.font()` avec anticrénelage, hinting et subpixel désactiv�
 - **Options** : correction réelle — la touche qui ouvre le menu (Z sur le titre, X en overworld)
   était relue la même image par le menu et changeait un réglage ou refermait le menu ; le menu
   ignore maintenant l'image d'ouverture (vérifié par `--speedrun` avec de vrais appuis).
+
+
+## Passe 8 : lumière des décors, sons et planches-contact
+
+- **Lumière par chapitre** (`tools/touchup_backgrounds_p8.py`, appliqué aux PNG 1280×960, aucune
+  nouvelle image) : les pièces sombres de Snowdin sont remontées à une luminance moyenne d'environ
+  78/255 (froid et lisible) : `snowdin_brothers_int`, `snowdin_brothers_kitchen`,
+  `snowdin_north_river`, `snowdin_papyrus_room`, `snowdin_ruins_door`, `snowdin_sans_room`,
+  `snowdin_sculptures`, `snowdin_workshop`. Idem pour Hotland et le CORE (clairs) :
+  `hotland_bad_opinion`, `hotland_core_view`, `hotland_magma`, `hotland_shoot1_left`,
+  `hotland_shoot1_right`, `hotland_shoot2_north`, `hotland_shoot2_south`, `hotland_spider`,
+  `core`, `core_entrance`, `core_sages_path`, `core_lobby`, `core_branch`. Waterfall reste sombre
+  mais praticable : seules `waterfall_echo_path`, `waterfall_echo_save` et `waterfall_raft` sont
+  remontées à ~60/255. Les deux mares cyan éblouissantes (`waterfall_box_2`, `waterfall_quiet_area`,
+  ~5 % de pixels > 225) sont atténuées à 55 % (elles restent lumineuses, sous 2 % de pixels > 225).
+  Les Ruines (chaudes) et New Home (blanc vide et froid) sont inchangées.
+- **Nouveau bruitage** : `assets/audio/step.wav` (0,07 s, 22050 Hz mono, crête −15,9 dBFS), généré
+  par `tools/make_step_sfx.py`, joué tous les 34 px de marche à −14 dB (au-dessus du −4 dB de base
+  des SFX). Les 20 SFX utilisés existent tous en `.wav` (testé) ; niveaux mesurés : crêtes de
+  −18,4 dB (`blip`) à −4,2 dB (`crack`), RMS −22,3 à −12,8 dB ; les musiques passent par
+  `music_player.volume_db = −9 dB` et un fondu d'entrée/sortie de 0,12 s (passe 8).
+- **Planches-contact** (`tools/contact_sheet.py`) : `docs/contact_sheet_rooms_before.png` et
+  `docs/contact_sheet_rooms.png` (79 rooms, 10 colonnes, nom sous chaque vignette + une planche par
+  chapitre), `docs/contact_sheet_all_before.png` / `_all.png` (134 captures). Toutes les captures
+  ont été relues en planches de 12 (`--reviews`).

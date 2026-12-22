@@ -36,7 +36,7 @@ Le jeu s'ouvre dans une fenêtre 1280×960 (viewport 640×480, étirement ×2, f
 | Option | Effet |
 | --- | --- |
 | `--tour` | Tournée automatique de captures d'écran dans `screenshots/` (134 PNG : écrans clés + une capture par room du monde + 3 captures de comparaison de grille), puis fermeture. |
-| `--varianttest` | Variantes de jeu en headless avec vraies entrées (~2,5 min) : mort → GAME OVER → LOAD (PV restaurés), RESET, tuer/épargner Migosp, Loox, Moldsmal, Whimsun, Vegetoid, rater puis réussir les 4 énigmes, pickups, SAVE, Sans (Snowdin et Hotland), quitter/recharger une sauvegarde en pleine partie. Journal `[var]`, code 0 si les 34 contrôles passent. |
+| `--varianttest` | Variantes de jeu en headless avec vraies entrées (~5,5 min, 59 contrôles) : mort → GAME OVER → LOAD (PV restaurés), mort pendant le combat de boss → GAME OVER → LOAD (boss phase 1, PV sauvegardés), RESET, **tuer puis épargner chacun des 6 survivants** (EXP, LV, PV max, ligne de LOVE, monstre disparu, drapeaux dans le fichier de sauvegarde), rater puis réussir les 4 énigmes, pickups, SAVE, Sans (Snowdin et Hotland), quitter/recharger une sauvegarde en pleine partie. Journal `[var]`, code 0 si les 59 contrôles passent. |
 | `--speedrun` | Boucle de jeu complète en headless avec vraies entrées : titre → nouvelle partie → sauvegarde → options → Toriel → combat tué (EXP/LV) → 4 énigmes → 79 rooms à pied → boss 3 phases → fin → résumé → titre. Journal `[speed]`, code 0 si tout passe (~8 min). |
 | `--walktest` | Traversée à pied des 79 rooms avec les touches de déplacement (sans téléportation) : journal `[walk]`, code de sortie 0 si le parcours complet aboutit au Dernier Couloir. `--walktest-from <id>` teste un tronçon à partir d'une room. |
 | `--playtest` | Partie automatique en fenêtre avec **vraies entrées clavier simulées et attaques actives** (titre → Ruines → 6 combats → boss 3 phases → écran de fin), journal `[play]` sur la sortie standard. |
@@ -178,7 +178,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1800 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1821 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -215,7 +215,12 @@ Flowey du CORE), aucun PNJ muet, aucun texte hors boîte, aucun couple d'interac
 Hotland déplacées), audit d'équilibrage (6 survivants : PV 30-70, ATK 2-4, coup ≤ 20 % des PV de
 départ, 6-10 s ; 80 EXP → LV 4 / 32 PV ; boss 240 PV, paliers 160/80, critique max 29 → 3 bons coups
 par phase ; objets de soin 7 à pleine santé), libellés SEALED/sortie bornés à l'écran, musiques sans
-problème mesuré.
+problème mesuré ; et passe 8 : les 6 survivants ont chacun leur paire d'attaques implémentée et des
+durées/répliques distinctes (aucun doublon), les balles ondulantes gardent leur vitesse verticale,
+un survivant tué ne laisse ni sprite ni invite, les 20 bruitages existent (dont `step.wav`), fondu
+musical d'entrée/sortie de 0,12 s, ouverture avec ligne de touches + rappel discret dans la
+première room, pronoms de Frisk cohérents et hints capitalisés, décors éclaircis par chapitre
+(luminance mesurée) et mares cyan adoucies, outils et planches-contact présents.
 
 La suite réinitialise les sauvegardes `user://` et utilise `Input.parse_input_event` pour simuler
 les appuis.
@@ -255,6 +260,8 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   signaux et des scènes, décisions de conception.
 - [`docs/ASSETS.md`](docs/ASSETS.md) — origine des assets, dimensions, découpe de la spritesheet de
   Frisk, placeholders, audio synthétisé.
+- `docs/contact_sheet_rooms.png` / `_before.png` — planches-contact des 79 rooms, après et avant
+  les corrections de lumière de la passe 8 (aussi `contact_sheet_all.png` et par chapitre).
 - [`docs/STORY.md`](docs/STORY.md) — scénario complet : actes I à V, ce que Nova apprend, sort des
   survivants, PNJ présents/absents, les deux fins (ERASE et RESET), incohérences corrigées.
 - [`docs/WORLD.md`](docs/WORLD.md) — plan du parcours : les 79 rooms dans l'ordre du jeu d'origine
@@ -270,6 +277,12 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   et rendu LMMS.
 - `tools/extract_nova.py` — recadrage 84×84 -> 64×64 des frames Pixellab de Nova.
 - `tools/generate_audio.py` — synthèse des WAV (SFX ; anciennes musiques de secours).
+- `tools/make_step_sfx.py` — génère `assets/audio/step.wav` (pas feutrés, passe 8).
+- `tools/contact_sheet.py` — planches-contact des captures : `--rooms` (les 79 rooms + une planche
+  par chapitre), `--all` (toutes les captures), `--reviews` (planches de 12 captures pour relecture),
+  `--tag before|after` (versions avant/après corrections dans `docs/`).
+- `tools/touchup_backgrounds_p8.py` — éclaircit les décors trop sombres (Snowdin, Hotland/CORE,
+  Waterfall les plus sombres) et adoucit les deux mares cyan trop claires de Waterfall (passe 8).
 - `tools/analyze_music.py` / `tools/fix_music.py` — analyse objective (crête, RMS, boucle, spectre,
   tempo par moitié, clé estimée, durée en mesures) et corrections des `.ogg` (`--rebalance` passe 6, `--pass7` passe 7).
 - `tools/check_sprites.py` — audit de la grille de pixels et des échelles de tous les sprites

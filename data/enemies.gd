@@ -1,8 +1,13 @@
 class_name Enemies
 extends RefCounted
 ## Secondary monsters (survivors of Frisk's run) and their attack patterns.
-## Attacks: "wobble" (erratic memory bullets), "tears" (falling memory rain),
-## "slash_memory" (memory of Frisk's knife slash), "flutter" (fast zigzag fall).
+## Attacks: every survivor has his own pair of patterns.
+## "wobble" (erratic memory bullets), "tears" (falling memory rain),
+## "slash_memory" (memory of Frisk's knife slash), "flutter" (fast zigzag fall),
+## "flies" (Froggit: small darts from the edges), "hop" (Froggit: green arcs across
+## the floor), "steps" (Migosp: marching lane wall with one gap), "roots"
+## (Vegetoid: slow columns rising from the floor), "bubbles" (Moldsmal: big slow
+## bubbles drifting up).
 
 const KILL_WORDS := {"toriel": "TORIEL", "papyrus": "PAPYRUS", "undyne": "UNDYNE", "mettaton": "METTATON", "asgore": "ASGORE"}
 
@@ -20,7 +25,7 @@ const ENEMIES := {
 			"Froggit remembers a knife. It does not want to remember.",
 			"Memories fly out of Froggit like startled flies.",
 		],
-		"attacks": ["wobble", "tears"],
+		"attacks": ["flies", "hop"],
 		"attack_duration": 7.0,
 		"spare_line": "* You spared FROGGIT. It breathes again.",
 		"kill_line": "* You cut FROGGIT down. Its dust joins the rest.",
@@ -39,7 +44,7 @@ const ENEMIES := {
 			"Migosp panics. Its memories swarm erratically.",
 			"Migosp hears a knife being drawn.",
 		],
-		"attacks": ["wobble", "slash_memory"],
+		"attacks": ["steps", "slash_memory"],
 		"attack_duration": 7.5,
 		"spare_line": "* You spared MIGOSP. It stops hiding.",
 		"kill_line": "* You cut MIGOSP down. The footsteps go quiet.",
@@ -59,7 +64,7 @@ const ENEMIES := {
 			"Loox remembers the hall. The knife marks the walls.",
 		],
 		"attacks": ["tears", "slash_memory"],
-		"attack_duration": 8.0,
+		"attack_duration": 7.8,
 		"spare_line": "* You spared LOOX. It finally looks at you.",
 		"kill_line": "* You cut LOOX down. It did not look away in the end.",
 		"helped_id": "loox_waterfall",
@@ -77,8 +82,8 @@ const ENEMIES := {
 			"Vegetoid spits out memories of being eaten alive.",
 			"Vegetoid remembers the knife. Sharp. Fast.",
 		],
-		"attacks": ["tears", "wobble"],
-		"attack_duration": 7.5,
+		"attacks": ["roots", "wobble"],
+		"attack_duration": 7.2,
 		"spare_line": "* You spared VEGETOID. It lets the CORE door open.",
 		"kill_line": "* You cut VEGETOID down. Its roots curl up in the heat.",
 		"helped_id": "vegetoid_hotland",
@@ -96,7 +101,7 @@ const ENEMIES := {
 			"Moldsmal remembers being cut. It throws the memory back at you.",
 			"Drops of memory rain down from the pipes above.",
 		],
-		"attacks": ["tears", "wobble"],
+		"attacks": ["bubbles", "tears"],
 		"attack_duration": 8.0,
 		"spare_line": "* You spared MOLDSMAL. It oozes back toward the warm pipes.",
 		"kill_line": "* You cut MOLDSMAL down. Green dust mixes with the steam.",
@@ -115,7 +120,7 @@ const ENEMIES := {
 			"Whimsun panics. Its memories flutter down like torn paper.",
 			"A memory of the knife flickers between its wings.",
 		],
-		"attacks": ["flutter", "slash_memory"],
+		"attacks": ["flutter", "flies"],
 		"attack_duration": 8.5,
 		"spare_line": "* You spared WHIMSUN. It lands on the flowers, finally breathing.",
 		"kill_line": "* You cut WHIMSUN down. Pale dust settles on the petals.",

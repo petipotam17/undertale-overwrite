@@ -15,11 +15,12 @@ const OPENING_LINES := [
 	{"text": "Dust settles on a world that forgot how to breathe.", "effect": "glitch"},
 	{"text": "You are Nova. You woke up after the story was already written. A child named Frisk cut through every chapter and left his SAVE file over the ruins of it.", "effect": "none"},
 	{"text": "You did not come to hurt anyone. You have the same red soul, all the same. You just want to understand, and maybe give everyone a second chance.", "effect": "none"},
+	{"text": "Move with the ARROWS or WASD. Press Z / ENTER to talk, confirm and SAVE. Press X for OPTIONS. Walk right, into the Ruins.", "effect": "none"},
 ]
 
 const ENDING_FIGHT_LINES := [
-	{"text": "Frisk's knife lowers. Their HP is gone. Their SAVE file is still there, flickering under your soul.", "effect": "none"},
-	{"text": "They do not look angry anymore. They look like a child who has been alone for a very long time.", "effect": "none"},
+	{"text": "Frisk's knife lowers. His HP is gone. His SAVE file is still there, flickering under your soul.", "effect": "none"},
+	{"text": "He does not look angry anymore. He looks like a child who has been alone for a very long time.", "effect": "none"},
 	{"text": "The Underground holds its breath. Whatever happens next is your choice.", "effect": "none"},
 ]
 
@@ -27,8 +28,8 @@ const ENDING_ERASE_LINES := [
 	{"text": "You reach into the file marked FRISK and you press down.", "effect": "glitch"},
 	{"text": "The timeline shivers. Then, slowly, the colour comes back.", "effect": "none"},
 	{"text": "In Snowdin, a red scarf is still warm. In Waterfall, the echo flowers stop screaming.", "effect": "none"},
-	{"text": "Frisk sits in the golden hall, empty. They will not be loading anything anymore.", "effect": "none"},
-	{"text": "You did not kill them. You gave the Underground something better than revenge. A chance.", "effect": "none"},
+	{"text": "Frisk sits in the golden hall, empty. He will not be loading anything anymore.", "effect": "none"},
+	{"text": "You did not kill him. You gave the Underground something better than revenge. A chance.", "effect": "none"},
 	{"text": "...", "effect": "none"},
 	{"text": "UNDERTALE: OVERWRITE — ENDING: THE TIMELINE IS FREE.", "effect": "none"},
 ]

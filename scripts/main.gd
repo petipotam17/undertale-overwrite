@@ -1820,6 +1820,7 @@ func _run_varianttest() -> void:
 	await _wait(1.0)
 	await _speed_dialogs(30)
 	var ow: Node = current
+	FuncCheck.call("first room shows the discreet controls hint (top-right) and the opening names the keys", ow != null and ow.hud != null and str(ow.hud.hint_text).contains("ARROWS / WASD: MOVE") and str(ow.hud.hint_text).contains("Z / ENTER: TALK, CONFIRM"))
 	ow.player.position = Vector2(320, 330)
 	GameState.hp = 12
 	SaveConflict.update_checkpoint("overworld", "ruins_entry", Vector2(320, 330))
@@ -2004,35 +2005,112 @@ func _run_varianttest() -> void:
 	await _pt_tap("interact")
 	await _wait(0.9)
 	FuncCheck.call("RESET ending summary returns to the title", current != null and str(current.name).to_lower().contains("title"))
-	# ============================================================ 4. other survivors: spare and kill
+	# ============================================================ 4. all six survivors: kill all, then spare all
+	var roster := [
+		{"enemy": "froggit_survivor", "npc": "froggit_ruins", "room": "ruins_entry", "xp": 10},
+		{"enemy": "migosp_survivor", "npc": "migosp_snowdin", "room": "snowdin", "xp": 12},
+		{"enemy": "loox_survivor", "npc": "loox_waterfall", "room": "waterfall", "xp": 14},
+		{"enemy": "vegetoid_survivor", "npc": "vegetoid_hotland", "room": "hotland", "xp": 14},
+		{"enemy": "moldsmal_survivor", "npc": "moldsmal_core", "room": "core", "xp": 16},
+		{"enemy": "whimsun_survivor", "npc": "whimsun_throne", "room": "throne", "xp": 14},
+	]
 	GameState.new_run()
 	SaveConflict.frisk_pressure = 0.0
-	start_overworld("ruins_entry", Vector2(320, 280))
-	await _wait(1.0)
-	await _speed_dialogs(30)
-	var xp0 := GameState.xp
-	var st0: float = SaveConflict.determination_stability
-	start_battle("migosp_survivor", "migosp_snowdin")
+	var cum_xp := 0
+	var prev_lv := 1
+	for entry in roster:
+		var ename := str(entry.enemy)
+		var nid := str(entry.npc)
+		var rname := str(entry.room)
+		start_overworld(rname, Rooms.get_room(rname).spawn)
+		await _wait(0.8)
+		await _speed_dialogs(20)
+		var hist0: int = Dialog.history.size()
+		start_battle(ename, nid)
+		await _wait(0.5)
+		await _speed_battle_fight(current)
+		ow = await _var_wait_overworld(20000)
+		cum_xp += int(entry.xp)
+		var exp_lv := 1
+		for ti in range(1, GameState.XP_TABLE.size()):
+			if cum_xp >= int(GameState.XP_TABLE[ti]):
+				exp_lv += 1
+		var exp_hp := 20 + 4 * (exp_lv - 1)
+		var love_line := false
+		for hi in range(hist0, Dialog.history.size()):
+			if str(Dialog.history[hi].get("text", "")).contains("Your LOVE rose to %d." % exp_lv):
+				love_line = true
+		var gone: bool = current != null and current.has_method("enter_room") and bool(current.renderer.npc_gone.get(nid, false)) and str(current.room_id) == rname
+		var still_target: bool = false
+		if current != null and current.has_method("enter_room"):
+			for itx in current.interactables:
+				if str(itx.get("id", "")) == nid and str(itx.get("kind", "")) == "npc":
+					still_target = true
+		var dk: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+		var fl: Dictionary = dk.get("flags", {}) if dk.get("flags", {}) is Dictionary else {}
+		var ok_kill: bool = GameState.xp == cum_xp and GameState.lv == exp_lv and GameState.max_hp == exp_hp and bool(GameState.get_flag("killed_" + ename, false)) and not bool(GameState.get_flag("spared_" + ename, false)) and not GameState.has_helped(nid)
+		var loved: bool = (exp_lv == prev_lv) or love_line
+		FuncCheck.call("kill %s: %d EXP, LV %d, max HP %d, LOVE line, monster gone, killed flag" % [str(Enemies.get_enemy(ename).name), int(entry.xp), exp_lv, exp_hp], ok_kill and loved and gone and not still_target)
+		if not (ok_kill and loved and gone and not still_target):
+			print("[var] DBG kill ", ename, ": ok_kill=", ok_kill, " love=", love_line, " loved=", loved, " got_lv=", exp_lv, " prev=", prev_lv, " gone=", gone, " still=", still_target)
+		prev_lv = exp_lv
+		FuncCheck.call("kill %s: XP, LV, HP max and killed flag written in the save file" % str(Enemies.get_enemy(ename).name), str(dk.get("room", "")) == rname and int(dk.get("xp", -1)) == cum_xp and int(dk.get("lv", -1)) == exp_lv and int(dk.get("max_hp", -1)) == exp_hp and bool(fl.get("killed_" + ename, false)))
+	# Spare all six (fresh run): helped id, spared flag, no EXP, stability up, save file.
+	GameState.new_run()
+	SaveConflict.frisk_pressure = 0.0
+	for entry in roster:
+		var ename2 := str(entry.enemy)
+		var nid2 := str(entry.npc)
+		var rname2 := str(entry.room)
+		start_overworld(rname2, Rooms.get_room(rname2).spawn)
+		await _wait(0.8)
+		await _speed_dialogs(20)
+		var st_b: float = SaveConflict.determination_stability
+		start_battle(ename2, nid2)
+		await _wait(0.5)
+		await _speed_battle_spare(current)
+		ow = await _var_wait_overworld(20000)
+		var dks: Dictionary = SaveConflict._read_json(SaveConflict.PLAYER_SAVE_PATH)
+		var fls: Dictionary = dks.get("flags", {}) if dks.get("flags", {}) is Dictionary else {}
+		FuncCheck.call("spare %s: helped %s, spared flag, no EXP, stability up" % [str(Enemies.get_enemy(ename2).name), nid2], GameState.has_helped(nid2) and bool(GameState.get_flag("spared_" + ename2, false)) and not bool(GameState.get_flag("killed_" + ename2, false)) and GameState.xp == 0 and (SaveConflict.determination_stability > st_b or st_b >= 99.9))
+		FuncCheck.call("spare %s: spared flag and helped id written in the save file" % str(Enemies.get_enemy(ename2).name), bool(fls.get("spared_" + ename2, false)) and Array(dks.get("helped", [])).has(nid2))
+	# ============================================================ 4b. death during the boss fight, then LOAD
+	GameState.new_run()
+	SaveConflict.frisk_pressure = 0.0
+	GameState.hp = 9
+	SaveConflict.update_checkpoint("boss", "corridor", Vector2(344, 340), 1)
+	start_boss(1)
 	await _wait(0.5)
-	await _speed_battle_spare(current)
-	await _var_wait_overworld()
-	FuncCheck.call("spare Migosp: helped flag, spared flag and stability up", GameState.has_helped("migosp_snowdin") and bool(GameState.get_flag("spared_migosp_survivor")) and SaveConflict.determination_stability > st0 and GameState.xp == xp0)
-	start_battle("loox_survivor", "loox_waterfall")
+	var bnode: Node = current
+	bnode.debug_no_attacks = false
+	var tb := Time.get_ticks_msec()
+	while is_instance_valid(bnode) and current == bnode and int(bnode.state) != 1 and Time.get_ticks_msec() - tb < 20000:
+		await _pt_tap("interact", 0.03)
+		await _wait(0.08)
+	FuncCheck.call("boss phase 1 reaches the menu", is_instance_valid(bnode) and int(bnode.state) == 1)
+	await _pt_menu_reset()
+	await _pt_tap("interact")
+	await _wait(0.3)
+	var tb2 := Time.get_ticks_msec()
+	while is_instance_valid(bnode) and current == bnode and int(bnode.state) != 9 and Time.get_ticks_msec() - tb2 < 12000:
+		if int(bnode.state) == 8:
+			await _pt_tap("interact")
+		await _wait(0.06)
+	FuncCheck.call("boss phase 1 starts a real bullet turn", is_instance_valid(bnode) and int(bnode.state) == 9)
+	if is_instance_valid(bnode) and int(bnode.state) == 9:
+		await _wait(0.35)
+		GameState.hp = 1
+		bnode.invuln = 0.0
+		bnode._hurt(5)
+	await _wait(0.8)
+	FuncCheck.call("boss death opens the GAME OVER window with the gameover theme", game_over_node != null and Audio.music_name == "gameover")
+	var tbg := Time.get_ticks_msec()
+	while game_over_node != null and Time.get_ticks_msec() - tbg < 14000:
+		await _wait(0.1)
 	await _wait(0.5)
-	await _speed_battle_fight(current)
-	await _var_wait_overworld()
-	FuncCheck.call("kill Loox: 14 EXP, LV 2, max HP 24, killed flag", GameState.xp == xp0 + 14 and GameState.lv == 2 and GameState.max_hp == 24 and bool(GameState.get_flag("killed_loox_survivor")) and not GameState.has_helped("loox_waterfall"))
-	start_battle("moldsmal_survivor", "moldsmal_core")
-	await _wait(0.5)
-	await _speed_battle_spare(current)
-	await _var_wait_overworld()
-	FuncCheck.call("spare Moldsmal: helped and spared", GameState.has_helped("moldsmal_core") and bool(GameState.get_flag("spared_moldsmal_survivor")))
-	start_battle("whimsun_survivor", "whimsun_throne")
-	await _wait(0.5)
-	await _speed_battle_spare(current)
-	await _var_wait_overworld()
-	FuncCheck.call("spare Whimsun: helped and spared", GameState.has_helped("whimsun_throne") and bool(GameState.get_flag("spared_whimsun_survivor")))
-	# ============================================================ 5. puzzles: fail then succeed with real input
+	await _speed_dialogs(20)
+	FuncCheck.call("boss death -> LOAD restarts the boss at phase 1 with the saved HP", current != null and current.has_method("_do_fight_minigame") and int(current.phase) == 1 and GameState.hp == 9 and GameState.deaths == 1)
+	# ============================================================ 5. puzzles: fail then succeed with real input	# ============================================================ 5. puzzles: fail then succeed with real input
 	GameState.new_run()
 	start_overworld("snowdin", Vector2(320, 300))
 	await _wait(1.0)

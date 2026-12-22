@@ -174,7 +174,7 @@ const ROOMS := {
 		}],
 		"npcs": [
 			{"id": "mk_flee", "name": "Monster Kid", "pos": Vector2(452, 330), "texture": "res://assets/overworld/chars/monster_kid.png", "size": [44, 58],
-				"dialog": [{"text": "W-wait... you're not... you're not them, right?", "effect": "none"}],
+				"dialog": [{"text": "W-wait... you're not... you're not him, right?", "effect": "none"}],
 				"flee": true, "speaker": "MONSTER KID", "portrait": "",
 			},
 			{"id": "scarf", "name": "Red Scarf", "pos": Vector2(180, 330), "texture": "res://assets/overworld/chars/papyrus_scarf.png", "size": [54, 88],
@@ -336,7 +336,7 @@ const ROOMS := {
 			"lines": [
 				{"text": "[LOG] CORE COOLANT: 12% — NO TECHNICIAN ON SITE", "effect": "glitch"},
 				{"text": "[GHOST] He walked through the CORE like it was a corridor. He never read a single panel.", "effect": "glitch"},
-				{"text": "Hint found: when the box breaks, move first. The SAVE button is the only thing he wants.", "effect": "none"},
+				{"text": "Hint found: When the box breaks, move first. The SAVE button is the only thing he wants.", "effect": "none"},
 			],
 			"hint": "Reach the SAVE button before Frisk.",
 			"ghost": {"pos": Vector2(376, 262), "slash": true},

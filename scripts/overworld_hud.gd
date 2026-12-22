@@ -2,6 +2,7 @@ extends Control
 ## Overworld HUD: subtle reality-stability gauge, interaction prompt, chapter banner.
 
 var prompt_text := ""
+var hint_text := ""
 var _stability_flash := 0.0
 var _banner_t := 99.0
 var _banner_duration := 3.0
@@ -26,6 +27,10 @@ func _on_stability_changed(_value: float) -> void:
 
 func set_prompt(text: String) -> void:
 	prompt_text = text
+
+
+func set_hint(text: String) -> void:
+	hint_text = text
 
 
 func show_banner(roman: String, title: String, subtitle: String) -> void:
@@ -95,6 +100,12 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(px - 10, 448, w + 20, 24), Color(0, 0, 0, 0.6))
 		UiKit.draw_text(self, Vector2(px, 465), prompt_text, 15, UiKit.WHITE, true)
+
+	# --- Discreet controls reminder (start of the game only) ---
+	if hint_text != "" and not banner_active() and not Dialog.active:
+		var hw := UiKit.font().get_string_size(hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if UiKit.font() else 220.0
+		draw_rect(Rect2(626.0 - hw - 8.0, 14.0, hw + 14.0, 20.0), Color(0, 0, 0, 0.4))
+		UiKit.draw_text(self, Vector2(626.0 - hw, 29.0), hint_text, 10, Color(1, 1, 1, 0.72), true)
 
 	# --- Chapter banner ---
 	if _banner_t < _banner_duration and not Dialog.active:
