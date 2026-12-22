@@ -6,8 +6,12 @@ signal battle_requested(enemy_id: String, npc_id: String)
 signal boss_requested
 signal title_requested
 
-var initial_room := "ruins_entry"
-var initial_spawn := Vector2(320, 280)
+var initial_room := "ruins_entrance"
+var initial_spawn := Vector2(200, 340)
+
+## Distance (px) at which a violet rift starts to glitch the screen; full strength at ~36 px.
+const RIFT_GLITCH_RADIUS := 170.0
+var _glitch_shake := 0.0
 
 var room: Dictionary = {}
 var room_id := ""
@@ -169,6 +173,8 @@ func enter_room(id: String, spawn: Vector2) -> void:
 
 	player.position = spawn
 	player.set_facing("right" if id == "corridor" else "down")
+	player.bounds = Rect2(Vector2.ZERO, renderer.room_size)
+	_setup_camera_for_room()
 	save_panel.close()
 	_rebuild_colliders()
 	_build_interactables()
@@ -186,6 +192,54 @@ func enter_room(id: String, spawn: Vector2) -> void:
 	# Chapter entry / travel is an automatic checkpoint (also written to disk).
 	SaveConflict.update_checkpoint("overworld", id, spawn)
 	_run_room_events()
+
+
+func _setup_camera_for_room() -> void:
+	# Pass P1: the room can be larger than the 640x480 screen; the camera follows
+	# the player and is clamped to the room bounds.
+	if camera == null:
+		return
+	var rs: Vector2 = renderer.room_size if renderer != null else Vector2(640, 480)
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(round(rs.x))
+	camera.limit_bottom = int(round(rs.y))
+	camera.position = player.position + Vector2(0, -18)
+	camera.offset = Vector2.ZERO
+	camera.reset_smoothing()
+
+
+func _update_camera(delta: float) -> void:
+	if camera == null or player == null:
+		return
+	if busy or transitioning or Dialog.active or save_panel.is_open or (options != null and options.open):
+		camera.offset = Vector2.ZERO
+		return
+	var target: Vector2 = player.position + Vector2(0, -18)
+	camera.position = camera.position.lerp(target, clampf(delta * 10.0, 0.0, 1.0))
+	if _glitch_shake > 0.05:
+		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _glitch_shake
+	else:
+		camera.offset = Vector2.ZERO
+
+
+func _update_glitch() -> void:
+	# Pass P1: the VHS glitch (grain, chromatic split, shake, corruption overlay)
+	# exists only near a violet fragment (a "rift" echo) and fades with distance.
+	var prox := 0.0
+	if not (busy or Dialog.active or save_panel.is_open or (options != null and options.open)):
+		for e in room.get("echoes", []):
+			if str(e.get("kind", "rift")) == "flower":
+				continue
+			var d: float = player.position.distance_to(e.pos)
+			if d < RIFT_GLITCH_RADIUS:
+				prox = maxf(prox, clampf(1.0 - (d - 36.0) / (RIFT_GLITCH_RADIUS - 36.0), 0.0, 1.0))
+	Glitch.proximity = prox
+	_glitch_shake = prox * prox * 2.4
+
+
+func _exit_tree() -> void:
+	Glitch.proximity = 0.0
 
 
 func _puzzle_solved() -> bool:
@@ -278,7 +332,7 @@ func _build_interactables() -> void:
 func _run_room_events() -> void:
 	# First-time narration for a chapter.
 	var lines: Array = []
-	if room_id == "ruins_entry" and not GameState.get_flag("intro_ruins"):
+	if room_id == "ruins_entrance" and not GameState.get_flag("intro_ruins"):
 		GameState.set_flag("intro_ruins")
 		lines = Story.OPENING_LINES
 	elif room_id == "corridor" and not GameState.get_flag("intro_corridor"):
@@ -379,6 +433,8 @@ func _trace_pos(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
+	_update_camera(delta)
+	_update_glitch()
 	_gate_msg_cooldown = maxf(0.0, _gate_msg_cooldown - delta)
 	if options != null and options.open:
 		player.can_move = false
@@ -454,7 +510,7 @@ func _process(delta: float) -> void:
 	else:
 		hud.set_prompt("[X] OPTIONS")
 	# First minutes: a small controls reminder in the top-right corner.
-	if int(GameState.chapter) == 1 and float(GameState.play_time) < 40.0 and room_id == "ruins_entry":
+	if int(GameState.chapter) == 1 and float(GameState.play_time) < 40.0 and room_id == "ruins_entrance":
 		hud.set_hint("ARROWS / WASD: MOVE (ZQSD too)    Z / ENTER: TALK, CONFIRM    X: OPTIONS")
 	else:
 		hud.set_hint("")

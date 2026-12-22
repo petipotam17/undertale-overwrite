@@ -76,7 +76,9 @@ func _run_all() -> void:
 	_test_save_conflict()
 	await _test_save_conflict_async()
 	_test_game_state()
-	_test_dialog()
+	# _test_dialog() awaits timers: it must be awaited or the next tests run while
+	# the fake dialog box is still registered.
+	await _test_dialog()
 	_test_data_integrity()
 	_test_assets()
 	await _test_title_and_main()
@@ -365,7 +367,12 @@ func _test_data_integrity() -> void:
 		for key in ["bg", "floor", "floor2", "wall", "accent", "detail"]:
 			check(r.palette.has(key), "room %s palette has %s" % [rid, key])
 		var fr: Rect2 = r.floor_rect
-		check(fr.position.x >= 0 and fr.position.y >= 0 and fr.end.x <= 640.1 and fr.end.y <= 480.1, "room %s floor inside 640x480" % rid)
+		var floor_rsz := Vector2(640, 480)
+		if ResourceLoader.exists(str(r.bg)):
+			var floor_tex: Texture2D = load(str(r.bg))
+			if floor_tex != null and floor_tex.get_height() > 0:
+				floor_rsz = Vector2(floor_tex.get_width(), floor_tex.get_height()) / 2.0
+		check(fr.position.x >= 0 and fr.position.y >= 0 and fr.end.x <= floor_rsz.x + 0.1 and fr.end.y <= floor_rsz.y + 0.1, "room %s floor inside its size" % rid)
 		var sp: Vector2 = r.spawn
 		check(fr.has_point(sp), "room %s spawn inside floor" % rid)
 		check(r.walls.size() > 0, "room %s has walls" % rid)
@@ -391,30 +398,61 @@ func _test_data_integrity() -> void:
 		check(int(e.hp) > 0 and int(e.atk) > 0, "enemy %s stats valid" % eid)
 		check(str(e.helped_id) != "", "enemy %s has helped_id" % eid)
 	check(Rooms.ROOM_ORDER.size() == 79, "79 rooms in ROOM_ORDER")
-	check(Rooms.ROOM_ORDER[0] == "ruins_entry" and Rooms.ROOM_ORDER[78] == "corridor", "route starts at the Ruins and ends at the Last Corridor")
+	check(Rooms.ROOM_ORDER[0] == "ruins_entrance" and Rooms.ROOM_ORDER[78] == "newhome_the_end", "route starts at the Ruins entrance and ends at The End (after the Throne Room)")
+	var wr: Array = WorldRooms.WALK_ROUTE
+	check(wr.size() >= Rooms.ROOM_ORDER.size() and str(wr[0]) == "ruins_entrance" and str(wr[wr.size() - 1]) == "newhome_the_end", "WALK_ROUTE covers the 79 rooms in order with the dead ends")
 	var seq_ok := true
-	for ri in Rooms.ROOM_ORDER.size():
-		var rm := Rooms.get_room(Rooms.ROOM_ORDER[ri])
+	for ri in range(0, wr.size() - 1):
+		var rm := Rooms.get_room(str(wr[ri]))
 		if rm.is_empty():
 			seq_ok = false
-		elif ri < Rooms.ROOM_ORDER.size() - 1:
+		else:
 			var has_next := false
 			for ex in rm.exits:
-				if str(ex.to) == Rooms.ROOM_ORDER[ri + 1]:
+				if str(ex.to) == str(wr[ri + 1]):
 					has_next = true
 			if not has_next:
 				seq_ok = false
-	check(seq_ok, "every room exists and exits to the next room of the route (Ruins -> Snowdin -> Waterfall -> Hotland -> CORE -> New Home -> Throne -> Corridor)")
+	check(seq_ok, "every room exists and exits to the next room of WALK_ROUTE (Ruins -> Snowdin -> Waterfall -> Hotland -> CORE -> New Home -> Throne)")
 	var back_ok := true
-	for ri in range(1, Rooms.ROOM_ORDER.size()):
-		var rm2 := Rooms.get_room(Rooms.ROOM_ORDER[ri])
+	for ri in range(1, wr.size()):
+		var rm2 := Rooms.get_room(str(wr[ri]))
 		var has_prev := false
 		for ex in rm2.exits:
-			if str(ex.to) == Rooms.ROOM_ORDER[ri - 1]:
+			if str(ex.to) == str(wr[ri - 1]):
 				has_prev = true
 		if not has_prev:
 			back_ok = false
 	check(back_ok, "every room can walk back to the previous room")
+	# Every exit is bidirectional (the target room has an exit back to this room).
+	var bidi_ok := true
+	for rid in Rooms.ROOM_ORDER:
+		var rm_b := Rooms.get_room(rid)
+		for ex in rm_b.exits:
+			var back_found := false
+			for ex2 in Rooms.get_room(str(ex.to)).get("exits", []):
+				if str(ex2.to) == rid:
+					back_found = true
+			if not back_found:
+				bidi_ok = false
+	check(bidi_ok, "every exit has a matching reverse exit in the target room")
+	# Up/down exits exist (holes, stairs, falls, doors) and multi-screen rooms are bigger than one screen.
+	var updown := 0
+	for rid in Rooms.ROOM_ORDER:
+		for ex in Rooms.get_room(rid).exits:
+			var rr0: Rect2 = ex.rect
+			if rr0.position.y <= 8.0 or rr0.end.y >= 472.0:
+				updown += 1
+	check(updown >= 10, "up/down exits exist across the world (%d)" % updown)
+	var tall_rooms := 0
+	for rid in ["ruins_rock_1", "ruins_rock_2", "ruins_switch", "core_entrance", "newhome_hallway", "throne"]:
+		var tsz: Texture2D = load("res://assets/backgrounds/%s.png" % rid)
+		if tsz != null and (tsz.get_width() > 1280 or tsz.get_height() > 960):
+			tall_rooms += 1
+	check(tall_rooms == 6, "the 6 multi-screen rooms keep their authentic larger size (camera scrolls)")
+	check(FileAccess.file_exists("res://assets/overworld/save/star_0.png"), "animated SAVE star frames exist")
+	var rr_save_src := FileAccess.get_file_as_string("res://scripts/room_renderer.gd")
+	check(rr_save_src.contains("_star_frames_list") and rr_save_src.contains("Glitch.proximity"), "SAVE points draw the animated star; glitch overlays follow Glitch.proximity")
 	var world_ok := true
 	for rid in Rooms.ROOM_ORDER:
 		var rm3 := Rooms.get_room(rid)
@@ -494,7 +532,11 @@ func _test_overworld() -> void:
 	check(ow.room_id == "ruins_entry", "overworld loads ruins_entry")
 	check(ow.interactables.size() >= 4, "ruins has interactables (npc/save/echo/item/frisk)")
 	check(ow.hud != null and ow.renderer != null and ow.player != null, "overworld builds HUD, renderer, player")
-	check(absf(Glitch.get_intensity() - 0.0) > 0.0, "glitch intensity non-zero at low stability")
+	Glitch.proximity = 0.0
+	check(is_zero_approx(Glitch.get_intensity()), "glitch intensity is zero away from violet fragments")
+	Glitch.proximity = 0.6
+	check(absf(Glitch.get_intensity() - 0.6) < 0.01, "glitch intensity follows the violet fragment proximity")
+	Glitch.proximity = 0.0
 
 	# Echo (timeline tear) -> marks echo, raises stability, ghost shown during dialog.
 	var st0 := SaveConflict.determination_stability
@@ -540,9 +582,13 @@ func _test_overworld() -> void:
 	await _wait(0.2)
 	GameState.set_flag("puzzle_ruins", true)
 	ow.debug_rebuild()
-	ow.player.position = Vector2(320, 458)
+	var ex_target := Vector2(604, 332)
+	for ex in ow.room.exits:
+		if str(ex.to) == "ruins_toriel_home":
+			ex_target = (ex.rect as Rect2).get_center()
+	ow.player.position = ex_target
 	await _wait(2.2)
-	check(ow.room_id == "ruins_entrance", "exit zone leads to the next room of the ruins")
+	check(ow.room_id == "ruins_toriel_home", "exit zone leads to the next room of the ruins")
 	ow.debug_close_overlays()
 	await _wait(0.2)
 	ow.enter_room("snowdin", Vector2(320, 300))
@@ -1016,8 +1062,8 @@ func _test_world_pass3() -> void:
 		check(FileAccess.file_exists(str(r.palette.get("bg", "x"))) == false, "pass3 room %s palette is colours" % rid)
 		check(r.npcs.size() >= 2, "pass3 room %s has at least 2 NPCs" % rid)
 		check(r.saves.size() >= 1, "pass3 room %s has a save point" % rid)
-	# Full route with no hole: every room exit points to the next room in ROOM_ORDER.
-	var order: Array = Rooms.ROOM_ORDER
+	# Full route with no hole: every step of WALK_ROUTE has an exit to the next room.
+	var order: Array = WorldRooms.WALK_ROUTE
 	for i in order.size() - 1:
 		var rr := Rooms.get_room(str(order[i]))
 		var found := false
@@ -1394,7 +1440,7 @@ func _test_pass7() -> void:
 	check(boss_src.contains("attack_duration = 8.5") and boss_src.contains("attack_duration = 7.5"), "boss turns last 8.5 to 9 s (25-75 s phase 3 measured in pass 4)")
 	# ================================================================ cosmetics and music docs
 	var rr_src := FileAccess.get_file_as_string("res://scripts/room_renderer.gd")
-	check(rr_src.contains("if ly > 468.0:") and rr_src.contains("clampf(cx, 24.0, 616.0)") and rr_src.contains("ly = clampf(ly, 14.0, 472.0)"), "SEALED and exit labels are clamped inside the screen")
+	check(rr_src.contains("if ly > 468.0:") and rr_src.contains("clampf(cx, 24.0, 616.0)") and rr_src.contains("var lx := clampf(cx, 56.0, room_size.x - 56.0)") and rr_src.contains("ly = clampf(ly, 14.0, room_size.y - 12.0)"), "SEALED and exit labels are clamped inside the screen")
 	var music_doc := FileAccess.get_file_as_string("res://docs/MUSIC_ANALYSIS.md")
 	check(not music_doc.contains("saut de boucle") and not music_doc.contains("énergie au-dessus de 14 kHz"), "music analysis has no remaining seam or >14 kHz issue")
 	check(music_doc.contains("`snowdin`") and music_doc.contains("`boss_interface`"), "music analysis covers snowdin and boss_interface")
@@ -1499,7 +1545,7 @@ func _test_pass8() -> void:
 		var ps := _img_stats("res://assets/backgrounds/%s.png" % pn)
 		if float(ps.hi) > 2.0:
 			pond_bad.append("%s=%.1f%%" % [pn, float(ps.hi)])
-	check(pond_bad.is_empty(), "the glaring cyan ponds were tamed (under 2% near-white pixels) %s" % str(pond_bad))
+	check(pond_bad.is_empty(), "the glaring cyan ponds were tamed (under 2%% near-white pixels) %s" % str(pond_bad))
 	# ================================================================ tools and docs
 	check(FileAccess.file_exists("res://tools/contact_sheet.py") and FileAccess.file_exists("res://docs/contact_sheet_rooms.png") and FileAccess.file_exists("res://docs/contact_sheet_rooms_before.png"), "contact sheet tool exists with before/after room sheets")
 	check(FileAccess.file_exists("res://tools/touchup_backgrounds_p8.py") and FileAccess.file_exists("res://tools/make_step_sfx.py"), "background touch-up and footstep tools exist")

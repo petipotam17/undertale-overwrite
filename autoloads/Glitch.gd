@@ -1,14 +1,19 @@
 extends Node
 ## Global post-process control. The VHS/chromatic shader reads get_intensity().
+## Pass P1: the glitch only exists near a violet fragment / torn timeline zone.
+## The overworld sets `proximity` (0..1) every frame from the distance to the
+## nearest rift echo; everywhere else (plain walking, dialogs, menus, battles,
+## title, ending) `proximity` is 0 and get_intensity() returns exactly 0.
 
+var enabled := true
+var time := 0.0
+## 0..1 proximity to a violet fragment, written by the overworld only.
+var proximity := 0.0
+# Legacy fields, kept so old callers do not break; they no longer add glitch.
 var pulse_amount := 0.0
 var pulse_time := 0.0
 var pulse_duration := 0.0
-var time := 0.0
-var enabled := true
-## Extra additive intensity set by the current scene (boss, echo).
 var scene_boost := 0.0
-## When >= 0, replaces the stability-driven corruption (used by the title screen).
 var base_override := -1.0
 
 
@@ -22,20 +27,18 @@ func _process(delta: float) -> void:
 
 
 func pulse(strength: float = 0.8, duration: float = 0.4) -> void:
+	# No-op since pass P1: only a violet fragment can glitch the screen.
 	pulse_amount = maxf(pulse_amount, strength)
 	pulse_duration = maxf(duration, 0.01)
 	pulse_time = maxf(pulse_time, duration)
 
 
 func boost(amount: float) -> void:
+	# No-op since pass P1 (kept for compatibility).
 	scene_boost = maxf(scene_boost, amount)
 
 
 func get_intensity() -> float:
 	if not enabled:
 		return 0.0
-	var corruption := SaveConflict.get_corruption() if base_override < 0.0 else base_override
-	var p := 0.0
-	if pulse_time > 0.0 and pulse_duration > 0.0:
-		p = pulse_amount * (pulse_time / pulse_duration) * 0.8
-	return clampf(corruption * 0.85 + p + scene_boost, 0.0, 1.5)
+	return clampf(proximity, 0.0, 1.0)

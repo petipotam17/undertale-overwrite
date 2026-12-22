@@ -10,6 +10,9 @@ const FRAME_SIZE := 64
 const FEET_OFFSET_Y := -28  # feet sit at y=60 inside the 64x64 frame
 
 var _shadow_t := 0.0
+## Pass P1: the room the player walks in. One-screen rooms are 640x480; the 6
+## multi-screen rooms are larger, so the safety clamp follows the room size.
+var bounds := Rect2(0, 0, 640, 480)
 var facing := "down"
 var can_move := true
 var _anim: AnimatedSprite2D
@@ -109,6 +112,6 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		_play_idle()
 	move_and_slide()
-	# Safety clamp inside the screen.
-	position.x = clampf(position.x, 18.0, 622.0)
-	position.y = clampf(position.y, 24.0, 474.0)
+	# Safety clamp inside the room (follows the room size: multi-screen rooms scroll).
+	position.x = clampf(position.x, bounds.position.x + 18.0, bounds.end.x - 18.0)
+	position.y = clampf(position.y, bounds.position.y + 2.0, bounds.end.y - 6.0)

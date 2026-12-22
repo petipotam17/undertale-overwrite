@@ -1,10 +1,11 @@
 shader_type canvas_item;
 // After-Neutral room background: takes the aged 1280x960 capture (assets/backgrounds)
-// and adds the living corruption. `corrupt` grows near Frisk / timeline echoes,
-// `sat` comes back as reality stability rises. Nearest sampling keeps pixel art crisp.
+// and adds the living corruption. Pass P1: `corrupt` is driven only by the
+// proximity of a violet fragment (Glitch.proximity, 0 everywhere else), and
+// `sat` comes back as reality stability rises. Nearest sampling keeps pixels crisp.
 
 uniform sampler2D bg_tex : source_color, filter_nearest, repeat_disable;
-uniform float corrupt = 0.2;
+uniform float corrupt = 0.0;
 uniform float sat = 1.0;
 uniform float t = 0.0;
 uniform float seed = 0.0;
@@ -29,8 +30,8 @@ void fragment() {
 	float flick = step(hash(cell2 + seed * 2.3), max(0.0, corrupt - 0.6) * 0.09);
 	missing = max(missing, flick);
 
-	// Chromatic split.
-	float ca = 0.0006 + 0.0045 * corrupt + 0.010 * tear;
+	// Chromatic split: none when no violet fragment is near.
+	float ca = 0.0045 * corrupt + 0.010 * tear;
 	vec3 col;
 	col.r = texture(bg_tex, uv + vec2(ca, 0.0)).r;
 	col.g = texture(bg_tex, uv).g;
@@ -49,7 +50,7 @@ void fragment() {
 
 	// Film grain.
 	float n = hash(px + vec2(floor(t * 24.0) * 13.0, floor(t * 24.0) * 7.0));
-	col += (n - 0.5) * (0.02 + 0.15 * corrupt);
+	col += (n - 0.5) * (0.012 + 0.15 * corrupt);
 
 	// Red channel bleed on a moving row.
 	float red_row = step(0.985, hash(vec2(floor(uv.y * 120.0), tick)));

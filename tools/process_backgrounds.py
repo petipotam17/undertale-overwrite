@@ -18,6 +18,9 @@ import os
 import math
 import random
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clean_backgrounds_p1 import clean_image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "assets", "backgrounds", "raw")
@@ -33,7 +36,7 @@ ROOMS = {
     "core": ("CORE_location.png", 808, 0.92, None, None),
     # The playable throne room uses the real Throne Room capture (640x1200): the
     # 640x480 slice that holds the arch, the SAVE star, the throne and the flowers.
-    "throne": ("New_Home_location_Throne_Room.png", 606, 1.02, (0, 200, 640, 480), None),
+    "throne": ("New_Home_location_Throne_Room.png", 606, 1.02, None, None),
     "corridor": ("Last_Corridor_location.png", 505, 1.38, None, None),
 }
 # Optional extra art (title / epilogue screens). The epilogue shows New Home from
@@ -52,9 +55,9 @@ WORLD = {
     "ruins_leaf_pile": ("Ruins_location_Leaf_Pile.png", 1102, 1.05, None, None),
     "ruins_middle_road": ("Ruins_location_middle_road_puzzle.png", 1103, 1.05, None, None),
     "ruins_candy": ("Ruins_location_Monster_Candy_pedestal.png", 1104, 1.05, None, None),
-    "ruins_rock_1": ("Ruins_location_Rock_Puzzle_1.png", 1105, 1.05, (0, 0, 640, 480), None),
-    "ruins_rock_2": ("Ruins_location_Rock_Puzzle_2.png", 1106, 1.05, (480, 0, 640, 480), None),
-    "ruins_switch": ("Ruins_location_Switch_Room.png", 1107, 1.05, (840, 0, 640, 480), None),
+    "ruins_rock_1": ("Ruins_location_Rock_Puzzle_1.png", 1105, 1.05, None, None),
+    "ruins_rock_2": ("Ruins_location_Rock_Puzzle_2.png", 1106, 1.05, None, None),
+    "ruins_switch": ("Ruins_location_Switch_Room.png", 1107, 1.05, None, None),
     "ruins_mousehole": ("Ruins_location_Mouse_Hole.png", 1108, 1.05, None, None),
     # Toriel's house interior, from the project Assets/ folder (320x240 room bg, x4).
     "ruins_toriel_home": ("Mansion_bg_livingroom.png", 1109, 1.12, None, 0.12),
@@ -113,7 +116,7 @@ WORLD = {
     "hotland_core_view": ("Hotland_location_Core_View_SAVE_Point.png", 1408, 1.06, None, None),
     # CORE
     "core_lobby": ("CORE_location_lobby.png", 1501, 0.95, None, None),
-    "core_entrance": ("CORE_location_entrance.png", 1502, 0.95, (0, 300, 640, 480), None),
+    "core_entrance": ("CORE_location_entrance.png", 1502, 0.95, None, None),
     "core_sages_path": ("CORE_location_sage's_path.png", 1503, 0.95, None, None),
     "core_branch": ("CORE_location_Branch.png", 1504, 0.95, None, None),
     # New Home
@@ -122,7 +125,7 @@ WORLD = {
     # Asgore's (New Home) living room interior, from Assets/ (320x240 room bg, x4).
     "newhome_living": ("Mansion_bg_asgore_livingroom.png", 1603, 1.12, None, 0.08),
     "newhome_foyer": ("Asgore_Home_location_foyer.png", 1604, 1.12, None, None),
-    "newhome_hallway": ("Asgore_Home_location_hallway.png", 1605, 1.12, (480, 0, 640, 480), None),
+    "newhome_hallway": ("Asgore_Home_location_hallway.png", 1605, 1.12, None, None),
     "newhome_asgore_room": ("Asgore_Home_location_asgore_room.png", 1606, 1.12, None, None),
     "newhome_the_end": ("New_Home_location_The_End.png", 1603, 1.10, None, None),
     "newhome_throne_entrance": ("New_Home_location_Throne_Entrance.png", 1604, 1.08, None, None),
@@ -273,10 +276,16 @@ def main():
         if crop is not None:
             cx, cy, cw, ch = crop
             im = im.crop((cx, cy, cx + cw, cy + ch))
+        im, _stars = clean_image(room, raw_name, im)
         out = decay(im, seed, 1.0, bright, warm or 0.0)
         out = lift_dark(out)
-        k = max(1, 1280 // out.width)
-        out = out.resize((out.width * k, out.height * k), Image.NEAREST)
+        # Logical room pixels: a 320x240 interior capture is a 640x480 room.
+        lw, lh = out.width, out.height
+        if lw < 480:
+            k0 = max(1, 640 // lw)
+            out = out.resize((lw * k0, lh * k0), Image.NEAREST)
+        # Background PNGs are always 2x the logical room (nearest), like the 1280x960 originals.
+        out = out.resize((out.width * 2, out.height * 2), Image.NEAREST)
         dst = os.path.join(OUT, room + ".png")
         out.save(dst)
         print("wrote", dst, out.size)

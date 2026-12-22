@@ -23,6 +23,10 @@ var _rng := RandomNumberGenerator.new()
 var bg_rect: ColorRect
 var bg_mat: ShaderMaterial
 var has_bg := false
+## Logical size of the room (640x480 for one-screen rooms; the 6 multi-screen rooms are larger).
+var room_size := Vector2(640, 480)
+const SAVE_STAR_DIR := "res://assets/overworld/save/"
+var _star_frames: Array = []
 var puzzle: Dictionary = {}
 var puzzle_state: Dictionary = {}
 var code_state: Dictionary = {}
@@ -49,17 +53,23 @@ func set_room(room_data: Dictionary) -> void:
 	puzzle = room.get("puzzle", {})
 	puzzle_state = {}
 	code_state = {}
-	_build_particles()
 	var bg_path := str(room.get("bg", ""))
 	has_bg = bg_path != "" and ResourceLoader.exists(bg_path) and bg_rect != null
+	room_size = Vector2(640, 480)
 	if has_bg:
-		bg_mat.set_shader_parameter("bg_tex", load(bg_path))
+		var bg_tex: Texture2D = load(bg_path)
+		if bg_tex != null and bg_tex.get_height() > 0:
+			# Background PNGs are 2x the logical room.
+			room_size = Vector2(bg_tex.get_width(), bg_tex.get_height()) / 2.0
+		bg_rect.size = room_size
+		bg_mat.set_shader_parameter("bg_tex", bg_tex)
 		bg_mat.set_shader_parameter("seed", float(absi(hash(str(room.get("id", "")))) % 1000) / 100.0)
-		bg_mat.set_shader_parameter("corrupt", 0.1)
+		bg_mat.set_shader_parameter("corrupt", 0.0)
 		bg_mat.set_shader_parameter("sat", 1.0)
 		bg_mat.set_shader_parameter("t", 0.0)
 	if bg_rect != null:
 		bg_rect.visible = has_bg
+	_build_particles()
 
 
 func _build_particles() -> void:
@@ -68,7 +78,7 @@ func _build_particles() -> void:
 	var count := 46
 	for i in count:
 		particles.append({
-			"pos": Vector2(_rng.randf_range(0, 640), _rng.randf_range(0, 480)),
+			"pos": Vector2(_rng.randf_range(0, room_size.x), _rng.randf_range(0, room_size.y)),
 			"phase": _rng.randf_range(0, TAU),
 			"size": 1 + (i % 2),
 		})
@@ -80,7 +90,8 @@ func _process(delta: float) -> void:
 		echo_t += delta
 	_update_particles(delta)
 	if has_bg and bg_mat != null:
-		bg_mat.set_shader_parameter("corrupt", clampf(SaveConflict.get_corruption(), 0.0, 1.0))
+		# Pass P1: the room shader corruption follows the proximity of a violet fragment only.
+		bg_mat.set_shader_parameter("corrupt", clampf(Glitch.proximity, 0.0, 1.0))
 		bg_mat.set_shader_parameter("sat", _sat_factor())
 		bg_mat.set_shader_parameter("t", time)
 	queue_redraw()
@@ -89,20 +100,22 @@ func _process(delta: float) -> void:
 func _update_particles(delta: float) -> void:
 	var ch := int(room.get("chapter", 1))
 	var style := str(room.get("particle_style", ""))
+	var rw := room_size.x
+	var rh := room_size.y
 	for p in particles:
 		var pos: Vector2 = p.pos
 		if style == "core":
 			pos += Vector2(sin(time * 2.2 + p.phase) * 10.0, -34.0 - p.size * 8.0) * delta
 			if pos.y < -4.0:
-				pos.y = 484.0
-				pos.x = _rng.randf_range(0, 640)
+				pos.y = rh + 4.0
+				pos.x = _rng.randf_range(0, rw)
 			p.pos = pos
 			continue
 		if style == "gold":
 			pos += Vector2(sin(time * 1.4 + p.phase) * 18.0 + 6.0, 22.0 + p.size * 5.0) * delta
-			if pos.y > 484.0:
+			if pos.y > rh + 4.0:
 				pos.y = -4.0
-				pos.x = _rng.randf_range(0, 640)
+				pos.x = _rng.randf_range(0, rw)
 			p.pos = pos
 			continue
 		match ch:
@@ -116,14 +129,14 @@ func _update_particles(delta: float) -> void:
 				pos += Vector2(sin(time * 2.0 + p.phase) * 14.0, -26.0 - p.size * 8.0) * delta
 			_:  # Corridor: golden dust
 				pos += Vector2(sin(time + p.phase) * 6.0 + 5.0, -3.0 + cos(time * 1.4 + p.phase) * 4.0) * delta
-		if pos.y > 484.0:
+		if pos.y > rh + 4.0:
 			pos.y = -4.0
 		elif pos.y < -4.0:
-			pos.y = 484.0
-		if pos.x > 644.0:
+			pos.y = rh + 4.0
+		if pos.x > rw + 4.0:
 			pos.x = -4.0
 		elif pos.x < -4.0:
-			pos.x = 644.0
+			pos.x = rw + 4.0
 		p.pos = pos
 
 
@@ -169,14 +182,14 @@ func _draw() -> void:
 			var glow := Color(1.0, 0.93, 0.62)
 			draw_circle(Vector2(cx, cy), 26.0, Color(glow.r, glow.g, glow.b, 0.07 + 0.06 * pulse))
 			draw_arc(Vector2(cx, cy), 15.0 + pulse * 3.0, 0.0, TAU, 20, Color(glow.r, glow.g, glow.b, 0.25 + 0.35 * pulse), 2.0)
-			# Direction: rect hugging the left/right edge -> horizontal arrow.
+			# Direction: rect hugging the left/right/top/bottom edge of the room -> arrow.
 			var out_x := 0.0
 			var out_y := 0.0
-			if er.position.x <= 30.0:
+			if er.position.x <= 8.0:
 				out_x = -1.0
-			elif er.end.x >= 610.0:
+			elif er.end.x >= room_size.x - 8.0:
 				out_x = 1.0
-			elif er.position.y <= 70.0:
+			elif er.position.y <= 8.0:
 				out_y = -1.0
 			else:
 				out_y = 1.0
@@ -192,10 +205,10 @@ func _draw() -> void:
 				]), Color(glow.r, glow.g, glow.b, 0.5 + 0.5 * pulse))
 			draw_rect(Rect2(cx - 14, er.position.y + 4, 28, 4), Color(1.0, 0.92, 0.5, pulse))
 			var label_txt := str(ex.get("label", ""))
-			# Keep labels fully on screen, even for exits hugging a corner.
-			var lx := clampf(cx, 48.0, 592.0)
-			var ly := er.position.y - 10.0 if er.position.y > 60.0 else er.position.y + 24.0
-			ly = clampf(ly, 14.0, 472.0)
+			# Keep labels fully on screen (inside the room), even for exits hugging a corner.
+			var lx := clampf(cx, 56.0, room_size.x - 56.0)
+			var ly := er.position.y - 12.0 if er.position.y > 60.0 else er.position.y + 30.0
+			ly = clampf(ly, 14.0, room_size.y - 12.0)
 			if has_bg:
 				UiKit.draw_text_center(self, Vector2(lx, ly), label_txt, 13, Color(1.0, 0.95, 0.6, 0.98), true)
 			else:
@@ -235,8 +248,8 @@ func _draw() -> void:
 	# Ambient particles
 	_draw_particles()
 
-	# Corruption overlay driven by Frisk's proximity
-	var corrupt := SaveConflict.get_corruption()
+	# Corruption overlay: only near a violet fragment (same proximity as the VHS glitch)
+	var corrupt := Glitch.proximity
 	if corrupt > 0.06:
 		_draw_corruption(corrupt)
 
@@ -528,23 +541,33 @@ func _draw_code_panel(pos: Vector2) -> void:
 
 # ------------------------------------------------------------- entities
 
+func _star_frames_list() -> Array:
+	if _star_frames.is_empty():
+		for i in 6:
+			var p := "%sstar_%d.png" % [SAVE_STAR_DIR, i]
+			if ResourceLoader.exists(p):
+				_star_frames.append(load(p))
+	return _star_frames
+
+
 func _draw_save_point(pos: Vector2) -> void:
-	var pulse := 0.6 + 0.4 * sin(time * 5.0)
-	var col := Color(1.0, 0.92, 0.25)
-	if has_bg:
-		# The capture already holds the real SAVE star; add a soft pulse on top of it.
-		draw_circle(pos + Vector2(0, -4), 15.0 + 3.0 * pulse, Color(1.0, 0.9, 0.3, 0.14 * pulse))
-		draw_circle(pos + Vector2(0, -4), 2.0, Color(1, 1, 0.8, 0.6 + 0.4 * pulse))
+	# Pass P1: every SAVE point is the live animated Undertale star (the painted
+	# star was erased from the background). It pulses and sparkles on the 2x grid.
+	var pulse := 0.5 + 0.5 * sin(time * 4.0)
+	draw_circle(Vector2(pos.x, pos.y + 1), 12.0, Color(0, 0, 0, 0.26))
+	draw_circle(pos + Vector2(0, -18), 19.0 + 5.0 * pulse, Color(1.0, 0.9, 0.3, 0.08 + 0.10 * pulse))
+	var frames := _star_frames_list()
+	if not frames.is_empty():
+		var f: int = int(time * 7.0) % frames.size()
+		draw_texture_rect(frames[f], Rect2(pos.x - 20, pos.y - 40, 40, 40), false)
 	else:
-		draw_circle(pos + Vector2(0, -14), 12.0, Color(1.0, 0.9, 0.3, 0.12 * pulse))
+		var col := Color(1.0, 0.92, 0.25)
 		var star := PackedVector2Array([
-			pos + Vector2(0, -28), pos + Vector2(4, -18), pos + Vector2(14, -14), pos + Vector2(4, -10),
-			pos + Vector2(0, 0), pos + Vector2(-4, -10), pos + Vector2(-14, -14), pos + Vector2(-4, -18),
+			pos + Vector2(0, -32), pos + Vector2(4, -22), pos + Vector2(14, -18), pos + Vector2(4, -14),
+			pos + Vector2(0, -4), pos + Vector2(-4, -14), pos + Vector2(-14, -18), pos + Vector2(-4, -22),
 		])
 		draw_colored_polygon(star, col)
-		draw_circle(pos + Vector2(0, -14), 2.5, UiKit.WHITE)
-	if SaveConflict.get_corruption() > 0.3 and fmod(time, 1.7) < 0.12:
-		UiKit.draw_text_center(self, Vector2(pos.x, pos.y - 36), SaveConflict.frisk_stats_line(), 11, Color(1, 0.3, 0.3), true)
+		draw_circle(pos + Vector2(0, -18), 2.5, UiKit.WHITE)
 
 
 func _draw_echo(e: Dictionary) -> void:
@@ -629,7 +652,7 @@ func _draw_npc(n: Dictionary, off: Vector2) -> void:
 
 
 func _draw_corridor_frisk_aura(pos: Vector2) -> void:
-	var corrupt := SaveConflict.get_corruption()
+	var corrupt := Glitch.proximity
 	draw_circle(pos + Vector2(0, -34), 40.0, Color(1.0, 0.1, 0.1, 0.10 + 0.12 * absf(sin(time * 3.0))))
 	if corrupt > 0.25 and int(time * 15.0) % 4 == 0:
 		draw_rect(Rect2(pos.x - 26, pos.y - 66, 52, 4), Color(1.0, 0.2, 0.2, 0.35))
@@ -702,20 +725,22 @@ func _draw_particles() -> void:
 
 
 func _draw_corruption(corrupt: float) -> void:
+	var W: float = room_size.x
+	var H: float = room_size.y
 	var t: float = floor(time * 14.0)
 	# Scanlines
 	var y := 0
-	while y < 480:
-		draw_rect(Rect2(0, y, 640, 1), Color(0, 0, 0, 0.22 * corrupt))
+	while y < H:
+		draw_rect(Rect2(0, y, W, 1), Color(0, 0, 0, 0.22 * corrupt))
 		y += 4
 	# Random red/black tear bars
 	for i in 7:
 		var hsh := fmod(sin(float(i) * 12.9898 + t * 78.233) * 43758.5453, 1.0)
-		var by := absf(hsh) * 480.0
+		var by := absf(hsh) * H
 		var bh := 1.0 + fmod(hsh * 17.0, 4.0)
 		var off := (fmod(hsh * 53.0, 1.0) - 0.5) * 30.0 * corrupt
-		draw_rect(Rect2(off, by, 640, bh), Color(1.0, 0.1, 0.1, 0.16 * corrupt))
-		draw_rect(Rect2(-off, fmod(by + 97.0, 480.0), 640, 1), Color(0, 0, 0, 0.4 * corrupt))
+		draw_rect(Rect2(off, by, W, bh), Color(1.0, 0.1, 0.1, 0.16 * corrupt))
+		draw_rect(Rect2(-off, fmod(by + 97.0, H), W, 1), Color(0, 0, 0, 0.4 * corrupt))
 	# --- Corrupted fragments (code + existing art, no Pixellab): glitch tile tears,
 	# --- torn save-file cards, broken UI pieces, drifting save/debug text and cracks.
 	var tile := UiKit.tex("res://assets/fx/glitch_tile.png")

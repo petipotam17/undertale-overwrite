@@ -95,6 +95,13 @@ func play(lines: Array, opts: Dictionary = {}) -> void:
 	finished.emit()
 
 
+## Ends the current dialog at once and lets `play()` return (used by Dialog.abort()).
+func force_close() -> void:
+	_done = true
+	active = false
+	visible = false
+
+
 ## Programmatic advance (also used by tests).
 func advance() -> void:
 	if active:

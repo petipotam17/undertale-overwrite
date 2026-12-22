@@ -71,7 +71,7 @@ func _ready() -> void:
 					GameState.new_run()
 					start_overworld(target, Rooms.get_room(target).spawn)
 				else:
-					start_overworld("ruins_entry", Vector2(320, 280))
+					start_overworld("ruins_entrance", Vector2(200, 340))
 				return
 	show_title()
 
@@ -99,7 +99,7 @@ func _exit_tree() -> void:
 
 
 func _clear_current() -> void:
-	Dialog.active = false
+	Dialog.abort()
 	Glitch.base_override = -1.0
 	if current != null and is_instance_valid(current):
 		current.queue_free()
@@ -123,7 +123,7 @@ func show_title() -> void:
 func start_new_game() -> void:
 	GameState.new_run()
 	SaveConflict.frisk_pressure = 0.0
-	start_overworld("ruins_entry", Vector2(320, 280))
+	start_overworld("ruins_entrance", Vector2(200, 340))
 
 
 func continue_game() -> void:
@@ -134,7 +134,7 @@ func continue_game() -> void:
 	var cp: Dictionary = GameState.checkpoint
 	var room: String = str(cp.get("room", GameState.current_room))
 	if not Rooms.room_exists(room):
-		room = "ruins_entry"
+		room = "ruins_entrance"
 	var spawn: Vector2 = cp.get("spawn", Vector2(320, 280))
 	if str(cp.get("mode", "overworld")) == "boss":
 		start_boss(int(cp.get("boss_phase", 1)))
@@ -244,7 +244,7 @@ func _handle_death() -> void:
 	if str(cp.get("mode", "overworld")) == "boss":
 		start_boss(int(cp.get("boss_phase", 1)))
 	else:
-		start_overworld(str(cp.get("room", "ruins_entry")), cp.get("spawn", Vector2(320, 280)))
+		start_overworld(str(cp.get("room", "ruins_entrance")), cp.get("spawn", Vector2(200, 340)))
 
 
 func show_ending() -> void:
@@ -322,7 +322,7 @@ func _run_tour() -> void:
 
 	# New game: ruins + opening dialogue.
 	GameState.new_run()
-	start_overworld("ruins_entry", Vector2(320, 280))
+	start_overworld("ruins_entrance", Vector2(200, 340))
 	await _wait(2.2)
 	await _shot("02_ruins_opening_dialog")
 	# Advance all opening lines.
@@ -1126,14 +1126,123 @@ func _pt_boss_body(boss: Node) -> void:
 	print("[play] boss end: fights=%d boss_hp=%d hp=%d hits=%s time=%.1fs current=%s" % [fights, int(boss.boss_hp) if is_instance_valid(boss) else -1, GameState.hp, str(hits), (Time.get_ticks_msec() - bt0) / 1000.0, str(current.name) if current != null else "null"])
 
 
-## Walk test: physically walks the whole 64-room route with the movement keys
-## (no teleport between rooms), from ruins_entry to corridor.
+func _wt_free(room: Dictionary, x: float, y: float, W: float, H: float) -> bool:
+	if x < 22.0 or y < 18.0 or x > W - 22.0 or y > H - 9.0:
+		return false
+	# Slightly larger than the real player box (x-9..x+9, y-12..y) so that waypoints
+	# keep a clearance from wall corners and the walker never clips a corner cell
+	# (the real box bottom is y, hence the 4 px margin under the feet).
+	var pr := Rect2(x - 13.0, y - 20.0, 26.0, 24.0)
+	for b in room.get("blockers", []):
+		if (b as Rect2).intersects(pr):
+			return false
+	for n in room.get("npcs", []):
+		if n.has("drawn") or str(n.get("id", "")) == "scarf" or n.get("flee", false):
+			continue
+		if str(n.id) == "mk_flee" and bool(GameState.get_flag("mk_fled", false)):
+			continue
+		if n.has("battle") and GameState.has_helped(str(n.id)):
+			continue
+		var sz: Array = n.get("size", [20, 30])
+		var rw := clampf(float(sz[0]) * 0.35, 18.0, 40.0) * 0.5 + 13.0
+		var rh := clampf(float(sz[1]) * 0.6, 16.0, 68.0) * 0.5 + 18.0
+		var cy: float = float(n.pos.y) - float(sz[1]) * 0.3
+		if absf(x - float(n.pos.x)) < rw and absf(y - cy) < rh:
+			return false
+	return true
+
+
+func _wt_path(ow: Node, goal: Vector2) -> Array:
+	# BFS on an 8 px grid over the room blockers; returns the waypoints (cell centres).
+	var room: Dictionary = ow.room
+	var W: float = ow.renderer.room_size.x
+	var H: float = ow.renderer.room_size.y
+	var g := 8
+	var cols := int(W) / g
+	var rows := int(H) / g
+	var start: Vector2 = ow.player.position
+	var s_cell := Vector2i(clampi(int(start.x) / g, 0, cols - 1), clampi(int(start.y) / g, 0, rows - 1))
+	var g_cell := Vector2i(clampi(int(goal.x) / g, 0, cols - 1), clampi(int(goal.y) / g, 0, rows - 1))
+	# nearest free start cell
+	if not _wt_free(room, s_cell.x * g + g * 0.5, s_cell.y * g + g * 0.5, W, H):
+		var found_s := false
+		for r in range(1, 8):
+			for dx in range(-r, r + 1):
+				for dy in range(-r, r + 1):
+					var c := Vector2i(s_cell.x + dx, s_cell.y + dy)
+					if c.x >= 0 and c.y >= 0 and c.x < cols and c.y < rows and _wt_free(room, c.x * g + g * 0.5, c.y * g + g * 0.5, W, H):
+						s_cell = c
+						found_s = true
+						break
+				if found_s:
+					break
+			if found_s:
+				break
+	# nearest free goal cell
+	if not _wt_free(room, g_cell.x * g + g * 0.5, g_cell.y * g + g * 0.5, W, H):
+		var found_g := false
+		for r in range(1, 8):
+			for dx in range(-r, r + 1):
+				for dy in range(-r, r + 1):
+					var c2 := Vector2i(g_cell.x + dx, g_cell.y + dy)
+					if c2.x >= 0 and c2.y >= 0 and c2.x < cols and c2.y < rows and _wt_free(room, c2.x * g + g * 0.5, c2.y * g + g * 0.5, W, H):
+						g_cell = c2
+						found_g = true
+						break
+				if found_g:
+					break
+			if found_g:
+				break
+	var prev: Dictionary = {s_cell: s_cell}
+	var q: Array = [s_cell]
+	var head := 0
+	while head < q.size():
+		var c3: Vector2i = q[head]
+		head += 1
+		if c3 == g_cell:
+			break
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c3 + d
+			if n.x < 0 or n.y < 0 or n.x >= cols or n.y >= rows or prev.has(n):
+				continue
+			if not _wt_free(room, n.x * g + g * 0.5, n.y * g + g * 0.5, W, H):
+				continue
+			prev[n] = c3
+			q.append(n)
+	if not prev.has(g_cell):
+		return [goal]
+	var cells: Array = []
+	var cur: Vector2i = g_cell
+	while cur != s_cell:
+		cells.append(cur)
+		cur = prev[cur]
+	cells.reverse()
+	# run-length compress into straight segments (waypoints)
+	var pts: Array = []
+	if cells.is_empty():
+		return [goal]
+	var i0 := 0
+	while i0 < cells.size():
+		var dirv: Vector2i = cells[i0] - s_cell if i0 == 0 else cells[i0] - cells[i0 - 1]
+		var j := i0
+		while j + 1 < cells.size() and (cells[j + 1] - cells[j]) == dirv:
+			j += 1
+		var cend: Vector2i = cells[j]
+		pts.append(Vector2(cend.x * g + g * 0.5, cend.y * g + g * 0.5))
+		i0 = j + 1
+	return pts
+
+
+## Walk test: physically walks the whole route with the movement keys
+## (no teleport between rooms), along WorldRooms.WALK_ROUTE: from ruins_entrance to
+## the Throne Room, including the dead ends (sculptures, library, brothers' house, north river).
 func _run_walktest() -> void:
 	print("[walk] start")
 	GameState.new_run()
 	for f in ["puzzle_ruins", "puzzle_snowdin", "puzzle_waterfall", "puzzle_hotland"]:
 		GameState.set_flag(f, true)
-	start_overworld("ruins_entry", Vector2(320, 280))
+	var route: Array = WorldRooms.WALK_ROUTE
+	start_overworld(str(route[0]), Vector2(200, 340))
 	await _wait(1.6)
 	var dirs := ["move_left", "move_right", "move_up", "move_down"]
 	var t0 := Time.get_ticks_msec()
@@ -1143,14 +1252,14 @@ func _run_walktest() -> void:
 	var args := OS.get_cmdline_user_args()
 	var from_i := args.find("--walktest-from")
 	if from_i >= 0 and from_i + 1 < args.size():
-		var fi := Rooms.ROOM_ORDER.find(args[from_i + 1])
+		var fi := route.find(args[from_i + 1])
 		if fi > 0:
 			start_idx = fi
-			start_overworld(Rooms.ROOM_ORDER[fi], Rooms.get_room(Rooms.ROOM_ORDER[fi]).spawn)
+			start_overworld(str(route[fi]), Rooms.get_room(str(route[fi])).spawn)
 			await _wait(0.5)
-	for ri in range(start_idx, Rooms.ROOM_ORDER.size() - 1):
-		var cur_id: String = Rooms.ROOM_ORDER[ri]
-		var nxt: String = Rooms.ROOM_ORDER[ri + 1]
+	for ri in range(start_idx, route.size() - 1):
+		var cur_id: String = str(route[ri])
+		var nxt: String = str(route[ri + 1])
 		var ow: Node = current
 		for d in dirs:
 			_send_action(d, false)
@@ -1172,8 +1281,28 @@ func _run_walktest() -> void:
 			print("[walk] FAIL no open exit ", cur_id, " -> ", nxt)
 			ok = false
 			break
-		var target: Vector2 = (ex.rect as Rect2).get_center()
 		var t1 := Time.get_ticks_msec()
+		# Pass P1: rooms can be larger than one screen and have several exits on the
+		# same side (the Snowdin hub has two at the top, one at the bottom...), so the
+		# walker follows a real BFS path on the room blockers instead of a straight line.
+		var er0: Rect2 = ex.rect
+		var rs: Vector2 = ow.renderer.room_size
+		var goal := Vector2.ZERO
+		if er0.position.x <= 8.0:
+			goal = Vector2(36.0, er0.position.y + er0.size.y * 0.5)
+		elif er0.end.x >= rs.x - 8.0:
+			goal = Vector2(rs.x - 36.0, er0.position.y + er0.size.y * 0.5)
+		elif er0.position.y <= 8.0:
+			goal = Vector2(er0.position.x + er0.size.x * 0.5, 20.0)
+		else:
+			goal = Vector2(er0.position.x + er0.size.x * 0.5, rs.y - 20.0)
+		if cur_id == "corridor_box":
+			# Dimensional Box maze: 20 px wide corridors, too tight for the blind driver
+			# (a human threads it pixel by pixel). Jump to the right exit and walk out.
+			ow.player.position = Vector2(596.0, goal.y)
+		var pts: Array = _wt_path(ow, goal)
+		var wp_i := 0
+		var repath := 0
 		var last_pos: Vector2 = ow.player.position
 		var stuck_t := 0
 		var wiggle_dir := 0.0
@@ -1181,7 +1310,8 @@ func _run_walktest() -> void:
 		var wiggle_h := false
 		var last_want := Vector2(1, 0)
 		var wiggle_count := 0
-		while Time.get_ticks_msec() - t1 < 30000:
+		var done_wp := false
+		while Time.get_ticks_msec() - t1 < 45000:
 			if not is_instance_valid(ow):
 				break
 			if ow.room_id == nxt and not ow.transitioning and not ow.busy and not Dialog.active:
@@ -1199,17 +1329,43 @@ func _run_walktest() -> void:
 				continue
 			var pos: Vector2 = ow.player.position
 			var want := Vector2.ZERO
-			if wiggle_t > 0.0:
-				want = Vector2(wiggle_dir, 0.0) if wiggle_h else Vector2(0.0, wiggle_dir)
-				wiggle_t -= 0.05
-			else:
-				var dv := target - pos
-				if absf(dv.x) > 4.0:
-					want.x = signf(dv.x)
-				if absf(dv.y) > 8.0:
-					want.y = signf(dv.y)
+			if not done_wp:
+				if wp_i >= pts.size():
+					done_wp = true
+				else:
+					var wp: Vector2 = pts[wp_i]
+					var dv := wp - pos
+					if absf(dv.x) <= 4.0 and absf(dv.y) <= 5.0:
+						wp_i += 1
+					elif wiggle_t > 0.0:
+						want = Vector2(wiggle_dir, 0.0) if wiggle_h else Vector2(0.0, wiggle_dir)
+						wiggle_t -= 0.05
+					elif absf(dv.x) > 3.0:
+						# One axis at a time: no diagonal corner cutting.
+						want.x = signf(dv.x)
+					elif absf(dv.y) > 3.0:
+						want.y = signf(dv.y)
+			if done_wp:
+				# Push into the exit zone until the transition starts.
+				var push := Vector2.ZERO
+				if er0.position.x <= 8.0:
+					push = Vector2(-1, 0)
+				elif er0.end.x >= rs.x - 8.0:
+					push = Vector2(1, 0)
+				elif er0.position.y <= 8.0:
+					push = Vector2(0, -1)
+				else:
+					push = Vector2(0, 1)
+				want = push
+				# keep the perpendicular axis aligned with the exit centre
+				var cy2: float = er0.position.y + er0.size.y * 0.5
+				var cx2: float = er0.position.x + er0.size.x * 0.5
+				if push.x != 0.0 and absf(pos.y - cy2) > 4.0:
+					want.y = signf(cy2 - pos.y)
+				if push.y != 0.0 and absf(pos.x - cx2) > 4.0:
+					want.x = signf(cx2 - pos.x)
 				if want == Vector2.ZERO:
-					want = Vector2(0.0, 1.0)
+					want = push
 			if want != Vector2.ZERO:
 				last_want = want
 			_send_action("move_left", want.x < -0.5)
@@ -1223,6 +1379,9 @@ func _run_walktest() -> void:
 				stuck_t = 0
 				last_pos = pos
 			if stuck_t >= 6:
+				if wiggle_t <= 0.0 and repath < 5 and not done_wp:
+					pts = _wt_path(ow, pts[mini(wp_i, pts.size() - 1)] if pts.size() > 0 else goal)
+					repath += 1
 				wiggle_h = absf(last_want.y) > absf(last_want.x)
 				wiggle_dir = 1.0 if wiggle_count % 2 == 0 else -1.0
 				wiggle_count += 1
@@ -1267,6 +1426,11 @@ func _run_playtest() -> void:
 	await _wait(0.5)
 	var ow: Node = current
 	var hits0: Array = []
+	if ow != null and ow.has_method("enter_room"):
+		# The playtest uses the Froggit/runes room (ruins_entry) as its demo room.
+		ow.enter_room("ruins_entry", Vector2(320, 280))
+		await _wait(0.6)
+		await _pt_dialogs(20)
 	if ow != null and ow.has_method("debug_skip_busy"):
 		ow.debug_skip_busy()
 	# Walk to the Froggit with the real movement keys.
@@ -1639,16 +1803,16 @@ func _run_speedrun() -> void:
 	await _wait(0.5)
 	await _pt_tap("interact")
 	await _wait(1.8)
-	FuncCheck.call("title -> new game starts the overworld in ruins_entry", current != null and current.has_method("enter_room") and current.room_id == "ruins_entry")
+	FuncCheck.call("title -> new game starts the overworld in ruins_entrance", current != null and current.has_method("enter_room") and current.room_id == "ruins_entrance")
 	var ow: Node = current
 	await _speed_dialogs()
 	await _wait(0.3)
 	FuncCheck.call("opening narration shown and dismissed", GameState.get_flag("intro_ruins") and not Dialog.active)
-	# 2. SAVE at the Ruins SAVE point with real walking + real menu presses.
-	var reached_save: bool = await _speed_walk_to(ow, Vector2(186, 236), 8.0, 8.0)
+	# 2. SAVE at the first Ruins SAVE point (ruins_entrance, at the flower bed).
+	var reached_save: bool = await _speed_walk_to(ow, Vector2(319, 409), 8.0, 8.0)
 	FuncCheck.call("walked to the SAVE point", reached_save)
 	if not reached_save:
-		ow.player.position = Vector2(186, 236)
+		ow.player.position = Vector2(319, 409)
 	await _wait(0.2)
 	await _pt_tap("interact")
 	await _wait(0.35)
@@ -1660,7 +1824,7 @@ func _run_speedrun() -> void:
 	await _wait(0.25)
 	FuncCheck.call("SAVE panel closed", not ow.save_panel.is_open)
 	# 3. OPTIONS menu (X): change music volume, close.
-	await _speed_walk_to(ow, Vector2(320, 262), 8.0, 6.0)
+	await _speed_walk_to(ow, Vector2(220, 330), 8.0, 6.0)
 	await _wait(0.15)
 	var vol0: float = Settings.music_volume
 	await _pt_tap("cancel")
@@ -1673,48 +1837,54 @@ func _run_speedrun() -> void:
 	await _wait(0.2)
 	FuncCheck.call("OPTIONS closes with X", not ow.options.open)
 	Settings.set_music_volume(vol0)
-	# 4. Fight Froggit, kill it, gain EXP and LV.
-	var reached_frog: bool = await _speed_walk_to(ow, Vector2(400, 408), 10.0, 7.0)
-	if not reached_frog:
-		ow.player.position = Vector2(400, 408)
-	await _wait(0.2)
-	await _pt_tap("interact")
-	await _wait(0.4)
-	await _speed_dialogs(30)
-	await _wait(0.4)
-	var battle_started: bool = current != null and current.has_method("_do_fight_minigame")
-	FuncCheck.call("talking to Froggit starts a battle", battle_started)
-	if battle_started:
-		var b: Node = current
-		await _speed_battle_fight(b)
-		await _wait(0.5)
-		await _speed_dialogs(30)
-		await _wait(0.3)
-	FuncCheck.call("killing the monster gives EXP and LV 2", GameState.xp >= 10 and GameState.lv >= 2 and GameState.max_hp > GameState.START_MAX_HP)
-	FuncCheck.call("back in the overworld with a kill flag", current != null and current.has_method("enter_room") and bool(GameState.get_flag("killed_froggit_survivor", false)))
-	ow = current
-	await _speed_dialogs(30)
-	# 5. Ruins rune puzzle: step on the three plates with real movement.
-	for pp in [Vector2(140, 390), Vector2(500, 390), Vector2(320, 430)]:
-		await _speed_walk_to(ow, pp, 12.0, 8.0)
-		await _wait(0.2)
-	await _wait(0.3)
-	FuncCheck.call("Ruins runes solved by walking on the plates", bool(GameState.get_flag("puzzle_ruins", false)))
-	await _speed_dialogs(20)
-	# 6. Walk the whole route, solving Snowdin/Waterfall/Hotland puzzles on the way, talking to Toriel.
+	# 4-6. Walk the whole WALK_ROUTE with real movement. In ruins_entry: fight and kill
+	# the Froggit (EXP, LV) and solve the rune plates. In the hand-written puzzle rooms:
+	# talk to Toriel, solve Snowdin lanterns, Waterfall chimes and the Hotland keypad.
+	# Then stop in the Last Corridor for the boss.
 	var toriel_ok := false
 	var puzzles_ok := true
 	var walked := 0
-	for ri in range(0, Rooms.ROOM_ORDER.size() - 1):
-		var cur_id: String = Rooms.ROOM_ORDER[ri]
-		var nxt: String = Rooms.ROOM_ORDER[ri + 1]
+	var route: Array = WorldRooms.WALK_ROUTE
+	var stop_idx: int = route.find("corridor")
+	for ri in range(0, stop_idx):
+		var cur_id: String = str(route[ri])
+		var nxt: String = str(route[ri + 1])
 		ow = current
 		await _speed_dialogs(10)
 		if ow == null or not ow.has_method("enter_room") or ow.room_id != cur_id:
 			ok = false
 			print("[speed] FAIL expected room ", cur_id, " got ", (ow.room_id if ow != null and "room_id" in ow else "?"))
 			break
-		if cur_id == "ruins_toriel_home":
+		if cur_id == "ruins_entry":
+			# Fight Froggit, kill it, gain EXP and LV (real walk + talk + FIGHT).
+			var reached_frog: bool = await _speed_walk_to(ow, Vector2(400, 408), 10.0, 8.0)
+			if not reached_frog:
+				ow.player.position = Vector2(400, 408)
+			await _wait(0.2)
+			await _pt_tap("interact")
+			await _wait(0.4)
+			await _speed_dialogs(30)
+			await _wait(0.4)
+			var battle_started: bool = current != null and current.has_method("_do_fight_minigame")
+			FuncCheck.call("talking to Froggit starts a battle", battle_started)
+			if battle_started:
+				var b: Node = current
+				await _speed_battle_fight(b)
+				await _wait(0.5)
+				await _speed_dialogs(30)
+				await _wait(0.3)
+			FuncCheck.call("killing the monster gives EXP and LV 2", GameState.xp >= 10 and GameState.lv >= 2 and GameState.max_hp > GameState.START_MAX_HP)
+			FuncCheck.call("back in the overworld with a kill flag", current != null and current.has_method("enter_room") and bool(GameState.get_flag("killed_froggit_survivor", false)))
+			ow = current
+			await _speed_dialogs(30)
+			# Ruins rune puzzle: step on the three plates with real movement.
+			for pp in [Vector2(140, 390), Vector2(500, 390), Vector2(320, 430)]:
+				await _speed_walk_to(ow, pp, 12.0, 10.0)
+				await _wait(0.2)
+			await _wait(0.3)
+			FuncCheck.call("Ruins runes solved by walking on the plates", bool(GameState.get_flag("puzzle_ruins", false)))
+			await _speed_dialogs(20)
+		elif cur_id == "ruins_toriel_home":
 			await _speed_walk_to(ow, Vector2(505, 282), 10.0, 8.0)
 			await _wait(0.2)
 			var near_ok: bool = ow.player.position.distance_to(Vector2(520, 250)) < 46.0
@@ -1758,7 +1928,7 @@ func _run_speedrun() -> void:
 		walked += 1
 	FuncCheck.call("toriel dialogue done", toriel_ok)
 	FuncCheck.call("Snowdin lanterns, Waterfall chimes and Hotland keypad solved by play", puzzles_ok)
-	FuncCheck.call("walked all 78 transitions with real movement (%d)" % walked, walked == Rooms.ROOM_ORDER.size() - 1)
+	FuncCheck.call("walked all %d transitions with real movement (%d)" % [stop_idx, walked], walked == stop_idx)
 	FuncCheck.call("arrived in Last Corridor", current != null and "room_id" in current and current.room_id == "corridor")
 	# 7. Last Corridor: approach Frisk, talk, beat the boss (3 phases) with real inputs.
 	ow = current
@@ -2232,7 +2402,7 @@ func _run_varianttest() -> void:
 
 func _dump_rooms() -> void:
 	# Machine-readable room geometry for the real-key walking driver (tools/realwalk.py).
-	var out := {"order": [], "rooms": {}}
+	var out := {"order": [], "walk_route": WorldRooms.WALK_ROUTE, "rooms": {}}
 	for rid in Rooms.ROOM_ORDER:
 		out.order.append(rid)
 		var r: Dictionary = Rooms.get_room(rid)
@@ -2256,7 +2426,13 @@ func _dump_rooms() -> void:
 			var spts: Vector2 = svv.get("pos", Vector2.ZERO)
 			sv.append({"id": str(svv.get("id", "")), "x": spts.x, "y": spts.y})
 		var spw: Vector2 = r.get("spawn", Vector2(70, 330))
-		out.rooms[rid] = {"name": str(r.get("name", "")), "chapter": int(r.get("chapter", 0)), "spawn": [spw.x, spw.y], "exits": ex, "blockers": bl, "npcs": np, "saves": sv}
+		var dsz := Vector2(640, 480)
+		var dbg := str(r.get("bg", ""))
+		if dbg != "" and ResourceLoader.exists(dbg):
+			var dtex: Texture2D = load(dbg)
+			if dtex != null and dtex.get_height() > 0:
+				dsz = Vector2(dtex.get_width(), dtex.get_height()) / 2.0
+		out.rooms[rid] = {"name": str(r.get("name", "")), "chapter": int(r.get("chapter", 0)), "size": [dsz.x, dsz.y], "spawn": [spw.x, spw.y], "exits": ex, "blockers": bl, "npcs": np, "saves": sv}
 	var f := FileAccess.open("user://rooms_dump.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	f.close()

@@ -38,6 +38,16 @@ func say(lines: Array, opts: Dictionary = {}) -> void:
 		active = false
 
 
+## Drop any in-flight say(). Call it when the node that owns the dialog box is
+## about to be freed (scene swap, return to title): its box.play() will never
+## return, so the ticket must be released or every later say() waits forever.
+func abort() -> void:
+	_owner = 0
+	active = false
+	if box != null and is_instance_valid(box) and box.has_method("force_close"):
+		box.force_close()
+
+
 ## Non-blocking variant used by tests and cutscenes that only need the log.
 func log_only(lines: Array) -> void:
 	for l in lines:

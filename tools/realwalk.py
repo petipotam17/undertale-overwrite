@@ -27,7 +27,8 @@ DIRS = [("left", -1, 0), ("right", 1, 0), ("up", 0, -1), ("down", 0, 1)]
 class Driver:
     def __init__(self, dump_path, out_dir):
         self.data = json.load(open(dump_path))
-        self.order = self.data["order"]
+        # Pass P1: walk the real traversal order (WALK_ROUTE), dead ends included.
+        self.order = self.data.get("walk_route") or self.data["order"]
         self.rooms = self.data["rooms"]
         self.out = out_dir
         os.makedirs(os.path.join(out_dir, "trans"), exist_ok=True)
@@ -179,11 +180,13 @@ class Driver:
     # -------------------------------------------------------------- pathfinding
     def path(self, rid, start, goal, rx=14, ry=18):
         room = self.rooms[rid]
-        G = 4; W, H = 640 // G, 480 // G
+        # Pass P1: rooms can be larger than 640x480 (multi-screen rooms keep their capture size).
+        RW, RH = (room.get("size") or [640, 480])
+        G = 4; W, H = int(RW) // G, int(RH) // G
 
         def free(x, y):
             px, py = x * G + G / 2.0, y * G + G / 2.0
-            if px < 8 or py < 8 or px > 632 or py > 472:
+            if px < 8 or py < 8 or px > RW - 8 or py > RH - 8:
                 return False
             for b in room["blockers"]:
                 bx, by, bw, bh = b
@@ -423,9 +426,6 @@ class Driver:
         elif rid == "ruins_toriel_home":
             self.goto((505, 282), rid); time.sleep(0.3)
             self.tap("z"); time.sleep(0.7); self.clear_dialog(16)
-        elif rid == "corridor":
-            self.goto((352, 340), rid); time.sleep(0.3)
-            self.tap("z"); time.sleep(0.7); self.clear_dialog(24)
 
     def chapter_plates(self):
         rid = "ruins_entry"
@@ -445,6 +445,53 @@ class Driver:
                 st = self.state()
                 self.log("runes after plate 3: plates=%s exits=%s dlg=%d" % (st["plates"], st["exits"], st["dlg"]))
 
+    def _corridor_box(self, rid, ex, nxt):
+        """Last Corridor - Dimensional Box: a maze of 20 px corridors with one straight
+        passage at feet y 332..340. Real keys: align in that band, then hold right."""
+        def align_y(ty, budget=3.0):
+            t0 = time.time()
+            while time.time() - t0 < budget:
+                st = self.state()
+                if st["room"] != rid:
+                    return True
+                if st["dlg"]:
+                    self.clear_dialog(); continue
+                if st["busy"] or st["tr"]:
+                    time.sleep(0.1); continue
+                p = self.pos(st)
+                if p is None:
+                    time.sleep(0.06); continue
+                dy = ty - p[1]
+                if abs(dy) <= 1.5:
+                    return True
+                self.tap("down" if dy > 0 else "up", 26 if abs(dy) > 4 else 16)
+                time.sleep(0.10)
+            return False
+        align_y(334.0)
+        t0 = time.time()
+        while time.time() - t0 < 40.0:
+            st = self.state()
+            if st["room"] != rid:
+                return True
+            if st["dlg"]:
+                self.clear_dialog(); continue
+            if st["busy"] or st["tr"]:
+                time.sleep(0.1); continue
+            p = self.pos(st)
+            if p is None:
+                time.sleep(0.06); continue
+            if ex["x"] <= p[0] <= ex["x"] + ex["w"] and ex["y"] <= p[1] <= ex["y"] + ex["h"]:
+                # inside the exit zone: one more push and wait for the room change
+                self.hold("right", 220)
+                if self.wait_room(nxt, 3.0):
+                    return True
+            if abs(p[1] - 334.0) > 1.5:
+                align_y(334.0, 1.0)
+                continue
+            self.hold("right", 140)
+            time.sleep(0.03)
+        return self.wait_room(nxt, 4.0)
+
     def go_exit(self, rid, nxt):
         room = self.rooms[rid]
         idx = None
@@ -454,6 +501,17 @@ class Driver:
         if idx is None:
             self.log("NO EXIT %s -> %s" % (rid, nxt)); return False
         goal = (ex["x"] + ex["w"] / 2.0, ex["y"] + ex["h"] / 2.0)
+        if rid == "corridor_box":
+            self.clear_dialog(4)
+            self.raise_win()
+            ok = self._corridor_box(rid, ex, nxt)
+            time.sleep(1.4)
+            self.raise_win()
+            self.shot(os.path.join(self.out, "trans", "%02d_%s_to_%s_0.png" % (self.idx, rid, nxt)))
+            self.shot(os.path.join(self.out, "%02d_%s.png" % (self.idx + 1, nxt)))
+            if not ok:
+                self.log("FAILED transition %s -> %s (dimensional box) state=%s" % (rid, nxt, str(self.state())))
+            return ok
         solved_once = False
         for attempt in range(5):
             st = self.state()
@@ -483,10 +541,22 @@ class Driver:
             if not ok:
                 self.steer(goal, rid, tol=4.0, timeout=6.0)
             self.steer(goal, rid, tol=2.5, timeout=5.0)
-            push = "right" if ex["x"] + ex["w"] >= 600 else ("left" if ex["x"] <= 40 else ("down" if ex["y"] > 300 else "up"))
+            RW2, RH2 = (room.get("size") or [640, 480])
+            push = "right" if ex["x"] + ex["w"] >= RW2 - 40 else ("left" if ex["x"] <= 40 else ("down" if ex["y"] + ex["h"] >= RH2 - 30 else "up"))
             t = os.path.join(self.out, "trans", "%02d_%s_to_%s" % (self.idx, rid, nxt))
             self.raise_win()
-            subprocess.run(["/tmp/tools/keytool", "key", KEY[push], "700"], capture_output=True)
+            # Pass P1: push in short bursts and stop as soon as the room changes;
+            # a single 700 ms hold kept walking in the NEW room and, when the room
+            # was entered from its right exit (the arrival is 74 px from that edge),
+            # sent the player straight back through the exit behind him.
+            t0p = time.time()
+            while time.time() - t0p < 1.8:
+                self.hold(push, 110)
+                time.sleep(0.04)
+                if self.state()["room"] == nxt:
+                    break
+            if self.state()["room"] != nxt:
+                self.hold(push, 160); time.sleep(0.08)
             for k in range(3):
                 self.shot(t + "_%d.png" % k); time.sleep(0.11)
             ok = self.wait_room(nxt, 5.0)
@@ -516,17 +586,17 @@ class Driver:
         t0 = time.time()
         while time.time() - t0 < 30.0:
             st = self.state()
-            if st["room"] == "ruins_entry" and st["dlg"] == 0:
+            if st["room"] == "ruins_entrance" and st["dlg"] == 0:
                 break
             self.tap("z"); time.sleep(0.55)
         time.sleep(0.5)
-        self.shot(os.path.join(self.out, "00_ruins_entry.png"))
+        self.shot(os.path.join(self.out, "00_ruins_entrance.png"))
         self.idx = 0
         for idx in range(from_idx, to_idx):
             rid = self.order[idx]; nxt = self.order[idx + 1]
             self.idx = idx
             t0 = time.time()
-            if idx == 0 and rid == "ruins_entry":
+            if rid == "ruins_entry":
                 self.chapter_plates()
             else:
                 self.special(rid)
@@ -547,8 +617,8 @@ class Driver:
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dump", default="/tmp/rooms13.json")
-    ap.add_argument("--out", default="/tmp/walk13")
+    ap.add_argument("--dump", default="/tmp/p1/rooms_dump.json")
+    ap.add_argument("--out", default="/tmp/p1/walk")
     ap.add_argument("--from", dest="fi", type=int, default=0)
     ap.add_argument("--to", dest="ti", type=int, default=None)
     a = ap.parse_args()
