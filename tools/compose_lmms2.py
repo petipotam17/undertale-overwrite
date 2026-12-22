@@ -178,7 +178,9 @@ def v2_title():
                 sf(vel(t["Piano"]["notes"], 92, 12), P_PIANO2, 92, "Piano lead", effects=REV),
                 sf(vel(lower(t["Piano"]["notes"], -12, range(8, 16)), 70, 8), P_GLOCK, 46, "Glock counter", pan=-14, effects=ECHO),
                 accents(pad, 16, P_TUBULAR, 62, "Tubular accents", every=4, octave=2, length=10, effects=REV),
-            ]}
+                # Pass 12: 8-bit square second voice + soft percussion (title was pad + piano only).
+                counter_arp(pad, 16, P_SQUARE, 34, "Square 8-bit answer", pattern=(0, 2, 1, 2), octave=2, step=4, pan=16, bars_range=(8, 16)),
+            ] + sf_drums(16, kick=(0, 8), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit perc", kick_vol=64, hat_vol=34, snare_vol=40)}
 
 
 def v2_ruins():
@@ -209,7 +211,9 @@ def v2_snowdin():
                 sf(vel(upper(t["Bells"]["notes"], 12), 92, 12), P_GLOCK, 84, "Glock lead", effects=REV),
                 sf(vel(t["Bells"]["notes"], 76, 10), P_XYLO, 56, "Xylo counter", pan=-14),
                 accents(pad, 16, P_CHOIR, 44, "Choir pad", every=1, octave=1, length=16),
-            ] + kick_tracks(s)}
+                # Pass 12: 8-bit square second voice + snare/hat on top of the kick (was dark: 0% hi band).
+                counter_arp(pad, 16, P_SQUARE, 38, "Square 8-bit arp", pattern=(0, 1, 2, 1), octave=2, step=4, pan=14),
+            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=40, snare_vol=52) + kick_tracks(s)}
 
 
 def v2_waterfall():
@@ -242,7 +246,10 @@ def v2_hotland():
                 sf(vel(t["Lead2"]["notes"], 78, 10), P_SQUARE, 52, "Square counter", pan=-12),
                 accents([{"bar": b, "step": 0, "note": 48 + 12 * (b % 4), "length": 8} for b in range(16)],
                         16, P_BRASS, 54, "Brass stabs", every=2, octave=0, length=4, pan=0),
-            ] + kick_tracks(s)}
+                # Pass 12: 8-bit square arp + snare/hat on top of the kick (hi band was 0%).
+                counter_arp([{"bar": b, "step": 0, "note": 48 + 12 * (b % 4), "length": 16} for b in range(16)],
+                            16, P_SQUARE, 34, "Square 8-bit arp", pattern=(0, 2, 1, 2), octave=1, step=2, pan=16),
+            ] + sf_drums(16, kick=(), hat=(2, 6, 10, 14), snare=(4, 12), name="8-bit snare", kick_vol=0, hat_vol=38, snare_vol=48) + kick_tracks(s)}
 
 
 def v2_corridor():

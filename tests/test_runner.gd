@@ -93,6 +93,7 @@ func _run_all() -> void:
 	await _test_pass9()
 	await _test_pass10()
 	await _test_pass11()
+	await _test_pass12()
 
 
 func _wrap_lines(text: String, max_chars: int) -> Array:
@@ -1514,7 +1515,7 @@ func _test_pass9() -> void:
 			cancel_keys.append((ev as InputEventKey).physical_keycode)
 	check(cancel_keys.has(KEY_X) and cancel_keys.has(KEY_ESCAPE), "X and Escape are cancel/back/options")
 	# Version + credits.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.2", "project version is 1.0.2")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.3", "project version is 1.0.3")
 	var title_src := FileAccess.get_file_as_string("res://scripts/title.gd")
 	check(title_src.contains("application/config/version") and title_src.contains('"v" + str('), "title screen shows the version")
 	var ending_src := FileAccess.get_file_as_string("res://scripts/ending.gd")
@@ -1546,7 +1547,7 @@ func _test_pass9() -> void:
 	# Export preset / icon / build docs.
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets.contains('name="macOS"') and presets.contains('name="Linux"') and presets.contains('name="Windows"'), "export presets exist for macOS, Linux and Windows")
-	check(presets.contains('application/short_version="1.0.2"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
+	check(presets.contains('application/short_version="1.0.3"') and presets.contains('res://assets/icon.icns') and presets.contains("com.octave.undertaleoverwrite"), "macOS preset carries version, icon and bundle id")
 	check(FileAccess.file_exists("res://assets/icon.icns"), "application icon (icns) exists")
 	check(FileAccess.file_exists("res://build/README.md"), "launch README exists in build/")
 	var readme_src := FileAccess.get_file_as_string("res://README.md")
@@ -1625,11 +1626,11 @@ func _test_pass10() -> void:
 	check(ending_src.contains("Thank you for playing. Stay determined."), "ending credits thank the player")
 	check(ending_src.contains('"Build " + str(ProjectSettings.get_setting("application/config/version"') and ending_src.contains('" (2026)"'), "ending credits show the build number")
 	# Build 1.0.1 metadata.
-	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.2", "version is now 1.0.2")
+	check(str(ProjectSettings.get_setting("application/config/version", "")) == "1.0.3", "version is now 1.0.3")
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
-	check(presets.contains('application/short_version="1.0.2"') and presets.contains('application/version="1.0.2"') and presets.contains('application/product_version="1.0.2.0"'), "export presets carry 1.0.2")
+	check(presets.contains('application/short_version="1.0.3"') and presets.contains('application/version="1.0.3"') and presets.contains('application/product_version="1.0.3.0"'), "export presets carry 1.0.3")
 	var build_readme := FileAccess.get_file_as_string("res://build/README.md")
-	check(build_readme.contains("1.0.2") and build_readme.contains("v1.0.2"), "build/README.md documents version 1.0.2")
+	check(build_readme.contains("1.0.3") and build_readme.contains("v1.0.3"), "build/README.md documents version 1.0.3")
 	check(build_readme.contains("TEXT SPEED") or build_readme.contains("TEXT SPEED"), "build/README.md mentions the text speed option")
 
 
@@ -1712,3 +1713,32 @@ func _test_pass11() -> void:
 	check(rooms_src.contains("Extras.NPCS.get(id") and rooms_src.contains("Extras.ECHOES.get(id"), "Rooms.get_room merges pass 11 NPCs and echoes")
 	# No new asset files were added for pass 11.
 	check(FileAccess.file_exists("res://assets/overworld/chars/monster_kid.png") and FileAccess.file_exists("res://assets/portraits/alphys_neutral.png"), "existing Monster Kid sprite and Alphys portrait are reused")
+
+
+func _test_pass12() -> void:
+	# Richer combat: several distinct ACTs, real reactions, reluctant spares, fair FIGHT gauge.
+	var EnemyScript = load("res://data/enemies.gd")
+	var acts_ok := true
+	var spare_ok := true
+	for eid in EnemyScript.enemy_ids():
+		var e: Dictionary = EnemyScript.get_enemy(eid)
+		var acts: Array = e.get("acts", [])
+		var act_lines: Dictionary = e.get("act_lines", {})
+		if acts.size() < 1 or not act_lines.has(str(acts[0])) or str(act_lines[str(acts[0])]).length() < 20:
+			acts_ok = false
+		if int(e.get("spares_needed", 0)) < 2 or str(e.get("talk", [])[0] if (e.get("talk", []) as Array).size() > 0 else "") == "":
+			spare_ok = false
+	check(acts_ok, "every monster has an extra ACT with its own written reaction")
+	check(spare_ok, "every monster needs several acts before SPARE accepts it")
+	var bsrc := FileAccess.get_file_as_string("res://scripts/battle.gd")
+	check(bsrc.contains("func _act_progress()") and bsrc.contains("enemy_resolve += 1") and bsrc.contains('if enemy_resolve >= spares_needed and not enemy_calmed:'), "ACT builds up to MERCY > Spare")
+	check(bsrc.contains('"spares_needed"') and bsrc.contains("Keep using ACT. (%d more)"), "MERCY explains how many acts are still needed")
+	check(bsrc.contains('crit := pressed and dist < 22.0') and bsrc.contains('mult := 0.6 + acc * 1.4'), "FIGHT gauge: 22 px perfect window and a fair floor")
+	check(bsrc.contains('"grade"') and bsrc.contains("PERFECT! %d damage."), "FIGHT gives written PERFECT / GOOD / MISS feedback")
+	var osrc := FileAccess.get_file_as_string("res://scripts/options_menu.gd")
+	check(osrc.contains('Audio.play_sfx("confirm", -6.0)') and osrc.contains('Audio.play_sfx("select")'), "OPTIONS plays sounds on open and on value change")
+	# Pass 12 music: the three rebuilt themes stay in assets and keep 0 clipping (analyze_music.py output).
+	for nm in ["title", "snowdin", "hotland"]:
+		check(FileAccess.file_exists("res://assets/audio/%s.ogg" % nm), "music %s.ogg is present" % nm)
+	var comp := FileAccess.get_file_as_string("res://tools/compose_lmms2.py")
+	check(comp.contains("Square 8-bit") and comp.contains("8-bit snare"), "compose_lmms2.py carries the pass 12 8-bit layers")

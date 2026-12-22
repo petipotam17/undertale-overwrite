@@ -1,15 +1,15 @@
-# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.2)
+# UNDERTALE: OVERWRITE — lancer le jeu (version 1.0.3)
 
 Ce dossier contient le jeu exporté : aucune installation de Godot n'est nécessaire.
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.2.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.2.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
-| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.2.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon et Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.3.zip` | dézipper, puis double-cliquer **UNDERTALE OVERWRITE.app** |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.3.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64`, puis lancer le fichier |
+| Windows 10/11 x64 | `UNDERTALE_OVERWRITE_Windows_1.0.3.zip` | dézipper, puis double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Les trois fichiers sont aussi dans la release GitHub :
-<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.2>
+<https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.3>
 
 ## macOS : premier lancement
 
@@ -74,9 +74,9 @@ Supprimer `player_save.json` remet la partie à zéro (CONTINUE disparaît de l'
 
 ## Version et crédits
 
-- Version affichée en bas à droite de l'écran-titre (`v1.0.2`) et sur l'écran de fin
+- Version affichée en bas à droite de l'écran-titre (`v1.0.3`) et sur l'écran de fin
   (« THE TIMELINE IS FREE » / « THE RISKY RESET »), dont les crédits complets remercient le
-  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.2 (2026)`.
+  joueur (« Thank you for playing. Stay determined. ») et affichent `Build 1.0.3 (2026)`.
 - Fangame Undertale non commercial. UNDERTALE © Toby Fox. Sprites, portraits et décors :
   Undertale et le wiki Undertale (dossier `Assets/` d'Octave). Musiques : compositions LMMS 1.2.2
   originales. Moteur : Godot 4.6.
@@ -95,7 +95,7 @@ Godot --headless --path . --export-release "Windows" "build/windows/UNDERTALE_OV
 Les presets sont dans `export_presets.cfg` (tests, outils, docs, captures et `build/` sont
 exclus du paquet).
 
-## Passe 11 (1.0.2)
+## Passe 11 (1.0.3)
 
 - Waterfall, Hotland/CORE et New Home : 15 PNJ et objets parlants ajoutés avec les sprites et
   portraits d'origine (Monster Kid, Flowey, Alphys sur le moniteur du labo, affiche et écran
@@ -105,4 +105,15 @@ exclus du paquet).
 - 3 nouvelles fleurs-écho (Napstablook, sages du CORE, couloir de New Home).
 - 3 événements de zone joués une seule fois par sauvegarde : pont de Waterfall, magma de
   Hotland, apparition de Frisk dans le couloir de New Home (drapeaux `ev_*` dans la sauvegarde).
-- Version 1.0.2 sur le titre, les crédits et `Info.plist`.
+- Version 1.0.3 sur le titre, les crédits et `Info.plist`.
+
+## Passe 12 (1.0.3)
+
+- Combat : chaque monstre propose une action ACT propre (Compliment, Hum, Don't Look, Feed,
+  Flirt, Reassure) en plus de Check, Talk et OVERWRITE ; Talk et ces actions remplissent le
+  calme ; MERCY > Spare demande 2 actes (3 pour Vegetoid) et indique combien il en reste ;
+  OVERWRITE calme immédiatement. FIGHT : fenêtre PERFECT de 22 px, dégâts jamais nuls, retour
+  écrit PERFECT / GOOD / MISS.
+- Sons : OPTIONS joue un son à l'ouverture et à chaque réglage modifié.
+- Musiques : `title`, `snowdin`, `hotland` re-rendus avec voix square 8-bit et percussion.
+- Version 1.0.3 au titre, dans les crédits, `Info.plist` et les presets.

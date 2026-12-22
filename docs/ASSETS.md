@@ -432,3 +432,10 @@ utilisée via `UiKit.font()` avec anticrénelage, hinting et subpixel désactiv�
 
 - Aucun fichier d'asset ajouté : Monster Kid, Flowey, Alphys (portrait), menus objets et textes.
 - Version 1.0.2 dans `project.godot`, les presets, `Info.plist`, le titre et les crédits.
+
+
+## Passe 12 — build 1.0.3
+
+- Aucun nouvel asset graphique. Trois musiques ré-encodées depuis LMMS (`title.ogg`,
+  `snowdin.ogg`, `hotland.ogg`) avec voix square et percussion du SoundFont local.
+- Version 1.0.3 partout (projet, presets, `Info.plist`, titre, crédits, docs).

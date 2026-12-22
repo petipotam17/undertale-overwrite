@@ -61,3 +61,22 @@ ces chiffres ne remplacent pas une écoute à l'oreille.
   écho-fleurs gardent le silence de scène habituel (`Audio.stop_music()` seulement aux fins).
 - À écouter à la main : équilibre musique/SFX sous les nouveaux dialogues, et boucle des thèmes
   de Waterfall, Hotland et New Home (inchangés depuis la passe 7).
+
+## Passe 12 — reconstruction de trois thèmes (sans oreille)
+
+Méthode : `tools/compose_lmms2.py` (projet LMMS + SoundFont UNDERTALE local, aucun import
+nouveau) ; chaque thème reçoit une seconde voix 8-bit (square, SoundFont patch 80) et une
+percussion synthétique (kit Standard, banque 128) en plus des pistes existantes, puis est
+ré-rendu, nivelé et ré-encodé en OGG par le même pipeline (fondu de tête 4 ms, soft-clip tanh).
+
+| Thème | Avant (pic / RMS / spread / hi14) | Après (pic / RMS / spread / hi14) | Ajouts |
+| --- | --- | --- | --- |
+| title | -4.4 dB / -24.0 dB / 0.5 / 0.02 % | -4.3 dB / -23.5 dB / 0.5 / 0.05 % | « Square 8-bit answer » (2e moitié) + kick/hat/snare |
+| snowdin | -6.8 dB / -21.1 dB / 0.2 / 0.00 % | -3.3 dB / -16.9 dB / 0.1 / 6.47 % | « Square 8-bit arp » + hat/snare sur le kick |
+| hotland | -4.1 dB / -20.7 dB / 0.2 / 0.00 % | -2.0 dB / -18.0 dB / 0.3 / 3.14 % | « Square 8-bit arp » + hat/snare sur le kick |
+
+Sortie de `tools/compose_lmms2.py` : `RENDERED: ['title', 'snowdin', 'hotland']`, `ok` pour les
+trois (durées 46,8 s / 31,5 s / 29,1 s). `tools/analyze_music.py` reste à 0 écrêtage sur les
+11 thèmes ; boucles sans silence de tête/queue.
+À écouter à la main : équilibre de la nouvelle voix square et du snare sur title, snowdin et
+hotland, et l'ensemble des 11 thèmes.

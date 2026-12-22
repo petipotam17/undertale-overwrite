@@ -21,6 +21,8 @@ const ENEMIES := {
 		"check": "* FROGGIT — ATK 3 DEF 0. It keeps glancing at the exit.",
 		"talk": ["Froggit is shaking. It will not meet your eyes."],
 		"overwrite_line": "* You reach into the memory and overwrite the pain. Froggit stops shaking.",
+				"spares_needed": 2, "acts": ["Compliment"],
+		"act_lines": {"Compliment": "* You tell Froggit it is brave for standing here. It stops shaking a little."},
 		"attack_lines": [
 			"Froggit remembers a knife. It does not want to remember.",
 			"Memories fly out of Froggit like startled flies.",
@@ -40,6 +42,8 @@ const ENEMIES := {
 		"check": "* MIGOSP — ATK 4 DEF 0. It thinks every step is the first human coming back.",
 		"talk": ["Migosp whispers: \"not him not him not him\""],
 		"overwrite_line": "* You overwrite the sound of footsteps in its head. Migosp opens its eyes.",
+				"spares_needed": 2, "acts": ["Hum"],
+		"act_lines": {"Hum": "* You hum a slow tune. Migosp's marching footsteps stop."},
 		"attack_lines": [
 			"Migosp panics. Its memories swarm erratically.",
 			"Migosp hears a knife being drawn.",
@@ -59,6 +63,8 @@ const ENEMIES := {
 		"check": "* LOOX — ATK 4 DEF 0. It saw what happened to everyone. It does not want to see anything again.",
 		"talk": ["Loox: \"don't look at me. i saw it. i saw all of it.\""],
 		"overwrite_line": "* You overwrite the image burned into Loox's eye. It finally looks at you.",
+				"spares_needed": 2, "acts": ["Don't Look"],
+		"act_lines": {"Don't Look": "* You look at the ceiling instead. Loox peeks at you, relieved."},
 		"attack_lines": [
 			"Loox weeps. Its memories fall like rain.",
 			"Loox remembers the hall. The knife marks the walls.",
@@ -78,6 +84,8 @@ const ENEMIES := {
 		"check": "* VEGETOID — ATK 4 DEF 0. It feeds on the heat. It is still hungry for a kinder world.",
 		"talk": ["Vegetoid: \"dinner...? no. no more dinner.\""],
 		"overwrite_line": "* You overwrite the hunger. Vegetoid's roots loosen.",
+				"spares_needed": 3, "acts": ["Feed"],
+		"act_lines": {"Feed": "* You offer Vegetoid a memory of sunlight. It chews slowly."},
 		"attack_lines": [
 			"Vegetoid spits out memories of being eaten alive.",
 			"Vegetoid remembers the knife. Sharp. Fast.",
@@ -97,6 +105,8 @@ const ENEMIES := {
 		"check": "* MOLDSMAL — ATK 4 DEF 0. It hid in the cooling pipes when the hall went quiet. The heat scarred it.",
 		"talk": ["Moldsmal wobbles. A scar runs across its back where a blade touched it.", "Moldsmal: \"...not dinner. not dust. just... warm.\""],
 		"overwrite_line": "* You overwrite the scar in its memory. Moldsmal jiggles, almost like a laugh.",
+				"spares_needed": 2, "acts": ["Flirt"],
+		"act_lines": {"Flirt": "* You wiggle at Moldsmal. It wiggles back, glowing."},
 		"attack_lines": [
 			"Moldsmal remembers being cut. It throws the memory back at you.",
 			"Drops of memory rain down from the pipes above.",
@@ -116,6 +126,8 @@ const ENEMIES := {
 		"check": "* WHIMSUN — ATK 4 DEF 0. It survived because it hid behind the throne. It cries when it flies.",
 		"talk": ["Whimsun: \"i'm sorry... i'm sorry i hid... i should have helped...\"", "Whimsun's wings fold. It waits for a blow that does not come."],
 		"overwrite_line": "* You overwrite the guilt. Whimsun's wings open, light as paper.",
+				"spares_needed": 2, "acts": ["Reassure"],
+		"act_lines": {"Reassure": "* You tell Whimsun it is okay to land. Its wings slow down."},
 		"attack_lines": [
 			"Whimsun panics. Its memories flutter down like torn paper.",
 			"A memory of the knife flickers between its wings.",

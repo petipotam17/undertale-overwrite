@@ -16,15 +16,15 @@ sauvegarde est écrite par-dessus celle du joueur. Deux sauvegardes, un seul mon
 
 ---
 
-## Télécharger (build 1.0.2, aucune installation de Godot requise)
+## Télécharger (build 1.0.3, aucune installation de Godot requise)
 
-Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.2>
+Release GitHub : <https://github.com/petipotam17/undertale-overwrite/releases/tag/v1.0.3>
 
 | Système | Fichier de la release | À faire |
 | --- | --- | --- |
-| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.2.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
-| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.2.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
-| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.2.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
+| macOS 11+ (Apple Silicon + Intel) | `UNDERTALE_OVERWRITE_macOS_1.0.3.zip` | dézipper, double-cliquer **UNDERTALE OVERWRITE.app** (si Gatekeeper bloque : clic droit → Ouvrir) |
+| Linux x86_64 | `UNDERTALE_OVERWRITE_Linux_1.0.3.tar.gz` | décompresser, `chmod +x UNDERTALE_OVERWRITE.x86_64` |
+| Windows x64 | `UNDERTALE_OVERWRITE_Windows_1.0.3.zip` | dézipper, double-cliquer **UNDERTALE_OVERWRITE.exe** |
 
 Le dossier local `build/` contient les mêmes binaires (`build/macos/UNDERTALE OVERWRITE.app`,
 `build/linux/`, `build/windows/`). Guide détaillé (premier lancement, plein écran, où sont les
@@ -200,7 +200,7 @@ cd UndertaleAfter
 /Volumes/DISQUE/DISQUE/Apps/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/TestRunner.tscn
 ```
 
-Dernier résultat : **1893 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
+Dernier résultat : **1904 passed, 0 failed** (suite headless, ~3 min). Elle couvre : `SaveConflict`
 (dual-save, stabilité, corruption, suppression, interférence, conflit, effacement, reset),
 `GameState` (stats, items, flags, sauvegarde/rechargement), `Dialog`, intégrité des données
 (rooms, ennemis, chapters, assets référencés), `Main`/`Title`, `Overworld` (déplacement, collisions,
@@ -476,3 +476,20 @@ maison de Toriel et de New Home), avec `38_compare_nova_flowey`, `39_compare_nov
   transitions marchées).
 - Passe 11 — **build 1.0.2** : version dans `project.godot`, `export_presets.cfg`, le titre et
   les crédits ; release GitHub v1.0.2 (macOS, Linux, Windows).
+
+- Passe 12 — **combat plus riche** : chaque survivant a une action ACT supplémentaire avec sa
+  réaction écrite et son effet réel (Froggit « Compliment », Migosp « Hum », Loox « Don't Look »,
+  Vegetoid « Feed », Moldsmal « Flirt », Whimsun « Reassure ») ; Talk et ces ACT remplissent une
+  jauge de calme (`spares_needed` 2 ou 3) ; MERCY > Spare refuse tant qu'il manque des actes et
+  dit combien il en reste ; OVERWRITE calme toujours en un coup. Jauge FIGHT : fenêtre PERFECT
+  élargie de 12 à 22 px (~85 ms), multiplicateur plancher 0,6 (jamais 0 dégât), retour écrit
+  « PERFECT! / GOOD. / MISS. ».
+- Passe 12 — **sons d'interface** : OPTIONS joue un son à l'ouverture et à chaque changement de
+  valeur ; titre, sauvegarde, dialogues et combats avaient déjà leurs sons (sélection, confirm,
+  cancel, save, blip, pas).
+- Passe 12 — **musiques reconstruites** (LMMS + SoundFont local, aucun import) : `title`,
+  `snowdin`, `hotland` re-rendus avec une seconde voix square 8-bit et une percussion
+  kick/hat/snare ; 0 écrêtage, hi14 de snowdin 0 % → 6,5 % et hotland 0 % → 3,1 % ; comparatif
+  dans `docs/MUSIC_ANALYSIS.md`.
+- Passe 12 — **build 1.0.3** : release GitHub v1.0.3 (macOS, Linux, Windows), version au titre
+  et dans les crédits.

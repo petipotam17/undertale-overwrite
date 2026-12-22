@@ -25,6 +25,7 @@ func _ready() -> void:
 
 
 func open_menu() -> void:
+	Audio.play_sfx("confirm", -6.0)
 	open = true
 	visible = true
 	selected = 0
@@ -57,6 +58,7 @@ func _process(delta: float) -> void:
 		Audio.play_sfx("select")
 	elif Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"):
 		var dir := 1.0 if Input.is_action_just_pressed("move_right") else -1.0
+		Audio.play_sfx("select")
 		_adjust(selected, dir)
 	elif Input.is_action_just_pressed("cancel"):
 		close_menu()

@@ -24,6 +24,8 @@ var enemy: Dictionary = {}
 var enemy_hp := 40
 var enemy_max_hp := 40
 var enemy_calmed := false
+var enemy_resolve := 0
+var spares_needed := 2
 var enemy_sprite_tex: Texture2D
 var enemy_sprite2_tex: Texture2D
 var enemy_flash := 0.0
@@ -68,6 +70,8 @@ func _ready() -> void:
 	if enemy.is_empty():
 		enemy = Enemies.get_enemy("froggit_survivor")
 	enemy_hp = int(enemy.get("hp", 40))
+	spares_needed = maxi(1, int(enemy.get("spares_needed", 2)))
+	enemy_resolve = 0
 	enemy_max_hp = enemy_hp
 	enemy_sprite_tex = UiKit.tex(str(enemy.get("sprite", "")))
 	enemy_sprite2_tex = UiKit.tex(str(enemy.get("sprite2", "")))
@@ -224,6 +228,7 @@ func _resolve_action(action: Dictionary) -> Dictionary:
 		var aim: Dictionary = await _do_fight_minigame()
 		var dmg := int(aim.damage)
 		_damage_enemy(dmg)
+		line_text = ("* PERFECT! %d damage." % dmg) if bool(aim.get("crit", false)) else ("* %s. %d damage." % [str(aim.get("grade", "GOOD")), dmg])
 		state = State.RESULT
 		await _wait(0.55)
 		if enemy_hp <= 0:
@@ -240,9 +245,12 @@ func _resolve_action(action: Dictionary) -> Dictionary:
 			"Talk":
 				var talks: Array = enemy.get("talk", ["The monster does not answer."])
 				line_text = str(talks[rng.randi() % talks.size()])
+				var calmed_now := _act_progress()
+				if calmed_now:
+					line_text += "  It is ready to be SPARED now."
 				state = State.RESULT
 				await _wait_confirm(1.9)
-				return {}
+				return {"skip_enemy": true} if calmed_now else {}
 			"OVERWRITE":
 				enemy_calmed = true
 				SaveConflict.suppress(9.0)
@@ -254,6 +262,16 @@ func _resolve_action(action: Dictionary) -> Dictionary:
 				await _wait_confirm(2.2)
 				return {"skip_enemy": true}
 			_:
+				var act_lines: Dictionary = enemy.get("act_lines", {})
+				if act_lines.has(id):
+					line_text = str(act_lines[id])
+					Audio.play_sfx("select")
+					var calmed_act := _act_progress()
+					if calmed_act:
+						line_text += "  It is ready to be SPARED now."
+					state = State.RESULT
+					await _wait_confirm(2.0)
+					return {"skip_enemy": true} if calmed_act else {}
 				line_text = "* Nothing happens."
 				state = State.RESULT
 				await _wait_confirm(1.0)
@@ -274,7 +292,9 @@ func _resolve_action(action: Dictionary) -> Dictionary:
 		if id2 == "Spare":
 			if enemy_calmed:
 				return {"outcome": "spare"}
-			line_text = "* The monster is not ready to be spared yet. (Try ACT > OVERWRITE.)"
+			var left_spare := maxi(1, spares_needed - enemy_resolve)
+			line_text = "* %s is not ready to be spared yet. Keep using ACT. (%d more)" % [str(enemy.get("name", "The monster")), left_spare]
+			Audio.play_sfx("cancel")
 			state = State.RESULT
 			await _wait_confirm(1.8)
 			return {}
@@ -285,6 +305,16 @@ func _resolve_action(action: Dictionary) -> Dictionary:
 			await _wait_confirm(0.8)
 			return {"outcome": "flee"}
 	return {}
+
+
+func _act_progress() -> bool:
+	# Reluctant monsters need several acts before MERCY > Spare accepts them.
+	enemy_resolve += 1
+	if enemy_resolve >= spares_needed and not enemy_calmed:
+		enemy_calmed = true
+		Audio.play_sfx("spare", -10.0)
+		return true
+	return false
 
 
 func _do_fight_minigame() -> Dictionary:
@@ -306,8 +336,8 @@ func _do_fight_minigame() -> Dictionary:
 			break
 	var dist := absf(aim_x - 320.0)
 	var acc := clampf(1.0 - dist / 276.0, 0.0, 1.0)
-	var mult := 0.5 + acc * 1.5
-	var crit := pressed and dist < 12.0
+	var mult := 0.6 + acc * 1.4
+	var crit := pressed and dist < 22.0
 	if crit:
 		mult *= 1.8
 	var dmg := maxi(1, int(round(8.0 * mult)))
@@ -319,7 +349,8 @@ func _do_fight_minigame() -> Dictionary:
 	state = State.ATTACK_ANIM
 	box_target = BOX_FULL
 	await _wait(0.25)
-	return {"damage": dmg, "crit": crit}
+	var grade := "PERFECT" if crit else ("GOOD" if pressed else "MISS")
+	return {"damage": dmg, "crit": crit, "grade": grade}
 
 
 func _damage_enemy(dmg: int) -> void:

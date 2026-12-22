@@ -280,3 +280,11 @@ cruauté, il la rend possible et la raconte.
 - **Fins** : ERASE (musique `ending`, hall doré, `frisk_save.json — ERASED`, « THE TIMELINE IS
   FREE ») et RESET (musique `title`, rouge, fichier « still corrupted, still there », « THE RISKY
   RESET ») ; les deux écrivent le résumé et la sauvegarde, puis Z revient au titre.
+
+
+## Passe 12 — combat et boss
+
+- Chaque survivant a une action ACT dédiée et une réplique écrite ; Talk et les ACT remplissent
+  le calme (2 actes, 3 pour Vegetoid) avant que MERCY > Spare accepte ; OVERWRITE reste le
+  raccourci. Le boss Frisk garde ses 3 phases (miroir → interface → SAVE), ses thèmes
+  `boss_mirror` / `boss_interface` / `boss_save`, sa reprise par phase et sa défaite/reprise.
